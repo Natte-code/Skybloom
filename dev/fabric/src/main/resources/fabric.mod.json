@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "skybloom_smoke",
+  "version": "0.1.0",
+  "environment": "client",
+  "entrypoints": {"client": ["dev.skybloom.smoke.SmokeClient"]},
+  "depends": {"fabric-api": "*", "minecraft": "1.21.1", "java": ">=21"}
+}

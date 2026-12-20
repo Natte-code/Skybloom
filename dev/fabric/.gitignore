@@ -1,0 +1,7 @@
+.tools/
+.gradle/
+build/
+run*/
+*.log
+hs_err*
+/SB-011.zip
