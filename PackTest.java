@@ -15,12 +15,17 @@ class PackTest {
         String objective = "sb." + name;
         String tag = "skybloom." + name;
         assert read(jar, "load").contains("scoreboard objectives add " + objective + " dummy");
-        assert read(jar, name).equals(List.of("execute positioned ~ ~18 ~ summon minecraft:marker run function skybloom:" + prefix + "start"));
+        var launch = read(jar, name);
+        assert launch.size() == 3;
+        for (String dim : List.of("overworld", "the_nether", "the_end"))
+            assert launch.contains("execute if dimension minecraft:" + dim
+                + " positioned ~ ~18 ~ summon minecraft:marker run function skybloom:" + prefix + "start");
+        assert read(jar, "clear").contains("kill @e[type=minecraft:marker,tag=" + tag + ",distance=0..]");
         var start = read(jar, prefix + "start");
         assert start.get(0).equals("tag @s add " + tag);
         assert start.get(1).equals("scoreboard players set @s " + objective + " 0");
         var tick = read(jar, "tick");
-        assert tick.size() == 6;
+        assert tick.size() == 12;
         for (String dim : List.of("overworld", "the_nether", "the_end"))
             assert tick.contains("execute in minecraft:" + dim + " as @e[type=minecraft:marker,tag="
                 + tag + ",distance=0..] at @s run function skybloom:" + prefix + "step");
@@ -53,6 +58,8 @@ class PackTest {
         try (var jar = new JarFile(args[0])) {
             check(jar, "willow", "", 46, 24);
             check(jar, "ring", "ring/", 32, 32);
+            check(jar, "palm", "palm/", 44, 12);
+            check(jar, "peony", "peony/", 36, 64);
         }
     }
 }

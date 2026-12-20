@@ -1,9 +1,15 @@
 # Skybloom
-**First Light · 0.1.0-alpha.2 · Minecraft Java 1.21 / 1.21.1 targets**
+**First Light · 0.1.0-alpha.3 · Minecraft Java 1.21 / 1.21.1 targets**
 
-Design fireworks in Survival and choreograph them with redstone or commands.
-This first technical preview contains two effects. Ring expands to a radius of seven blocks with 32 alternating blue and gold sparks over 32 ticks. The 24 branches of Willow
-rise, turn amber and fall over 46 game ticks. The rest is on the [roadmap](DESIGN.md).
+Four command-driven bursts are available in this technical preview.
+Survival crafting and the show editor are on the [roadmap](DESIGN.md).
+
+| Effect | Motion | Color | Ticks |
+| --- | --- | --- | --- |
+| Palm | Twelve arching fronds in two layers | Gold through orange to red | 44 |
+| Peony | A drifting sphere of 64 sparks | Pink, violet and blue fading to blush | 36 |
+| Ring | A horizontal circle expanding to seven blocks | Alternating blue and gold | 32 |
+| Willow | A falling crown of 24 branches | Gold to amber | 46 |
 
 ## Try the prototype
 
@@ -16,8 +22,10 @@ two JARs in build/libs. Install just the matching one in mods. Use Fabric Loader
 0.16.14+ with Fabric API for resource loading, or NeoForge for your game version.
 Use a disposable test world with commands enabled. Runtime testing is pending.
 
-Stand outside and run either command. Look up to see the horizontal ring from below.
+Stand outside and run one command. Look up to see the horizontal ring from below.
 
+    /function skybloom:palm
+    /function skybloom:peony
     /function skybloom:ring
     /function skybloom:willow
 
@@ -30,9 +38,13 @@ Connect a button to the first, then delay the next two by four redstone ticks ea
 
 Each burst originates 18 blocks above its command position. The preview
 uses server functions and vanilla dust. Avoid rapid clocks and large shows.
-The current tick handler covers the three vanilla dimensions. Custom dimensions
-and particle budgets are pending. Remove leftover markers before uninstalling
-with `/kill @e[type=minecraft:marker,tag=skybloom.willow]` and `/kill @e[type=minecraft:marker,tag=skybloom.ring]` in each affected dimension.
+Use the Overworld, Nether or End. Launch functions skip other dimensions.
+Run `/function skybloom:clear` to stop all four effects in loaded chunks
+in the current dimension. Repeat in each affected dimension before uninstalling.
+
+The shared engine caches tip positions, supports fractional ticks and accepts
+a per-call tip budget. The current generator uses full frames at whole ticks.
+Native client rendering and live server limits are still pending.
 
 ## Contribute
 
