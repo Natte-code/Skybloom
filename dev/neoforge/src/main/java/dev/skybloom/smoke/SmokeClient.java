@@ -42,6 +42,7 @@ public final class SmokeClient {
     };
 
     private long tick;
+    private boolean held;
 
     public SmokeClient(IEventBus modEventBus) {
         modEventBus.addListener(this::registerKeyMappings);
@@ -55,11 +56,19 @@ public final class SmokeClient {
 
     private void onClientTick(ClientTickEvent.Post event) {
         Minecraft client = Minecraft.getInstance();
-        boolean launch = LAUNCH.consumeClick();
+        // Key repeat counts as a click in vanilla, so a held key would keep queueing launches.
+        // Launch on the rising edge of the key state instead and drop any queued clicks.
+        while (LAUNCH.consumeClick()) {
+            // discard
+        }
+        boolean down = LAUNCH.isDown();
+        boolean launch = down && !held;
+        held = down;
         if (currentWorld != client.level) {
             renderer.clear();
             currentWorld = client.level;
             tick = 0;
+            launch = false;
         }
         if (currentWorld == null || client.player == null || client.isPaused()
                 || !client.hasSingleplayerServer()) {
