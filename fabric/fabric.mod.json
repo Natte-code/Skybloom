@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "skybloom",
+  "version": "0.1.0-alpha.1",
+  "name": "Skybloom",
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.skybloom.fabric.Skybloom"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.14",
+    "java": ">=21",
+    "minecraft": [
+      "1.21",
+      "1.21.1"
+    ]
+  }
+}
