@@ -7,6 +7,21 @@ class ClientRendererTest {
         testPartialClamping();
         testFairBurstBudget();
         testWillowColors();
+        testNonFiniteCamera();
+    }
+
+    private static void testNonFiniteCamera() {
+        ClientRenderer renderer = new ClientRenderer(1);
+        assert renderer.launch(ParticleEngine.RING, 0, 0, 0, 1);
+        ClientRenderer.Sink fail = (x, y, z, rgb, opacity) -> { throw new AssertionError("drew a point"); };
+        double[] bad = {Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, 1e200, -1e200};
+        for (double v : bad) {
+            assert renderer.render(2, 0.5, v, 0, 0, 999, fail) == 0;
+            assert renderer.render(2, 0.5, 0, v, 0, 999, fail) == 0;
+            assert renderer.render(2, 0.5, 0, 0, v, 999, fail) == 0;
+        }
+        // A bad frame must leave the renderer usable for the next good one.
+        assert renderer.render(2, 0.5, 0, 0, 0, 999, (x, y, z, rgb, opacity) -> {}) > 0;
     }
 
     private static void testExistingRendering() {

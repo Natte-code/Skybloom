@@ -148,7 +148,13 @@ public final class ClientRenderer {
             double dx = x - cx;
             double dy = y - cy;
             double dz = z - cz;
-            int available = ParticleBudget.tips(current.tips(), dx * dx + dy * dy + dz * dz, remaining);
+            double distanceSquared = dx * dx + dy * dy + dz * dz;
+            // A non-finite or absurdly distant camera (NaN, infinity, overflow) draws nothing
+            // instead of throwing out of the frame.
+            if (!(distanceSquared < Double.POSITIVE_INFINITY)) {
+                return;
+            }
+            int available = ParticleBudget.tips(current.tips(), distanceSquared, remaining);
             if (available == 0) {
                 return;
             }
