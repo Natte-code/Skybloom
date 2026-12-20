@@ -53,3 +53,14 @@ results in a pull request. Keep common math independent of the loader.
 Generate.java translates that math into game functions during the build.
 The small loader classes are entry points for future native game integration.
 See [design and test plan](DESIGN.md). MIT licensed.
+
+## Desktop renderer preview
+
+After building, run `java -jar build/preview.jar` with Java 21 or later.
+Press Space to toggle the show. Click in each labeled quarter to launch
+that shape at the cursor. The preview uses a local clock and a Java2D
+projection. Keep it outside the Minecraft mods directory.
+
+ClientRenderer accepts world-space launches and emits interpolated points
+to a caller-supplied sink. It is not yet attached to either game loader.
+The existing Minecraft commands still use the server-generated frames.
