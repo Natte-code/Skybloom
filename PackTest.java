@@ -24,11 +24,15 @@ class PackTest {
         var start = read(jar, prefix + "start");
         assert start.get(0).equals("tag @s add " + tag);
         assert start.get(1).equals("scoreboard players set @s " + objective + " 0");
-        var tick = read(jar, "tick");
-        assert tick.size() == 12;
-        for (String dim : List.of("overworld", "the_nether", "the_end"))
-            assert tick.contains("execute in minecraft:" + dim + " as @e[type=minecraft:marker,tag="
-                + tag + ",distance=0..] at @s run function skybloom:" + prefix + "step");
+        assert start.get(2).equals("tag @s add skybloom.burst");
+        // One selector per tick for every effect and dimension; each marker is routed by its tag.
+        assert read(jar, "tick").equals(List.of(
+            "execute as @e[type=minecraft:marker,tag=skybloom.burst] at @s run function skybloom:advance"));
+        assert read(jar, "advance").contains(
+            "execute if entity @s[tag=" + tag + "] run function skybloom:" + prefix + "step");
+        // Markers launched by an older pack get the shared tag on load so they still finish.
+        assert read(jar, "load").contains(
+            "tag @e[type=minecraft:marker,tag=" + tag + "] add skybloom.burst");
         var step = read(jar, prefix + "step");
         assert step.size() == ticks + 2;
         assert step.getFirst().equals("scoreboard players add @s " + objective + " 1");
@@ -60,6 +64,7 @@ class PackTest {
             check(jar, "ring", "ring/", 32, 32);
             check(jar, "palm", "palm/", 44, 12);
             check(jar, "peony", "peony/", 36, 64);
+            assert read(jar, "advance").size() == 4;
         }
     }
 }

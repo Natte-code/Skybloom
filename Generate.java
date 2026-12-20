@@ -6,6 +6,8 @@ import java.util.*;
 class Generate {
     static Path base;
     static final List<String> DIMENSIONS = List.of("overworld", "the_nether", "the_end");
+    /** Shared by every running burst marker, so the tick function needs one selector. */
+    static final String ACTIVE = "skybloom.burst";
 
     static void write(String name, String content) throws Exception {
         Path file = base.resolve(name);
@@ -58,21 +60,21 @@ class Generate {
     }
 
     record Effect(String name, String prefix, ParticleEngine engine, String opening, Particle particle) {
-        void generate(StringJoiner load, StringJoiner tick, StringJoiner clear) throws Exception {
+        void generate(StringJoiner load, StringJoiner advance, StringJoiner clear) throws Exception {
             int ticks = engine.ticks();
             String objective = "sb." + name;
             String tag = "skybloom." + name;
             load.add("scoreboard objectives add " + objective + " dummy");
+            load.add("tag @e[type=minecraft:marker,tag=" + tag + "] add " + ACTIVE);
             StringJoiner launch = new StringJoiner("\n");
             for (String dim : DIMENSIONS)
                 launch.add("execute if dimension minecraft:" + dim
                     + " positioned ~ ~18 ~ summon minecraft:marker run function skybloom:" + prefix + "start");
             function(name, launch.toString());
             clear.add("kill @e[type=minecraft:marker,tag=" + tag + ",distance=0..]");
-            function(prefix + "start", "tag @s add " + tag + "\nscoreboard players set @s " + objective + " 0\n" + opening);
-            for (String dimension : DIMENSIONS)
-                tick.add("execute in minecraft:" + dimension + " as @e[type=minecraft:marker,tag=" + tag
-                    + ",distance=0..] at @s run function skybloom:" + prefix + "step");
+            function(prefix + "start", "tag @s add " + tag + "\nscoreboard players set @s " + objective + " 0\n"
+                + "tag @s add " + ACTIVE + "\n" + opening);
+            advance.add("execute if entity @s[tag=" + tag + "] run function skybloom:" + prefix + "step");
 
             StringJoiner step = new StringJoiner("\n");
             step.add("scoreboard players add @s " + objective + " 1");
@@ -99,24 +101,28 @@ class Generate {
             write("data/minecraft/tags/function/" + tag + ".json",
                 "{\"values\":[\"skybloom:" + tag + "\"]}");
         StringJoiner load = new StringJoiner("\n");
-        StringJoiner tick = new StringJoiner("\n");
+        StringJoiner advance = new StringJoiner("\n");
         StringJoiner clear = new StringJoiner("\n");
         // Preserve the original Willow paths and scoreboard across reloads.
         new Effect("willow", "", ParticleEngine.WILLOW, """
             playsound minecraft:entity.firework_rocket.large_blast ambient @a[distance=..64] ~ ~ ~ 4 0.9
             particle minecraft:flash ~ ~ ~ 0 0 0 0 1 force
-            """.stripTrailing(), Generate::willow).generate(load, tick, clear);
+            """.stripTrailing(), Generate::willow).generate(load, advance, clear);
         new Effect("ring", "ring/", ParticleEngine.RING,
             "playsound minecraft:entity.firework_rocket.blast ambient @a[distance=..64] ~ ~ ~ 4 1.2",
-            Generate::ring).generate(load, tick, clear);
+            Generate::ring).generate(load, advance, clear);
         new Effect("palm", "palm/", ParticleEngine.PALM,
             "playsound minecraft:entity.firework_rocket.large_blast ambient @a[distance=..64] ~ ~ ~ 4 0.8",
-            Generate::palm).generate(load, tick, clear);
+            Generate::palm).generate(load, advance, clear);
         new Effect("peony", "peony/", ParticleEngine.PEONY,
             "playsound minecraft:entity.firework_rocket.blast ambient @a[distance=..64] ~ ~ ~ 4 1.1",
-            Generate::peony).generate(load, tick, clear);
+            Generate::peony).generate(load, advance, clear);
         function("clear", clear.toString());
         function("load", load.toString());
-        function("tick", tick.toString());
+        function("advance", advance.toString());
+        // One entity scan per tick, whatever the number of effects. A selector without a
+        // position or distance covers every loaded dimension, and "at @s" moves into it.
+        function("tick", "execute as @e[type=minecraft:marker,tag=" + ACTIVE
+            + "] at @s run function skybloom:advance");
     }
 }
