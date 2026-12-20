@@ -1,8 +1,10 @@
 package dev.skybloom.smoke;
 
 import dev.skybloom.ClientRenderer;
+import dev.skybloom.LaunchEvent;
 import dev.skybloom.ParticleEngine;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -16,9 +18,10 @@ import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Development smoke test. K launches one Ring above the player. Game time advances on the
- * client tick; drawing happens once per rendered frame with the frame's partial tick, as
- * camera-facing glowing quads. Nothing persistent is spawned and nothing is sent to the server.
+ * Development smoke test, client side. In singleplayer K launches one Ring above the player
+ * locally; {@code /skybloom launch} bursts arrive from the server as validated launch events.
+ * Both run on the world clock. Drawing happens once per rendered frame with the frame's
+ * partial tick, as camera-facing glowing quads. Nothing persistent is spawned.
  */
 public final class SmokeClient implements ClientModInitializer {
     private static final int FRAME_BUDGET = 512;
@@ -36,19 +39,34 @@ public final class SmokeClient implements ClientModInitializer {
             if (current != client.world) {
                 renderer.clear();
                 current = client.world;
-                tick = 0;
                 held = down;
             }
             boolean trigger = down && !held;
             held = down;
-            if (current == null || client.player == null || client.isPaused() || !client.isInSingleplayer()) return;
-            tick++;
-            if (trigger && client.currentScreen == null) {
+            if (current == null || client.player == null) return;
+            tick = Math.max(0, current.getTime());
+            if (trigger && client.currentScreen == null && client.isInSingleplayer()) {
                 var eye = client.player.getEyePos();
                 renderer.launch(ParticleEngine.RING, eye.x, eye.y + 12, eye.z, tick);
             }
         });
+        ClientPlayNetworking.registerGlobalReceiver(LaunchPayload.ID, (payload, context) -> receive(payload));
         WorldRenderEvents.LAST.register(this::draw);
+    }
+
+    /** Runs on the client thread. Malformed or badly timed events are dropped, never thrown. */
+    private void receive(LaunchPayload payload) {
+        if (current == null) return;
+        LaunchEvent event;
+        try {
+            event = LaunchEvent.decode(payload.data());
+        } catch (IllegalArgumentException e) {
+            return;
+        }
+        long now = Math.max(0, current.getTime());
+        if (event.isSchedulable(now)) {
+            renderer.launch(event.shape(), event.x(), event.y(), event.z(), event.startTick());
+        }
     }
 
     private void draw(WorldRenderContext context) {
