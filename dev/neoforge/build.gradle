@@ -1,0 +1,26 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.gradle.userdev' version '7.1.38'
+}
+
+group = 'dev.skybloom'
+version = '0.1.0'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+sourceSets.main.java.srcDir '../../common'
+
+def smokeId = project.findProperty('smokeId') ?: 'manual'
+
+runs {
+    configureEach {
+        modSource project.sourceSets.main
+    }
+    client {
+        client()
+        workingDirectory project.file("run-${smokeId}")
+    }
+}
+
+dependencies {
+    implementation "net.neoforged:neoforge:${neo_version}"
+}
