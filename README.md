@@ -17,9 +17,12 @@ Build with JDK 21 or newer and PowerShell 7.4+ from the project root.
 
     pwsh -File ./build.ps1
 
-The script checks loader library hashes, runs trajectory assertions and packages
-two JARs in build/libs. Install just the matching one in mods. Use Fabric Loader
-0.16.14+ with Fabric API for resource loading, or NeoForge for your game version.
+The script runs the trajectory and pack tests, generates the data pack and builds
+two JARs in build/libs: fabric/ with Loom and neoforge/ with NeoGradle, each through
+its own Gradle wrapper. The first build downloads Gradle, Minecraft and the loader
+toolchains, so it needs a network connection and takes several minutes.
+Install just the matching one in mods. Use Fabric Loader 0.16.14+ with
+Fabric API for resource loading, or NeoForge for your game version.
 Use a disposable test world with commands enabled. Runtime testing is pending.
 
 Stand outside and run one command. Look up to see the horizontal ring from below.
@@ -51,7 +54,8 @@ Native client rendering and live server limits are still pending.
 Fork the repo, run the build and include your loader, game version and test
 results in a pull request. Keep common math independent of the loader.
 Generate.java translates that math into game functions during the build.
-The small loader classes are entry points for future native game integration.
+The loader projects in fabric/ and neoforge/ compile common/ alongside a small
+entry point and package the generated data pack.
 See [design and test plan](DESIGN.md). MIT licensed.
 
 ## Desktop renderer preview

@@ -1,0 +1,30 @@
+// Release build for NeoForge. Run through build.ps1, which first tests the shared code and
+// generates the data pack that this jar packages.
+plugins {
+    id 'java-library'
+    id 'net.neoforged.gradle.userdev' version '7.1.38'
+}
+
+base { archivesName = 'skybloom' }
+version = "${mod_version}-neoforge"
+group = 'dev.skybloom'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+tasks.withType(JavaCompile).configureEach { options.release = 21 }
+
+def packDir = file(findProperty('packDir') ?: '../build/generated/pack')
+sourceSets.main.java.srcDir '../common'
+sourceSets.main.resources.srcDir packDir
+
+dependencies {
+    implementation "net.neoforged:neoforge:${neo_version}"
+}
+
+processResources {
+    from('../LICENSE')
+    doFirst {
+        if (!file("${packDir}/pack.mcmeta").isFile()) {
+            throw new GradleException("No generated data pack in ${packDir}; run build.ps1 from the repository root")
+        }
+    }
+}
