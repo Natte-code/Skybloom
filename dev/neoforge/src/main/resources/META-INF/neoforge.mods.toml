@@ -6,18 +6,16 @@ license="MIT"
 modId="skybloom_smoke"
 version="0.1.0"
 displayName="Skybloom NeoForge Smoke"
-description='''Client-only NeoForge development smoke test.'''
+description='''Server and client NeoForge renderer and launch smoke test.'''
 
 [[dependencies.skybloom_smoke]]
 modId="neoforge"
 type="required"
 versionRange="[21.1.235,)"
 ordering="NONE"
-side="CLIENT"
 
 [[dependencies.skybloom_smoke]]
 modId="minecraft"
 type="required"
 versionRange="[1.21.1]"
 ordering="NONE"
-side="CLIENT"
