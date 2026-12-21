@@ -18,6 +18,18 @@ public record BurstSound(String sound, float volume, float pitch) {
         new BurstSound("minecraft:entity.firework_rocket.blast", 4, 1.2f),
         new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 0.8f),
         new BurstSound("minecraft:entity.firework_rocket.blast", 4, 1.1f),
+        new BurstSound("minecraft:entity.firework_rocket.blast", 4, 1.35f), // Spiral
+        new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 0.75f), // Saturn
+        new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 0.95f), // Double Ring
+        new BurstSound("minecraft:entity.firework_rocket.twinkle", 4, 1.25f), // Helix
+        new BurstSound("minecraft:entity.firework_rocket.launch", 4, 0.7f), // Comet
+        new BurstSound("minecraft:entity.firework_rocket.blast", 4, 1.45f), // Crossette
+        new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 1.15f), // Star
+        new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 1.05f), // Flower
+        new BurstSound("minecraft:entity.firework_rocket.twinkle_far", 4, 0.85f), // Rain
+        new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 1.25f), // Snowflake
+        new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 1.1f), // Dandelion
+        new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 1.0f), // Heart
     };
 
     /** @param effect a LaunchEvent effect id */
