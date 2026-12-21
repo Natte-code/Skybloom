@@ -122,6 +122,11 @@ With the mod, every burst is made of real particles that follow vanilla's firewo
 sparks: same pictures, drag, gravity, fading, blinking and trails. common/Sparks.java
 only decides how each spark is thrown.
 
+## Releases
+
+Skybloom is planned for release on Modrinth, and possibly other mod sites. It is not
+published on any of them yet; this repository is the only official source for now.
+
 ## Credits
 
 **Skybloom is created by Natte-code**: idea, creative direction, design decisions and releases.
