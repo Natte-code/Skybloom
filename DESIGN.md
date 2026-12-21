@@ -23,6 +23,11 @@ corners, rolled paper and a side rack with red rockets. Work in a 16px texture g
    and supports paid repeat crafting. Trading a copy shares the design.
    Server validates costs and inventory changes including shift-click and disconnect.
 
+Implemented so far: the table with both tabs, the free preview, all six
+distributions, three stages, blueprints and server-side validation. Two modifiers
+exist. Damage is fixed at that of a vanilla rocket with one star. The five-stage
+upgrade is still open.
+
 ## Long-term discovery
 
 Aim for 30+ distinct patterns across classic, geometric, organic and moving families.

@@ -2,13 +2,14 @@
 **First Light · 0.1.0-alpha.3 · Minecraft Java 1.21 / 1.21.1 targets**
 
 Craft your own fireworks in Survival: 16 shapes, any dye, and rockets you can
-fire by hand, from a dispenser or while gliding. The Pyrotechnic Table and the
-show editor are on the [roadmap](DESIGN.md). This is an alpha; the item textures
-are placeholders.
+fire by hand, from a dispenser or while gliding. The Pyrotechnic Table adds
+multi-stage rockets, more ways to spread the colors and blueprints. The show
+editor is on the [roadmap](DESIGN.md). This is an alpha; the textures are
+placeholders.
 
 ## Craft a rocket
 
-All recipes are shapeless.
+These recipes are shapeless and need no table of their own.
 
 1. **Pattern**: paper + gunpowder + the clue item below. You keep the pattern
    when you use it, so each one is crafted once.
@@ -36,8 +37,34 @@ All recipes are shapeless.
 | Dandelion | Dandelion |
 | Heart | Pink petals |
 
-Rockets do no damage yet and cannot be loaded into a crossbow.
+A bursting rocket hurts whoever is within five blocks, as much as a vanilla rocket
+with one star. More stars and stages never add damage. Rockets cannot be loaded into a crossbow yet.
 Flat shapes such as the heart turn towards whoever is watching.
+
+## The Pyrotechnic Table
+
+| | | |
+| --- | --- | --- |
+| Paper | Gunpowder | Paper |
+| Copper ingot | Crafting table | Copper ingot |
+| Any planks | Any planks | Any planks |
+
+The dark window previews your design for free. Point at an empty slot to see what
+it takes; under the window it says what is missing. Items are only used
+when you take the result, and whatever is left comes back when you close the table.
+
+- **Stars**: a pattern, one gunpowder and one to four dyes, plus up to four fade
+  dyes and up to three different modifiers. You keep the pattern. So far there are
+  two modifiers, diamond and glowstone dust.
+- **Rockets**: paper, one to three gunpowder and up to three rows of three stars.
+  Each row bursts together, half a second after the one above, while the rocket flies on.
+  Makes three. Vanilla stars work too, except creeper faces and stars with more than four colors.
+- **Color layout**: mixed, alternating, gradient, radial (slices), layered
+  (top to bottom) or core (the first color as a smaller burst inside the others).
+- **Blueprints**: paper and an ink sac save the design you see. Put a blueprint in
+  its slot and press Fill to lay out the ingredients from your inventory. Press again
+  for another set, or point at Fill to see what you lack. A blueprint is never used
+  up, and a copy shares the design with a friend. Crafting from one costs the same as by hand.
 
 With cheats on, `/skybloom show` plays a choreographed show in front of you and
 `/skybloom launch <shape>` shows a single one. The Skybloom creative tab has a
@@ -101,7 +128,7 @@ Fork the repo, run the build and include your loader, game version and test
 results in a pull request. Keep common math independent of the loader.
 Generate.java translates that math into game functions during the build.
 Code in shared/ needs the game's libraries but is the same for both loaders.
-art/ holds the item textures and models and the programs that drew them.
+art/ holds the item and block textures and models and the programs that drew them.
 The loader projects in fabric/ and neoforge/ compile common/ alongside a small
 entry point and package the generated data pack.
 See [design and test plan](DESIGN.md). MIT licensed.
