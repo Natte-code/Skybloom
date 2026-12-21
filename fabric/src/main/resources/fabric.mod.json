@@ -3,7 +3,7 @@
   "id": "skybloom",
   "version": "0.1.0-alpha.3",
   "name": "Skybloom",
-  "license": "MIT",
+  "license": "LicenseRef-Skybloom-1.0",
   "environment": "*",
   "entrypoints": {
     "main": [

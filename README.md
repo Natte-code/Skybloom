@@ -143,7 +143,18 @@ Code in shared/ needs the game's libraries but is the same for both loaders.
 art/ holds the item and block textures and models and the programs that drew them.
 The loader projects in fabric/ and neoforge/ compile common/ alongside a small
 entry point and package the generated data pack.
-See [design and test plan](DESIGN.md). MIT licensed.
+See [design and test plan](DESIGN.md). Contributions are shared under the same license as Skybloom.
+
+## License
+
+You may change Skybloom, share it and make your own version, under the
+[Skybloom License](LICENSE):
+
+- **Give credit**: link to the original and mention @Natte-code.
+- **Keep it free**: the mod and versions of it may not cost money.
+- **Keep these rules** in your version too.
+
+Versions published before this license was added stay available under MIT.
 
 ## Desktop renderer preview
 

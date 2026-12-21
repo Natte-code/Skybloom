@@ -1,6 +1,6 @@
 modLoader="javafml"
 loaderVersion="[4,)"
-license="MIT"
+license="Skybloom License 1.0"
 
 [[mods]]
 modId="skybloom"
