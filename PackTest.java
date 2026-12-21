@@ -15,6 +15,7 @@ class PackTest {
         String objective = "sb." + name;
         String tag = "skybloom." + name;
         assert read(jar, "load").contains("scoreboard objectives add " + objective + " dummy");
+        assert read(jar, "load").getLast().equals("tag @a remove skybloom.client");
         var launch = read(jar, name);
         assert launch.size() == 3;
         for (String dim : List.of("overworld", "the_nether", "the_end"))
@@ -46,7 +47,7 @@ class PackTest {
             for (int i = 0; i < count; i++) {
                 String line = frame.get(i);
                 assert line.startsWith("particle minecraft:dust{color:[") : line;
-                assert line.endsWith(" 0 0 0 0 1 force @a[distance=..80]") : line;
+                assert line.endsWith(" 0 0 0 0 1 force @a[distance=..80,tag=!skybloom.client]") : line;
                 String[] parts = line.split(" ");
                 assert points.add(String.join(" ", parts[2], parts[3], parts[4])) : path;
                 for (int j = 2; j <= 4; j++)

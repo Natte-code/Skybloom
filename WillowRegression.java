@@ -356,7 +356,7 @@ public final class WillowRegression {
         }
 
         Pattern line = Pattern.compile("^particle minecraft:dust\\{color:\\[1\\.0f,(\\d+\\.\\d+)f,(\\d+\\.\\d+)f\\],"
-            + "scale:(\\d+\\.\\d+)f\\} ~(-?\\d+\\.\\d+) ~(-?\\d+\\.\\d+) ~(-?\\d+\\.\\d+) 0 0 0 0 1 force @a\\[distance=\\.\\.80\\]$");
+            + "scale:(\\d+\\.\\d+)f\\} ~(-?\\d+\\.\\d+) ~(-?\\d+\\.\\d+) ~(-?\\d+\\.\\d+) 0 0 0 0 1 force @a\\[distance=\\.\\.80,tag=!skybloom\\.client\\]$");
         double previousScale = Double.POSITIVE_INFINITY;
         for (int t = 1; t <= Willow.TICKS; t++) {
             List<String> lines = Files.readAllLines(frames.resolve(t + ".mcfunction"));

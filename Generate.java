@@ -8,6 +8,11 @@ class Generate {
     static final List<String> DIMENSIONS = List.of("overworld", "the_nether", "the_end");
     /** Shared by every running burst marker, so the tick function needs one selector. */
     static final String ACTIVE = "skybloom.burst";
+    /**
+     * Set by the mod on players whose client draws bursts itself; they would otherwise see
+     * every burst twice. Without the mod nobody has the tag, so every player gets particles.
+     */
+    static final String CLIENT = "skybloom.client";
 
     static void write(String name, String content) throws Exception {
         Path file = base.resolve(name);
@@ -25,7 +30,7 @@ class Generate {
 
     static String dust(String color, double scale, double x, double y, double z) {
         return String.format(Locale.ROOT,
-            "particle minecraft:dust{color:%s,scale:%.3ff} ~%.3f ~%.3f ~%.3f 0 0 0 0 1 force @a[distance=..80]",
+            "particle minecraft:dust{color:%s,scale:%.3ff} ~%.3f ~%.3f ~%.3f 0 0 0 0 1 force @a[distance=..80,tag=!" + CLIENT + "]",
             color, scale, x, y, z);
     }
 
@@ -118,6 +123,9 @@ class Generate {
             "playsound minecraft:entity.firework_rocket.blast ambient @a[distance=..64] ~ ~ ~ 4 1.1",
             Generate::peony).generate(load, advance, clear);
         function("clear", clear.toString());
+        // A tag left behind after the mod is removed would hide every burst from that player.
+        // The mod sets it again on its next tick for players whose client draws bursts.
+        load.add("tag @a remove " + CLIENT);
         function("load", load.toString());
         function("advance", advance.toString());
         // One entity scan per tick, whatever the number of effects. A selector without a
