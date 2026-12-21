@@ -401,7 +401,10 @@ public final class LaunchEventTest {
         require(event.isSchedulable(900), "starting in 100");
         require(event.isSchedulable(800), "exactly at the maximum delay");
         require(!event.isSchedulable(799), "one tick beyond the maximum delay");
-        require(!event.isSchedulable(1001), "already in the past");
+        require(event.isSchedulable(1001), "one tick late");
+        require(event.isSchedulable(1006), "exactly at the late limit");
+        require(!event.isSchedulable(1007), "too late");
+        require(!event.isSchedulable(Long.MAX_VALUE), "far past without overflow");
         require(new LaunchEvent(0, 0, 0, 0, Long.MAX_VALUE, 0).isSchedulable(Long.MAX_VALUE), "no overflow at the top");
         require(!new LaunchEvent(0, 0, 0, 0, Long.MAX_VALUE, 0).isSchedulable(0), "far future rejected without overflow");
         rejects("negative now", () -> event.isSchedulable(-1));

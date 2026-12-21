@@ -48,6 +48,8 @@ public record LaunchEvent(int effect, double x, double y, double z, long startTi
 
     public static final double MAX_HORIZONTAL = 30_000_000.0;
     public static final double MAX_VERTICAL = 4096.0;
+    /** Allow 300 ms of jitter at 20 TPS. Keep the original start for sound timing. */
+    public static final int MAX_LATE_TICKS = 6;
     /** Furthest a launch may be scheduled ahead of the receiver's clock. */
     public static final int MAX_DELAY_TICKS = 200;
 
@@ -75,7 +77,7 @@ public record LaunchEvent(int effect, double x, double y, double z, long startTi
     }
 
     /**
-     * Whether the event may be queued now: it must not be in the past and must not be more than
+     * Whether the event may be queued now: at most {@link #MAX_LATE_TICKS} ticks late or
      * {@link #MAX_DELAY_TICKS} ahead.
      *
      * @param now the receiver's current game tick, {@code >= 0}
@@ -85,7 +87,8 @@ public record LaunchEvent(int effect, double x, double y, double z, long startTi
             throw new IllegalArgumentException("now must be >= 0 but was " + now);
         }
         // Both values are >= 0, so the subtraction cannot overflow.
-        return startTick >= now && startTick - now <= MAX_DELAY_TICKS;
+        long offset = startTick - now;
+        return offset >= -MAX_LATE_TICKS && offset <= MAX_DELAY_TICKS;
     }
 
     /** Number of bytes {@link #encode} writes. */

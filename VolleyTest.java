@@ -118,7 +118,12 @@ public final class VolleyTest {
         require(!schedule.add(new LaunchEvent(3, 0, 0, 0, 10, 0), 5), "full");
         require(schedule.poll(9).isEmpty(), "too early");
         require(schedule.poll(20).stream().map(LaunchEvent::effect).toList().equals(List.of(2, 1)), "earliest first");
-        require(schedule.poll(30).isEmpty() && !schedule.add(new LaunchEvent(1, 0, 0, 0, 5, 0), 6), "once, and never late");
+        require(schedule.poll(30).isEmpty(), "already delivered");
+        var late = new LaunchEvent(1, 0, 0, 0, 31, 0);
+        require(schedule.add(late, 37), "accept six ticks of jitter");
+        require(schedule.poll(37).equals(List.of(late)), "deliver immediately with original timestamp");
+        require(schedule.poll(38).isEmpty(), "only once");
+        require(!schedule.add(late, 38), "reject stale packet");
     }
 
     /** A heart must be as wide from every side, and from straight below, as it is from the front. */
