@@ -9,12 +9,14 @@ import dev.skybloom.Dyes;
 import dev.skybloom.Star;
 import dev.skybloom.fabric.LaunchPayload;
 import dev.skybloom.fabric.SkybloomItems;
+import dev.skybloom.fabric.TableMenu;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ingame.HandledScreens;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.SpriteProvider;
 import net.minecraft.client.world.ClientWorld;
@@ -34,6 +36,7 @@ public final class SkybloomClient implements ClientModInitializer {
     private SpriteProvider sprites;
 
     @Override public void onInitializeClient() {
+        HandledScreens.register(TableMenu.TYPE, TableScreen::new);
         ColorProviderRegistry.ITEM.register((stack, layer) -> {
             Star star = stack.get(SkybloomItems.STAR_DESIGN);
             return layer == 0 && star != null ? 0xff000000 | Dyes.mix(star.colors()) : -1;

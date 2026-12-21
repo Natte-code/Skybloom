@@ -19,6 +19,7 @@ import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.projectile.FireworkRocketEntity;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandManager;
@@ -26,7 +27,9 @@ import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
+import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.RaycastContext;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -53,21 +56,29 @@ public final class Skybloom implements ModInitializer {
     private static final int MAX_SHOWS = 4;
     private record Performance(ServerWorld world, Show show) {}
     private final List<Performance> shows = new ArrayList<>();
+    private static final double BLAST_RADIUS = 5;
+    private record Blast(ServerWorld world, FireworkRocketEntity firework, Vec3d at, float damage) {}
+    private final List<Blast> blasts = new ArrayList<>();
 
     @Override public void onInitialize() {
         System.getLogger("Skybloom").log(System.Logger.Level.INFO, "Skybloom | First Light");
         SkybloomItems.register();
         DesignRecipe.register();
-        ServerEntityEvents.ENTITY_UNLOAD.register(Skybloom::burst);
+        TableMenu.register();
+        ServerEntityEvents.ENTITY_UNLOAD.register(this::burst);
         PayloadTypeRegistry.playS2C().register(LaunchPayload.ID, LaunchPayload.CODEC);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> refreshTag(handler.player));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, player, alive) -> refreshTag(player));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> handler.player.removeCommandTag(CLIENT_TAG));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            handler.player.removeCommandTag(CLIENT_TAG);
+            if (handler.player.currentScreenHandler instanceof TableMenu menu) menu.giveBack(handler.player);
+        });
         ServerTickEvents.END_SERVER_TICK.register(this::endTick);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             forwarded.clear();
             active.clear();
             shows.clear();
+            blasts.clear();
         });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> {
@@ -95,7 +106,7 @@ public final class Skybloom implements ModInitializer {
      * A rocket that has flown its time (or hit something) is discarded by vanilla, which is when
      * its stars burst. One that only leaves with its chunk is saved and carries on later.
      */
-    private static void burst(Entity entity, ServerWorld world) {
+    private void burst(Entity entity, ServerWorld world) {
         if (!(entity instanceof FireworkRocketEntity firework)
                 || entity.getRemovalReason() != Entity.RemovalReason.DISCARDED) return;
         Rocket rocket = firework.getStack().get(SkybloomItems.ROCKET_DESIGN);
@@ -106,6 +117,26 @@ public final class Skybloom implements ModInitializer {
                 world.getTime() + START_DELAY)) {
             send(world, at, event);
         }
+        // Not now: hurting something while the world is removing an entity could remove another.
+        if (rocket.damage() > 0) blasts.add(new Blast(world, firework, at, rocket.damage()));
+    }
+
+    /** Vanilla's rule for fireworks: less further away, and nothing behind walls. */
+    private static void hurt(Blast blast) {
+        FireworkRocketEntity firework = blast.firework();
+        Vec3d at = blast.at();
+        for (LivingEntity target : blast.world().getNonSpectatingEntities(LivingEntity.class,
+                firework.getBoundingBox().expand(BLAST_RADIUS))) {
+            double distance = target.getPos().distanceTo(at);
+            if (distance > BLAST_RADIUS || !sees(blast, target, 0) && !sees(blast, target, 0.5)) continue;
+            target.damage(blast.world().getDamageSources().fireworks(firework, firework.getOwner()),
+                blast.damage() * (float) Math.sqrt((BLAST_RADIUS - distance) / BLAST_RADIUS));
+        }
+    }
+
+    private static boolean sees(Blast blast, LivingEntity target, double height) {
+        return blast.world().raycast(new RaycastContext(blast.at(), new Vec3d(target.getX(), target.getBodyY(height), target.getZ()),
+            RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, blast.firework())).getType() == HitResult.Type.MISS;
     }
 
     private int show(ServerCommandSource source) {
@@ -121,6 +152,9 @@ public final class Skybloom implements ModInitializer {
     }
 
     private void endTick(MinecraftServer server) {
+        List<Blast> due = List.copyOf(blasts);
+        blasts.clear();
+        due.forEach(Skybloom::hurt);
         for (Performance performance : shows) {
             for (LaunchEvent event : performance.show().due(performance.world().getTime())) {
                 send(performance.world(), new Vec3d(event.x(), event.y(), event.z()), event);

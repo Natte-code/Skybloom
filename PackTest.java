@@ -1,4 +1,4 @@
-import dev.skybloom.Patterns;
+import dev.skybloom.*;
 import java.util.*;
 import java.util.jar.*;
 import java.nio.charset.StandardCharsets;
@@ -77,7 +77,7 @@ class PackTest {
         jar.stream().map(JarEntry::getName)
             .filter(n -> n.startsWith("data/skybloom/recipe/") && !n.endsWith("/"))
             .forEach(recipes::add);
-        assert recipes.size() == 19 : recipes;
+        assert recipes.size() == 20 : recipes;
         for (Patterns.Pattern p : Patterns.ALL) {
             String recipe = text(jar, "data/skybloom/recipe/" + p.key() + "_pattern.json").strip();
             assert recipe.equals("{\"type\":\"minecraft:crafting_shapeless\",\"category\":\"misc\",\"ingredients\":["
@@ -99,8 +99,116 @@ class PackTest {
             .contains("  \"item.skybloom.double_ring_pattern\": \"Double Ring Pattern\",");
         item(jar, "star", "star", "star_overlay");
         item(jar, "rocket", "rocket");
+        table(jar, english);
         assert text(jar, "assets/skybloom/particles/spark.json").contains("[\"minecraft:spark_7\",");
         assert jar.getEntry("assets/skybloom/PatternIcons.java") == null && jar.getEntry("assets/skybloom/preview") == null;
+    }
+
+    /** The Pyrotechnic Table: its block files, and texts that exist and fit where the screen puts them. */
+    static void table(JarFile jar, Set<String> keys) throws Exception {
+        String id = "\"skybloom:pyrotechnic_table\"";
+        String recipe = text(jar, "data/skybloom/recipe/pyrotechnic_table.json");
+        assert recipe.contains("\"pattern\":[\"PGP\",\"CTC\",\"WWW\"]") && recipe.contains("\"T\":{\"item\":\"minecraft:crafting_table\"}")
+            && recipe.contains("\"W\":{\"tag\":\"minecraft:planks\"}") && recipe.contains("\"result\":{\"id\":" + id + ",\"count\":1}") : recipe;
+        for (String path : List.of("data/skybloom/advancement/recipes/pyrotechnic_table.json",
+                "data/skybloom/loot_table/blocks/pyrotechnic_table.json", "data/minecraft/tags/block/mineable/axe.json"))
+            assert text(jar, path).contains(id) : path;
+        assert text(jar, "assets/skybloom/blockstates/pyrotechnic_table.json").contains("\"skybloom:block/pyrotechnic_table\"");
+        assert text(jar, "assets/skybloom/models/item/pyrotechnic_table.json").contains("\"skybloom:block/pyrotechnic_table\"");
+        String model = text(jar, "assets/skybloom/models/block/pyrotechnic_table.json");
+        for (String face : List.of("top", "bottom", "front", "side")) {
+            assert model.contains("\"skybloom:block/pyrotechnic_table_" + face + "\"") : model;
+            texture(jar, "block/pyrotechnic_table_" + face);
+        }
+        item(jar, "blueprint", "blueprint");
+        assert keys.containsAll(List.of("block.skybloom.pyrotechnic_table", "container.skybloom.pyrotechnic_table"));
+        for (String code : List.of("en_us", "sv_se")) screen(texts(jar, code));
+    }
+
+    /** Draws the screen in every state and checks each text it asks for. */
+    static void screen(Map<String, String> texts) {
+        var canvas = new TableView.Canvas() {
+            public void fill(int x, int y, int width, int height, int color) {}
+            public void ghost(String id, int x, int y) {}
+            public void batch(Runnable fills) { fills.run(); }
+            public int width(TableView.Line line) { return glyphs(say(texts, line)); }
+            public void text(TableView.Line line, int x, int y) {
+                int room = line.key().contains(".tab.") ? 56 : line.key().endsWith(".fill") ? 36 : x < 86 ? 76 : 62;
+                assert width(line) <= room : say(texts, line) + " is wider than " + room;
+            }
+            public void wrapped(TableView.Line line, int x, int y, int width) { fits(say(texts, line), width, width == 64 ? 3 : 4); }
+        };
+        for (Table.Problem problem : Table.Problem.values())
+            canvas.wrapped(TableView.Line.of(problem.key(), 0), 0, 0, 64);
+        Star star = new Star(Shapes.DOUBLE_RING, List.of(14), List.of(3), Distribution.CORE, EnumSet.allOf(Modifier.class));
+        List<Table.Item> none = Collections.nCopies(Table.INPUTS, Table.Item.EMPTY);
+        List<Table.Item> plenty = new ArrayList<>(List.of(new Table.Item(Crafting.STAR_ITEM, 64, star, null)));
+        for (String id : List.of(Crafting.PAPER, Crafting.GUNPOWDER, "skybloom:double_ring_pattern", "minecraft:red_dye", "minecraft:light_blue_dye"))
+            plenty.add(Table.Item.of(id, 64));
+        Crafting.MODIFIER_ITEMS.keySet().forEach(id -> plenty.add(Table.Item.of(id, 64)));
+        for (Table.Item blueprint : List.of(Table.Item.EMPTY, new Table.Item(Table.BLUEPRINT_ITEM, 1, star, null),
+                new Table.Item(Table.BLUEPRINT_ITEM, 1, null, new Rocket(3, List.of(List.of(star)))))) {
+            List<Table.Item> table = new ArrayList<>(none);
+            table.set(Table.BLUEPRINT, blueprint);
+            for (Table.Tab tab : Table.Tab.values()) for (List<Table.Item> player : List.of(List.<Table.Item>of(), plenty)) {
+                var state = new TableView.State(table, player, new Table.Settings(tab, Distribution.MIXED, 1));
+                TableView.paint(canvas, state, new TablePreview(), 0, 0, 0);
+                for (int slot = 0; slot < Table.PLAYER; slot++)
+                    for (TableView.Line line : TableView.tooltip(state, slot, 0, 0)) say(texts, line);
+                for (int x = 0; x < TableView.WIDTH; x += 3) for (int y = 0; y < TableView.HEIGHT; y += 3)
+                    for (TableView.Line line : TableView.tooltip(state, -1, x, y)) say(texts, line);
+            }
+        }
+    }
+
+    /** The finished text. Vanilla's own item names are not ours to check. */
+    static String say(Map<String, String> texts, TableView.Line line) {
+        String text = line.key().startsWith("item.minecraft.") ? line.key() : texts.get(line.key());
+        assert text != null : "no text for " + line.key();
+        Object[] args = line.args().stream().map(a -> a instanceof TableView.Line l ? say(texts, l) : a).toArray();
+        assert text.split("%s", -1).length - 1 == args.length : line.key() + " takes " + args.length;
+        return text.formatted(args);
+    }
+
+    /** Breaks text at spaces as the game does. */
+    static void fits(String text, int width, int most) {
+        int lines = 1, at = 0;
+        for (String word : text.split(" ")) {
+            int w = glyphs(word);
+            assert w <= width : word + " is wider than " + width;
+            if (at > 0 && at + 4 + w > width) {
+                lines++;
+                at = w;
+            } else {
+                at += (at > 0 ? 4 : 0) + w;
+            }
+        }
+        assert lines <= most : text + " takes " + lines + " lines";
+    }
+
+    /** Width in the game's font. */
+    static int glyphs(String text) {
+        int width = 0;
+        for (char c : text.toCharArray())
+            width += "i!.,:;'|".indexOf(c) >= 0 ? 2 : c == 'l' ? 3 : "tI []".indexOf(c) >= 0 ? 4 : "fk()".indexOf(c) >= 0 ? 5 : 6;
+        return width;
+    }
+
+    static Map<String, String> texts(JarFile jar, String code) throws Exception {
+        Map<String, String> texts = new HashMap<>();
+        for (String line : text(jar, "assets/skybloom/lang/" + code + ".json").lines().toList()) {
+            String[] parts = line.strip().split("\"", -1);
+            if (parts.length == 5) texts.put(parts[1], parts[3]);
+        }
+        return texts;
+    }
+
+    static void texture(JarFile jar, String name) throws Exception {
+        try (var in = jar.getInputStream(Objects.requireNonNull(
+                jar.getEntry("assets/skybloom/textures/" + name + ".png"), name))) {
+            var image = javax.imageio.ImageIO.read(in);
+            assert image.getWidth() == 16 && image.getHeight() == 16 : name;
+        }
     }
 
     static Set<String> lang(JarFile jar, String code) throws Exception {
@@ -112,7 +220,7 @@ class PackTest {
             assert line.matches("\"[A-Za-z_.]+\": \"[^\"]+\"" + (i < lines.size() - 2 ? "," : "")) : line;
             assert keys.add(line.substring(1, line.indexOf("\":"))) : "duplicate " + line;
         }
-        assert keys.size() == 38 : keys;
+        assert keys.size() == 38 + 51 : keys;
         return keys;
     }
 
@@ -121,11 +229,7 @@ class PackTest {
         String json = text(jar, "assets/skybloom/models/item/" + model + ".json");
         for (String texture : textures) {
             assert json.contains("\"skybloom:item/" + texture + "\"") : json;
-            try (var in = jar.getInputStream(Objects.requireNonNull(
-                    jar.getEntry("assets/skybloom/textures/item/" + texture + ".png"), texture))) {
-                var image = javax.imageio.ImageIO.read(in);
-                assert image.getWidth() == 16 && image.getHeight() == 16 : texture;
-            }
+            texture(jar, "item/" + texture);
         }
     }
 
@@ -141,7 +245,8 @@ class PackTest {
                 // Function ids such as skybloom:ring/start are fine; item ids in JSON are not.
                 String content = Files.readString(file);
                 assert !content.contains("\"skybloom:star\"") && !content.contains("\"skybloom:rocket\"")
-                    && !content.contains("_pattern\"") && !content.contains(" skybloom:star ")
+                    && !content.contains("_pattern\"") && !content.contains("pyrotechnic_table")
+                    && !content.contains("skybloom:blueprint") && !content.contains(" skybloom:star ")
                     && !content.contains(" skybloom:rocket ") : rel;
             }
         }

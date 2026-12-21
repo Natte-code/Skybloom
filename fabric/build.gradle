@@ -30,7 +30,7 @@ sourceSets.main.resources.srcDir modDir
 processResources {
     from('../LICENSE')
     from('../art') {
-        include 'textures/item/*.png', 'models/item/*.json'
+        include 'textures/item/*.png', 'models/item/*.json', 'textures/block/*.png', 'models/block/*.json'
         into 'assets/skybloom'
     }
     doFirst {

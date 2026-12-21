@@ -1,6 +1,7 @@
 package dev.skybloom.neoforge;
 
 import dev.skybloom.DesignCodecs;
+import dev.skybloom.Distribution;
 import dev.skybloom.Dyes;
 import dev.skybloom.Modifier;
 import dev.skybloom.Patterns;
@@ -8,6 +9,8 @@ import dev.skybloom.Rocket;
 import dev.skybloom.Shapes;
 import dev.skybloom.Showcase;
 import dev.skybloom.Star;
+import dev.skybloom.Table;
+import dev.skybloom.TableView;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
@@ -16,15 +19,19 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.FireworkRocketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.Fireworks;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -33,10 +40,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** The pattern, star and rocket items and the design data they carry. */
+/** The Pyrotechnic Table, the pattern, star, rocket and blueprint items and the design data they carry. */
 public final class SkybloomItems {
     private static final DeferredRegister.DataComponents COMPONENTS =
             DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, "skybloom");
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks("skybloom");
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems("skybloom");
     private static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, "skybloom");
@@ -51,9 +59,15 @@ public final class SkybloomItems {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SPARK =
             PARTICLES.register("spark", () -> new SimpleParticleType(false));
 
+    public static final DeferredBlock<TableBlock> TABLE = BLOCKS.register(Table.ID,
+            () -> new TableBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.CRAFTING_TABLE)));
+    public static final DeferredItem<BlockItem> TABLE_ITEM = ITEMS.registerSimpleBlockItem(TABLE);
+
     public static final DeferredItem<Item> STAR = ITEMS.register("star", StarItem::new);
     /** A vanilla rocket item, so dispensers and elytra treat it like any other rocket. */
     public static final DeferredItem<Item> ROCKET = ITEMS.register("rocket", RocketItem::new);
+    /** Carries the design of a star or a rocket, in the same data as those items. */
+    public static final DeferredItem<Item> BLUEPRINT = ITEMS.register("blueprint", BlueprintItem::new);
     public static final List<DeferredItem<Item>> PATTERNS = patterns();
 
     private SkybloomItems() {}
@@ -63,6 +77,7 @@ public final class SkybloomItems {
                 .title(Component.translatable("itemGroup.skybloom"))
                 .icon(() -> rocket(Showcase.rocket(Shapes.HEART), 1))
                 .displayItems((parameters, output) -> {
+                    output.accept(TABLE_ITEM);
                     PATTERNS.forEach(output::accept);
                     for (int shape = 0; shape < Shapes.COUNT; shape++) output.accept(star(Showcase.star(shape)));
                     for (int shape = 0; shape < Shapes.COUNT; shape++) output.accept(rocket(Showcase.rocket(shape), 1));
@@ -72,6 +87,7 @@ public final class SkybloomItems {
                 }).build());
         COMPONENTS.register(modEventBus);
         PARTICLES.register(modEventBus);
+        BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
         TABS.register(modEventBus);
         modEventBus.addListener(FMLCommonSetupEvent.class,
@@ -92,6 +108,17 @@ public final class SkybloomItems {
         return stack;
     }
 
+    /** @param design a {@link Star} or a {@link Rocket} */
+    public static ItemStack blueprint(Object design) {
+        ItemStack stack = new ItemStack(BLUEPRINT.get());
+        if (design instanceof Star star) {
+            stack.set(STAR_DESIGN.get(), star);
+        } else {
+            stack.set(ROCKET_DESIGN.get(), (Rocket) design);
+        }
+        return stack;
+    }
+
     private static List<DeferredItem<Item>> patterns() {
         List<DeferredItem<Item>> items = new ArrayList<>();
         for (Patterns.Pattern pattern : Patterns.ALL) {
@@ -108,10 +135,22 @@ public final class SkybloomItems {
             lines.accept(Component.literal(indent + "  ").append(Component.translatable("item.minecraft.firework_star.fade_to"))
                     .append(" ").append(dyes(star.fades())).withStyle(ChatFormatting.GRAY));
         }
+        if (star.colors().size() > 1 && star.distribution() != Distribution.MIXED) {
+            lines.accept(Component.literal(indent + "  ").append(Component.translatable(TableView.key(star.distribution())))
+                    .withStyle(ChatFormatting.GRAY));
+        }
         for (Modifier modifier : star.modifiers()) {
             lines.accept(Component.literal(indent + "  ").append(Component.translatable(modifier == Modifier.TRAIL
                     ? "item.minecraft.firework_star.trail" : "item.minecraft.firework_star.flicker"))
                     .withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    private static void describe(Rocket rocket, Consumer<Component> lines) {
+        boolean staged = rocket.stages().size() > 1;
+        for (int stage = 0; stage < rocket.stages().size(); stage++) {
+            if (staged) lines.accept(Component.translatable("tooltip.skybloom.stage", stage + 1).withStyle(ChatFormatting.GRAY));
+            for (Star star : rocket.stages().get(stage)) describe(star, staged ? "  " : "", lines);
         }
     }
 
@@ -156,11 +195,23 @@ public final class SkybloomItems {
         public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
             super.appendHoverText(stack, context, lines, flag);
             Rocket rocket = stack.get(ROCKET_DESIGN.get());
-            if (rocket == null) return;
-            boolean staged = rocket.stages().size() > 1;
-            for (int stage = 0; stage < rocket.stages().size(); stage++) {
-                if (staged) lines.add(Component.translatable("tooltip.skybloom.stage", stage + 1).withStyle(ChatFormatting.GRAY));
-                for (Star star : rocket.stages().get(stage)) describe(star, staged ? "  " : "", lines::add);
+            if (rocket != null) describe(rocket, lines::add);
+        }
+    }
+
+    private static final class BlueprintItem extends Item {
+        BlueprintItem() {
+            super(new Item.Properties().stacksTo(16));
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+            Star star = stack.get(STAR_DESIGN.get());
+            Rocket rocket = stack.get(ROCKET_DESIGN.get());
+            if (star != null) {
+                describe(star, "", lines::add);
+            } else if (rocket != null) {
+                describe(rocket, lines::add);
             }
         }
     }

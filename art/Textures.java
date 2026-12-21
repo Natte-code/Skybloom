@@ -42,6 +42,17 @@ public final class Textures {
         write(art.resolve("textures/block/pyrotechnic_table_bottom.png"), tableBottom);
         writeText(art.resolve("models/item/star.json"),
             "{\"parent\":\"minecraft:item/generated\",\"textures\":{\"layer0\":\"skybloom:item/star\",\"layer1\":\"skybloom:item/star_overlay\"}}\n");
+        write(art.resolve("textures/item/blueprint.png"), blueprint());
+        writeText(art.resolve("models/item/blueprint.json"),
+            "{\"parent\":\"minecraft:item/generated\",\"textures\":{\"layer0\":\"skybloom:item/blueprint\"}}\n");
+        // Front on two sides and rack on the other two, like the vanilla crafting table.
+        String texture = "\"skybloom:block/pyrotechnic_table_";
+        writeText(art.resolve("models/block/pyrotechnic_table.json"),
+            "{\"parent\":\"minecraft:block/cube\",\"textures\":{\"particle\":" + texture + "front\",\"down\":" + texture
+                + "bottom\",\"up\":" + texture + "top\",\"north\":" + texture + "front\",\"west\":" + texture
+                + "front\",\"south\":" + texture + "side\",\"east\":" + texture + "side\"}}\n");
+        writeText(art.resolve("models/item/pyrotechnic_table.json"),
+            "{\"parent\":\"skybloom:block/pyrotechnic_table\"}\n");
         writeText(art.resolve("models/item/rocket.json"),
             "{\"parent\":\"minecraft:item/generated\",\"textures\":{\"layer0\":\"skybloom:item/rocket\"}}\n");
         write(art.resolve("preview/items-and-table.png"),
@@ -131,6 +142,36 @@ public final class Textures {
         fillRect(image, 9, 13, 2, 1, 0xFFB8423B);
         pixel(image, 5, 14, 0xFFFFC45B);
         pixel(image, 10, 14, 0xFFFFC45B);
+        return image;
+    }
+
+    /** A sheet of blue paper with a burst drawn on it. */
+    private static BufferedImage blueprint() {
+        BufferedImage image = transparent();
+        int edge = 0xFF1D3557, paper = 0xFF2F5F9E, light = 0xFF4A7FC1, ink = 0xFFE8F1FA, faint = 0xFF9DBFE3;
+        fillRect(image, 1, 2, 14, 12, edge);
+        fillRect(image, 2, 3, 12, 10, paper);
+        fillRect(image, 2, 3, 12, 1, light);
+        fillRect(image, 2, 3, 1, 10, light);
+        // The curled corner.
+        fillRect(image, 12, 11, 3, 3, CLEAR);
+        fillRect(image, 11, 11, 1, 3, edge);
+        fillRect(image, 12, 11, 2, 1, faint);
+        pixel(image, 12, 12, faint);
+        pixel(image, 14, 11, edge);
+        pixel(image, 13, 12, edge);
+        pixel(image, 12, 13, edge);
+        for (int i = 1; i <= 3; i++) {
+            int color = i == 2 ? faint : ink;
+            pixel(image, 7 - i, 8, color);
+            pixel(image, 7 + i, 8, color);
+            pixel(image, 7, 8 - i, color);
+            pixel(image, 7, 8 + i, color);
+        }
+        for (int dx = -2; dx <= 2; dx += 4) {
+            for (int dy = -2; dy <= 2; dy += 4) pixel(image, 7 + dx, 8 + dy, ink);
+        }
+        pixel(image, 7, 8, 0xFFFFD879);
         return image;
     }
 

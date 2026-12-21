@@ -10,6 +10,7 @@ import dev.skybloom.Dyes;
 import dev.skybloom.Star;
 import dev.skybloom.neoforge.LaunchPayload;
 import dev.skybloom.neoforge.SkybloomItems;
+import dev.skybloom.neoforge.TableMenu;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -26,6 +27,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -53,6 +55,7 @@ public final class ClientRendererEvents {
                     sprites = set;
                     return (type, level, x, y, z, vx, vy, vz) -> null;
                 }));
+        modEventBus.addListener(RegisterMenuScreensEvent.class, event -> event.register(TableMenu.TYPE.get(), TableScreen::new));
         NeoForge.EVENT_BUS.addListener(this::onClientTick);
         NeoForge.EVENT_BUS.addListener(this::onLoggingOut);
     }

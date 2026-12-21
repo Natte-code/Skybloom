@@ -16,7 +16,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -42,6 +45,7 @@ import java.util.UUID;
 @Mod("skybloom")
 public final class Skybloom {
     private static final double SEND_RADIUS = 160.0;
+    private static final double BLAST_RADIUS = 5.0;
 
     private static final String CLIENT_TAG = "skybloom.client";
     private static final String BURST_TAG = "skybloom.burst";
@@ -50,24 +54,33 @@ public final class Skybloom {
     private record Performance(ServerLevel level, Show show) {}
 
     private final List<Performance> shows = new ArrayList<>();
+    private record Blast(ServerLevel level, FireworkRocketEntity firework, float damage) {}
+    /** Rockets that burst this tick and still have to hurt whoever is too close. */
+    private final List<Blast> blasts = new ArrayList<>();
     private final LaunchLimiter limiter = new LaunchLimiter(8, 20);
     private final Set<UUID> forwarded = new HashSet<>();
     private final Set<UUID> active = new HashSet<>();
 
     public Skybloom(IEventBus modEventBus) {
         SkybloomItems.register(modEventBus);
+        TableMenu.register(modEventBus);
         DesignRecipe.register(modEventBus);
         modEventBus.addListener(this::registerPayloadHandlers);
         NeoForge.EVENT_BUS.addListener(EntityLeaveLevelEvent.class, event -> burst(event.getEntity()));
         NeoForge.EVENT_BUS.addListener(this::registerCommands);
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, event -> refreshTag(event.getEntity()));
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerRespawnEvent.class, event -> refreshTag(event.getEntity()));
-        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> event.getEntity().removeTag(CLIENT_TAG));
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> {
+            event.getEntity().removeTag(CLIENT_TAG);
+            // Fired before the player is saved, so what lies in the table is saved with them.
+            if (event.getEntity().containerMenu instanceof TableMenu table) table.giveBack(event.getEntity());
+        });
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> endTick(event.getServer()));
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> {
             forwarded.clear();
             active.clear();
             shows.clear();
+            blasts.clear();
         });
         System.getLogger("Skybloom").log(System.Logger.Level.INFO, "Skybloom | First Light");
     }
@@ -99,19 +112,43 @@ public final class Skybloom {
      * A rocket that has flown its time (or hit something) is discarded by vanilla, which is when
      * its stars burst. One that only leaves with its chunk is saved and carries on later.
      */
-    private static void burst(Entity entity) {
+    private void burst(Entity entity) {
         if (!(entity instanceof FireworkRocketEntity firework) || !(entity.level() instanceof ServerLevel level)
                 || entity.getRemovalReason() != Entity.RemovalReason.DISCARDED) {
             return;
         }
         Rocket rocket = firework.getItem().get(SkybloomItems.ROCKET_DESIGN.get());
         if (rocket == null) return;
+        if (rocket.damage() > 0) blasts.add(new Blast(level, firework, rocket.damage()));
         Vec3 at = entity.position();
         Vec3 velocity = entity.getDeltaMovement();
         for (LaunchEvent launch : Volley.of(rocket, at.x, at.y, at.z, velocity.x, velocity.y, velocity.z,
                 Math.max(0L, level.getGameTime()) + 1)) {
             send(level, at, launch);
         }
+    }
+
+    /** Vanilla's firework damage: up to five blocks away, less with distance, none behind walls. */
+    private static void hurt(Blast blast) {
+        ServerLevel level = blast.level();
+        FireworkRocketEntity firework = blast.firework();
+        Vec3 at = firework.position();
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, firework.getBoundingBox().inflate(BLAST_RADIUS))) {
+            double distance = Math.sqrt(target.distanceToSqr(at));
+            if (distance > BLAST_RADIUS || !reaches(level, firework, at, target)) continue;
+            target.hurt(level.damageSources().fireworks(firework, firework.getOwner()),
+                    blast.damage() * (float) Math.sqrt((BLAST_RADIUS - distance) / BLAST_RADIUS));
+        }
+    }
+
+    /** Whether nothing solid is between the burst and the feet or the middle of the target. */
+    private static boolean reaches(ServerLevel level, FireworkRocketEntity firework, Vec3 at, LivingEntity target) {
+        for (double height : new double[] {0, 0.5}) {
+            Vec3 to = new Vec3(target.getX(), target.getY(height), target.getZ());
+            if (level.clip(new ClipContext(at, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, firework)).getType()
+                    == HitResult.Type.MISS) return true;
+        }
+        return false;
     }
 
     private int show(net.minecraft.commands.CommandSourceStack source) {
@@ -185,6 +222,10 @@ public final class Skybloom {
     }
 
     private void endTick(MinecraftServer server) {
+        // Not while the rocket is being removed: killing something then would change the entity list.
+        List<Blast> due = List.copyOf(blasts);
+        blasts.clear();
+        due.forEach(Skybloom::hurt);
         for (Performance performance : shows) {
             for (LaunchEvent launch : performance.show().due(performance.level().getGameTime())) {
                 send(performance.level(), new Vec3(launch.x(), launch.y(), launch.z()), launch);
