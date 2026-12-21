@@ -72,6 +72,14 @@ public record Rocket(int flight, List<List<Star>> stages) {
         return new Rocket(flight, copy.isEmpty() ? List.of() : List.of(copy));
     }
 
+    /**
+     * Damage to someone right where it bursts: a vanilla rocket's with one star. Fixed, so that more
+     * stars and stages only ever look better, and dealt once per rocket.
+     */
+    public float damage() {
+        return stages.isEmpty() ? 0 : 7;
+    }
+
     /** Number of stars over all stages. */
     public int totalStars() {
         int n = 0;

@@ -1,0 +1,150 @@
+package dev.skybloom;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/**
+ * The burst in the table's dark window: the same {@link Sparks} as in the world, flown by the same
+ * rules, but drawn as squares on the screen. It repeats for as long as the design stays.
+ */
+public final class TablePreview {
+    /** Sparks the window simulates at once; large rockets are thinned to stay under it. */
+    private static final int MAX_SPARKS = 900;
+    private static final int MAX_LEFT_BEHIND = 1500;
+    private static final int PAUSE_TICKS = 15;
+    private static final double[] FACING = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+    /** Looking up from the ground, so that rings show as ellipses. */
+    private static final double TILT = Math.toRadians(22);
+    private static final double BLOCKS_HIGH = 19;
+    /** Blocks a rocket climbs between two stages. */
+    private static final double CLIMB = 4;
+
+    private static final class Flying {
+        final Sparks.Spark spark;
+        final boolean trail;
+        final int lifetime;
+        double x, y, z, oldX, oldY, oldZ, vx, vy, vz;
+        float gravity;
+        int age;
+        int color;
+
+        Flying(Sparks.Spark spark, double x, double y, double z, boolean left, int lifetime) {
+            this.spark = spark;
+            this.x = oldX = x;
+            this.y = oldY = y;
+            this.z = oldZ = z;
+            this.lifetime = lifetime;
+            trail = spark.trail() && !left;
+            color = spark.color();
+            gravity = left ? Sparks.GRAVITY : spark.gravity();
+            if (left) {
+                age = lifetime / 2;
+            } else {
+                vx = spark.vx();
+                vy = spark.vy();
+                vz = spark.vz();
+            }
+        }
+    }
+
+    private final Random random = new Random();
+    private List<Flying> sparks = new ArrayList<>();
+    private Object design;
+    private int tick;
+    private int quiet;
+
+    /** Shows a {@link Star}, a {@link Rocket} or nothing (null). Starts over only if it changed. */
+    public void show(Object design) {
+        if (java.util.Objects.equals(design, this.design)) return;
+        this.design = design;
+        restart();
+    }
+
+    private void restart() {
+        sparks.clear();
+        tick = 0;
+        quiet = 0;
+    }
+
+    public void tick() {
+        if (design == null) return;
+        List<List<Star>> stages = design instanceof Star star ? List.of(List.of(star)) : ((Rocket) design).stages();
+        if (tick % Rocket.STAGE_GAP_TICKS == 0 && tick / Rocket.STAGE_GAP_TICKS < stages.size()) {
+            int stage = tick / Rocket.STAGE_GAP_TICKS;
+            burst(stages.get(stage), (stage - (stages.size() - 1) / 2.0) * CLIMB, stages.stream().mapToInt(List::size).sum());
+        }
+        tick++;
+        List<Flying> next = new ArrayList<>(sparks.size());
+        for (Flying f : sparks) step(f, next);
+        sparks = next;
+        if (sparks.isEmpty() && ++quiet > PAUSE_TICKS) restart();
+    }
+
+    private void burst(List<Star> stage, double height, int stars) {
+        List<Sparks.Spark> all = new ArrayList<>();
+        for (Star star : stage) all.addAll(Sparks.of(star.shape(), star, FACING, random.nextLong()));
+        int step = Math.max(1, (int) Math.ceil(all.size() / (double) stage.size() * stars / MAX_SPARKS));
+        for (Sparks.Spark spark : all) {
+            // At random: every fourth spark could be the same color all over.
+            if (random.nextInt(step) == 0) sparks.add(new Flying(spark, 0, height, 0, false, spark.lifetime()));
+        }
+    }
+
+    private void step(Flying f, List<Flying> next) {
+        f.oldX = f.x;
+        f.oldY = f.y;
+        f.oldZ = f.z;
+        if (f.age++ >= f.lifetime) return;
+        f.vy -= 0.04 * f.gravity;
+        f.x += f.vx;
+        f.y += f.vy;
+        f.z += f.vz;
+        f.vx *= Sparks.DRAG;
+        f.vy *= Sparks.DRAG;
+        f.vz *= Sparks.DRAG;
+        if (f.age > f.lifetime / 2) f.color = towards(f.color, f.spark.fade());
+        if (f.spark.split() > 0 && f.age == Sparks.SPLIT_AGE) {
+            for (int i = 0; i < f.spark.split(); i++) {
+                Sparks.Spark piece = Sparks.piece(f.spark, random);
+                next.add(new Flying(piece, f.x, f.y, f.z, false, piece.lifetime()));
+            }
+            return;
+        }
+        next.add(f);
+        if (f.trail && f.age < f.lifetime / 2 && (f.age + f.lifetime) % 2 == 0 && next.size() < MAX_LEFT_BEHIND) {
+            next.add(new Flying(f.spark, f.x, f.y, f.z, true, 48 + random.nextInt(12)));
+        }
+    }
+
+    private static int towards(int from, int to) {
+        int out = 0;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            int a = from >> shift & 255, b = to >> shift & 255;
+            out |= (int) Math.round(a + (b - a) * 0.2) << shift;
+        }
+        return out;
+    }
+
+    /** Draws the window's contents, clipped to it. */
+    public void paint(TableView.Canvas canvas, int left, int top, int width, int height, double partial) {
+        double scale = height / BLOCKS_HIGH;
+        double sin = Math.sin(TILT), cos = Math.cos(TILT);
+        for (Flying f : sparks) {
+            if (f.spark.twinkle() && f.age >= f.lifetime / 3 && (f.age + f.lifetime) / 3 % 2 != 0) continue;
+            double x = f.oldX + (f.x - f.oldX) * partial;
+            double y = f.oldY + (f.y - f.oldY) * partial;
+            double z = f.oldZ + (f.z - f.oldZ) * partial;
+            int px = (int) Math.floor(width / 2.0 + x * scale);
+            int py = (int) Math.floor(height * 0.45 - (y * cos + z * sin) * scale);
+            if (px < 0 || py < 0 || px >= width || py >= height) continue;
+            double alpha = f.age <= f.lifetime / 2 ? 0.99 : 1 - (f.age - f.lifetime / 2) / (double) f.lifetime;
+            canvas.fill(left + px, top + py, 1, 1, (int) (alpha * 255) << 24 | f.color);
+        }
+    }
+
+    /** Sparks in the air, for tests. */
+    public int count() {
+        return sparks.size();
+    }
+}
