@@ -8,10 +8,14 @@
   "entrypoints": {
     "main": [
       "dev.skybloom.fabric.Skybloom"
+    ],
+    "client": [
+      "dev.skybloom.fabric.client.SkybloomClient"
     ]
   },
   "depends": {
     "fabricloader": ">=0.16.14",
+    "fabric-api": "*",
     "java": ">=21",
     "minecraft": [
       "1.21",
