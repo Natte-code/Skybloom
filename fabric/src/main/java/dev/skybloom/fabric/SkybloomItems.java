@@ -78,6 +78,7 @@ public final class SkybloomItems {
                 ItemStack finale = rocket(Showcase.FINALE, 1);
                 finale.set(DataComponentTypes.ITEM_NAME, Text.translatable("item.skybloom.rocket.finale"));
                 entries.add(finale);
+                SkybloomCakes.addTo(entries);
             }).build());
     }
 
@@ -129,12 +130,18 @@ public final class SkybloomItems {
         }
     }
 
-    private static void describe(Rocket rocket, Consumer<Text> lines) {
+    static void describe(Rocket rocket, Consumer<Text> lines) {
         boolean staged = rocket.stages().size() > 1;
         for (int stage = 0; stage < rocket.stages().size(); stage++) {
             if (staged) lines.accept(Text.translatable("tooltip.skybloom.stage", stage + 1).formatted(Formatting.GRAY));
             for (Star star : rocket.stages().get(stage)) describe(star, staged ? "  " : "", lines);
         }
+    }
+
+    /** One line: the shape and its colors. */
+    static Text brief(Star star) {
+        return Text.translatable("shape.skybloom." + Shapes.key(star.shape())).append(": ").append(dyes(star.colors()))
+            .formatted(Formatting.GRAY);
     }
 
     private static MutableText dyes(List<Integer> ids) {

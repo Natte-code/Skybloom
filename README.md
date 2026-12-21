@@ -66,9 +66,49 @@ when you take the result, and whatever is left comes back when you close the tab
   for another set, or point at Fill to see what you lack. A blueprint is never used
   up, and a copy shares the design with a friend. Crafting from one costs the same as by hand.
 
+## Firework cakes
+
+A cake is a box of tubes that plays a whole show by itself: a calm start, a rising
+tempo and, if you like, a short silence before the finale. Place it, light it with
+flint and steel, a fire charge, a burning arrow or redstone, and step back. A cake
+is used up when its show ends.
+
+The recipe is shapeless: string + one box material + one to four stars.
+
+| Box material | Shots | Length |
+| --- | --- | --- |
+| Paper | 9 | 10 s |
+| Copper ingot | 16 | 18 s |
+| Gold ingot | 25 | 28 s |
+| Diamond | 49 | 45 s |
+
+Add one of these to aim the tubes, as you see them when you place the box: feather for a
+fan, redstone for a zigzag, flint for a V. Add one blaze powder for a finale or two for a
+grand one. More different stars make a rarer cake.
+
+Finished cakes, from common to legendary, are found in village, shipwreck, mineshaft,
+dungeon, temple, stronghold, bastion, end city and ancient city chests. Legendary ones
+are only found. `config/skybloom.properties` sets how often, for each rarity, size and
+kind of place; it applies to chests nobody has opened yet. Data packs can replace the
+loot tables `skybloom:cakes/<rarity>`.
+
+## The mortar
+
+The mortar fires an eight-inch shell, about twice as wide as a rocket, and can be loaded again.
+
+- **Mortar**: four copper ingots and two iron ingots around smooth stone, see the recipe book.
+- **Shell**: paper + string + TNT + one to three stars. Makes two.
+
+Use a shell on the mortar or let a hopper load it, then light it like a cake. Redstone
+fires once each time the signal turns on. A comparator shows whether it is loaded.
+
+Cakes and shells hurt nobody and break nothing. All bursts share one limit on how many
+sparks burn at once, so big shows get thinner instead of slower. Frame rates have not been
+measured in game yet, so larger shells wait until they have.
+
 With cheats on, `/skybloom show` plays a choreographed show in front of you and
 `/skybloom launch <shape>` shows a single one. The Skybloom creative tab has a
-finished star and rocket for every shape.
+finished star, rocket and shell for every shape, and every cake that can be found.
 
 The mod must be installed on both sides to see these bursts. The four effects
 below also exist as a data pack that works without the mod.

@@ -14,19 +14,22 @@ import java.util.Random;
 final class SparkParticle extends AnimatedParticle {
     private final ParticleManager particles;
     private final Sparks.Spark spark;
+    /** Times as large as a rocket's spark. */
+    private final float size;
     private boolean trail;
 
     SparkParticle(ParticleManager particles, ClientWorld world, SpriteProvider sprites,
-                  double x, double y, double z, Sparks.Spark spark) {
+                  double x, double y, double z, Sparks.Spark spark, float size) {
         super(world, x, y, z, sprites, spark.gravity());
         this.particles = particles;
         this.spark = spark;
+        this.size = size;
         trail = spark.trail();
         velocityX = spark.vx();
         velocityY = spark.vy();
         velocityZ = spark.vz();
         velocityMultiplier = (float) Sparks.DRAG;
-        scale *= 0.75f;
+        scale *= 0.75f * size;
         maxAge = spark.lifetime();
         setColor(spark.color());
         if (spark.fade() != spark.color()) setTargetColor(spark.fade());
@@ -46,11 +49,11 @@ final class SparkParticle extends AnimatedParticle {
         if (spark.split() > 0 && age == Sparks.SPLIT_AGE) {
             Random random = new Random();
             for (int i = 0; i < spark.split(); i++) {
-                particles.addParticle(new SparkParticle(particles, world, spriteProvider, x, y, z, Sparks.piece(spark, random)));
+                particles.addParticle(new SparkParticle(particles, world, spriteProvider, x, y, z, Sparks.piece(spark, random), size));
             }
             markDead();
         } else if (trail && age < maxAge / 2 && (age + maxAge) % 2 == 0) {
-            SparkParticle left = new SparkParticle(particles, world, spriteProvider, x, y, z, spark);
+            SparkParticle left = new SparkParticle(particles, world, spriteProvider, x, y, z, spark, size);
             left.trail = false;
             left.velocityX = left.velocityY = left.velocityZ = 0;
             left.gravityStrength = Sparks.GRAVITY;

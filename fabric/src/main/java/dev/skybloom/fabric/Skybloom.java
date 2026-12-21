@@ -63,6 +63,7 @@ public final class Skybloom implements ModInitializer {
     @Override public void onInitialize() {
         System.getLogger("Skybloom").log(System.Logger.Level.INFO, "Skybloom | First Light");
         SkybloomItems.register();
+        SkybloomCakes.register();
         DesignRecipe.register();
         TableMenu.register();
         ServerEntityEvents.ENTITY_UNLOAD.register(this::burst);

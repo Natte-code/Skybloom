@@ -77,7 +77,7 @@ class PackTest {
         jar.stream().map(JarEntry::getName)
             .filter(n -> n.startsWith("data/skybloom/recipe/") && !n.endsWith("/"))
             .forEach(recipes::add);
-        assert recipes.size() == 20 : recipes;
+        assert recipes.size() == 20 + 3 : recipes;
         for (Patterns.Pattern p : Patterns.ALL) {
             String recipe = text(jar, "data/skybloom/recipe/" + p.key() + "_pattern.json").strip();
             assert recipe.equals("{\"type\":\"minecraft:crafting_shapeless\",\"category\":\"misc\",\"ingredients\":["
@@ -100,6 +100,7 @@ class PackTest {
         item(jar, "star", "star", "star_overlay");
         item(jar, "rocket", "rocket");
         table(jar, english);
+        cakes(jar, english);
         assert text(jar, "assets/skybloom/particles/spark.json").contains("[\"minecraft:spark_7\",");
         assert jar.getEntry("assets/skybloom/PatternIcons.java") == null && jar.getEntry("assets/skybloom/preview") == null;
     }
@@ -123,6 +124,42 @@ class PackTest {
         item(jar, "blueprint", "blueprint");
         assert keys.containsAll(List.of("block.skybloom.pyrotechnic_table", "container.skybloom.pyrotechnic_table"));
         for (String code : List.of("en_us", "sv_se")) screen(texts(jar, code));
+    }
+
+    /** Cakes and the mortar: every file a block needs, names for everything, and tables with all finished shows. */
+    static void cakes(JarFile jar, Set<String> keys) throws Exception {
+        for (String kind : List.of("cake", "shell"))
+            assert text(jar, "data/skybloom/recipe/" + kind + ".json").contains("\"skybloom:" + kind + "\"");
+        assert text(jar, "data/skybloom/recipe/mortar.json").contains("\"skybloom:mortar\"");
+        assert text(jar, "data/skybloom/advancement/recipes/mortar.json").contains("\"skybloom:mortar\"");
+        assert text(jar, "data/minecraft/tags/block/mineable/pickaxe.json").contains("\"skybloom:mortar\"");
+        List<String> blocks = new ArrayList<>(List.of("mortar"));
+        for (Cake.Size size : Cake.Size.values()) blocks.add(size.id());
+        for (String block : blocks) {
+            assert keys.contains("block.skybloom." + block);
+            String drop = text(jar, "data/skybloom/loot_table/blocks/" + block + ".json");
+            assert drop.contains("\"name\":\"skybloom:" + block + "\"") : drop;
+            assert block.equals("mortar") || drop.contains("\"lit\":\"false\"") && drop.contains("\"skybloom:cake\"") : drop;
+            assert text(jar, "assets/skybloom/models/item/" + block + ".json").contains("\"skybloom:block/" + block + "\"");
+            var models = java.util.regex.Pattern.compile("\"model\":\"skybloom:(block/[a-z_]+)\"")
+                .matcher(text(jar, "assets/skybloom/blockstates/" + block + ".json"));
+            int found = 0;
+            for (; models.find(); found++) {
+                var textures = java.util.regex.Pattern.compile("\"skybloom:(block/[a-z_]+)\"")
+                    .matcher(text(jar, "assets/skybloom/models/" + models.group(1) + ".json"));
+                while (textures.find()) texture(jar, textures.group(1));
+            }
+            assert found == (block.equals("mortar") ? 2 : 4) : block;
+        }
+        item(jar, "eight_inch_shell", "eight_inch_shell");
+        assert keys.contains("item.skybloom.eight_inch_shell");
+        for (Enum<?>[] parts : List.<Enum<?>[]>of(Cake.Rarity.values(), Cake.Aim.values(), Cake.Finale.values()))
+            for (Enum<?> part : parts) assert keys.contains(Cake.key(part)) : part;
+        for (CakeThemes.Theme theme : CakeThemes.ALL) {
+            assert keys.contains(theme.cake().themeKey()) : theme;
+            assert text(jar, "data/skybloom/loot_table/cakes/" + theme.cake().rarity().name().toLowerCase(Locale.ROOT) + ".json")
+                .contains(CakeResources.json(theme.cake())) : theme;
+        }
     }
 
     /** Draws the screen in every state and checks each text it asks for. */
@@ -220,7 +257,7 @@ class PackTest {
             assert line.matches("\"[A-Za-z_.]+\": \"[^\"]+\"" + (i < lines.size() - 2 ? "," : "")) : line;
             assert keys.add(line.substring(1, line.indexOf("\":"))) : "duplicate " + line;
         }
-        assert keys.size() == 38 + 51 : keys;
+        assert keys.size() == 38 + 51 + CakeResources.TEXTS.length + CakeThemes.ALL.size() : keys;
         return keys;
     }
 
@@ -247,7 +284,8 @@ class PackTest {
                 assert !content.contains("\"skybloom:star\"") && !content.contains("\"skybloom:rocket\"")
                     && !content.contains("_pattern\"") && !content.contains("pyrotechnic_table")
                     && !content.contains("skybloom:blueprint") && !content.contains(" skybloom:star ")
-                    && !content.contains(" skybloom:rocket ") : rel;
+                    && !content.contains(" skybloom:rocket ")
+                    && !content.contains("_cake") && !content.contains("skybloom:mortar") && !content.contains("_shell") : rel;
             }
         }
     }

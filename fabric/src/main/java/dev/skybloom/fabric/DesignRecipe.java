@@ -1,5 +1,6 @@
 package dev.skybloom.fabric;
 
+import dev.skybloom.CakeCrafting;
 import dev.skybloom.Crafting;
 import dev.skybloom.Star;
 import net.minecraft.item.ItemStack;
@@ -17,10 +18,10 @@ import net.minecraft.world.World;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The recipes whose result depends on the grid. {@link Crafting} holds the rules. */
+/** The recipes whose result depends on the grid. {@link Crafting} and {@link CakeCrafting} hold the rules. */
 public final class DesignRecipe extends SpecialCraftingRecipe {
     enum Kind {
-        STAR, STAR_FADE, ROCKET;
+        STAR, STAR_FADE, ROCKET, CAKE, SHELL;
 
         final RecipeSerializer<DesignRecipe> serializer =
             new SpecialRecipeSerializer<>(category -> new DesignRecipe(category, this));
@@ -55,6 +56,10 @@ public final class DesignRecipe extends SpecialCraftingRecipe {
             case STAR_FADE -> Crafting.fade(grid).map(SkybloomItems::star).orElse(ItemStack.EMPTY);
             case ROCKET -> Crafting.rocket(grid)
                 .map(rocket -> SkybloomItems.rocket(rocket, Crafting.ROCKETS_PER_CRAFT)).orElse(ItemStack.EMPTY);
+            case CAKE -> CakeCrafting.cake(grid)
+                .map(made -> SkybloomCakes.cake(made.size(), made.cake())).orElse(ItemStack.EMPTY);
+            case SHELL -> CakeCrafting.shell(grid)
+                .map(rocket -> SkybloomCakes.shell(rocket, CakeCrafting.SHELLS_PER_CRAFT)).orElse(ItemStack.EMPTY);
         };
     }
 

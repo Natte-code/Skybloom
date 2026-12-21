@@ -84,6 +84,7 @@ public final class SkybloomItems {
                     ItemStack finale = rocket(Showcase.FINALE, 1);
                     finale.set(DataComponents.ITEM_NAME, Component.translatable("item.skybloom.rocket.finale"));
                     output.accept(finale);
+                    SkybloomCakes.show(output);
                 }).build());
         COMPONENTS.register(modEventBus);
         PARTICLES.register(modEventBus);
@@ -146,7 +147,7 @@ public final class SkybloomItems {
         }
     }
 
-    private static void describe(Rocket rocket, Consumer<Component> lines) {
+    static void describe(Rocket rocket, Consumer<Component> lines) {
         boolean staged = rocket.stages().size() > 1;
         for (int stage = 0; stage < rocket.stages().size(); stage++) {
             if (staged) lines.accept(Component.translatable("tooltip.skybloom.stage", stage + 1).withStyle(ChatFormatting.GRAY));
@@ -154,7 +155,7 @@ public final class SkybloomItems {
         }
     }
 
-    private static MutableComponent dyes(List<Integer> ids) {
+    static MutableComponent dyes(List<Integer> ids) {
         MutableComponent text = Component.empty();
         for (int i = 0; i < ids.size(); i++) {
             if (i > 0) text.append(", ");

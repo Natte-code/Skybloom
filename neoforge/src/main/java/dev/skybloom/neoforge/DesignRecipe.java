@@ -1,5 +1,6 @@
 package dev.skybloom.neoforge;
 
+import dev.skybloom.CakeCrafting;
 import dev.skybloom.Crafting;
 import dev.skybloom.Star;
 import net.minecraft.core.HolderLookup;
@@ -20,10 +21,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** The recipes whose result depends on the grid. {@link Crafting} holds the rules. */
+/** The recipes whose result depends on the grid. {@link Crafting} and {@link CakeCrafting} hold the rules. */
 public final class DesignRecipe extends CustomRecipe {
     enum Kind {
-        STAR, STAR_FADE, ROCKET;
+        STAR, STAR_FADE, ROCKET, CAKE, SHELL;
 
         final RecipeSerializer<DesignRecipe> serializer =
                 new SimpleCraftingRecipeSerializer<>(category -> new DesignRecipe(category, this));
@@ -61,6 +62,9 @@ public final class DesignRecipe extends CustomRecipe {
             case STAR_FADE -> Crafting.fade(grid).map(SkybloomItems::star).orElse(ItemStack.EMPTY);
             case ROCKET -> Crafting.rocket(grid)
                     .map(rocket -> SkybloomItems.rocket(rocket, Crafting.ROCKETS_PER_CRAFT)).orElse(ItemStack.EMPTY);
+            case CAKE -> CakeCrafting.cake(grid).map(made -> SkybloomCakes.cake(made.size(), made.cake())).orElse(ItemStack.EMPTY);
+            case SHELL -> CakeCrafting.shell(grid)
+                    .map(shell -> SkybloomCakes.shell(shell, CakeCrafting.SHELLS_PER_CRAFT)).orElse(ItemStack.EMPTY);
         };
     }
 

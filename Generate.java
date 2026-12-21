@@ -66,6 +66,7 @@ class Generate {
                 + "\"minecraft:inventory_changed\",\"conditions\":{\"items\":[{\"items\":\"minecraft:gunpowder\"}]}}},"
                 + "\"requirements\":[[\"has_gunpowder\"]],\"rewards\":{\"recipes\":[" + unlocked + "]}}");
         tableResources(root);
+        CakeResources.write(root);
         write(root, "assets/skybloom/lang/en_us.json", lang(ENGLISH, "%s Pattern", "Skybloom Star",
             "Skybloom Rocket", "Finale Rocket", "Reusable: you keep it when you craft a star", "Stage %s"));
         write(root, "assets/skybloom/lang/sv_se.json", lang(SWEDISH, "M\u00f6nster: %s", "Skybloom-stj\u00e4rna",
@@ -163,6 +164,7 @@ class Generate {
             lang.add("  " + quote("shape.skybloom." + p.key()) + ": " + quote(shape));
         }
         for (String[] text : TABLE) lang.add("  " + quote(text[0]) + ": " + quote(text[shapes == ENGLISH ? 1 : 2]));
+        CakeResources.texts(lang, shapes == ENGLISH);
         lang.add("  \"item.skybloom.star\": " + quote(star));
         lang.add("  \"item.skybloom.rocket\": " + quote(rocket));
         lang.add("  \"item.skybloom.rocket.finale\": " + quote(finale));

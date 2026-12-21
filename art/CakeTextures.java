@@ -1,0 +1,123 @@
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.StringJoiner;
+import javax.imageio.ImageIO;
+
+/** Placeholder textures and the models of the cakes, the mortar and its shell. Run from the repository root. */
+final class CakeTextures {
+    /** Name, height in pixels, tubes along one side and three shades of the wrapping. */
+    private record Box(String name, int height, int tubes, int light, int color, int dark) {}
+
+    private static final Box[] BOXES = {
+        new Box("small_cake", 6, 3, 0xFFE27661, 0xFFB8423B, 0xFF8F302F),
+        new Box("medium_cake", 8, 4, 0xFFE8B45A, 0xFFC78530, 0xFF8F5A22),
+        new Box("large_cake", 10, 5, 0xFF6FA8DC, 0xFF3F74B0, 0xFF284E7E),
+        new Box("grand_cake", 12, 5, 0xFFB07CD8, 0xFF7C48A8, 0xFF533078),
+    };
+    private static final int CARD = 0xFFC9B48C, CARD_DARK = 0xFF8D7850, HOLE = 0xFF2A2622, GOLD = 0xFFFFD879;
+    private static final int METAL = 0xFF6B6F73, METAL_LIGHT = 0xFF90959A, METAL_DARK = 0xFF45484C, COPPER = 0xFFB36C43, COPPER_LIGHT = 0xFFD49A67;
+
+    public static void main(String[] args) throws Exception {
+        for (Box box : BOXES) {
+            write("block/" + box.name + "_top", top(box));
+            write("block/" + box.name + "_side", side(box));
+            int h = box.height;
+            // A box, and the fuse sticking out of the front.
+            String faces = side("north", 2, 16 - h, 14, 16) + "," + side("south", 2, 16 - h, 14, 16) + "," + side("west", 2, 16 - h, 14, 16) + ","
+                + side("east", 2, 16 - h, 14, 16) + ",\"up\":{\"uv\":[2,2,14,14],\"texture\":\"#top\"},\"down\":{\"uv\":[2,2,14,14],\"texture\":\"#top\"}";
+            model("block/" + box.name, "{\"parent\":\"minecraft:block/block\",\"textures\":{\"particle\":\"skybloom:block/" + box.name + "_side\",\"side\":\"skybloom:block/"
+                + box.name + "_side\",\"top\":\"skybloom:block/" + box.name + "_top\",\"fuse\":\"skybloom:block/cake_fuse\"},\"elements\":["
+                + "{\"from\":[2,0,2],\"to\":[14," + h + ",14],\"faces\":{" + faces + "}},"
+                + "{\"from\":[7," + (h - 3) + ",1],\"to\":[8," + h + ",2],\"faces\":{" + all("fuse") + "}}]}");
+            model("item/" + box.name, "{\"parent\":\"skybloom:block/" + box.name + "\"}");
+        }
+        BufferedImage fuse = filled(0xFFB9B2A4);
+        for (int i = 0; i < 16; i++) for (int j = i % 4; j < 16; j += 4) fuse.setRGB(j, i, 0xFF7C7568);
+        write("block/cake_fuse", fuse);
+
+        BufferedImage metal = filled(METAL);
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++)
+            metal.setRGB(x, y, y == 3 || y == 11 ? COPPER : y == 2 || y == 10 ? COPPER_LIGHT : x % 5 == 0 ? METAL_LIGHT : x % 5 == 4 ? METAL_DARK : METAL);
+        write("block/mortar", metal);
+        BufferedImage shellTop = filled(0xFF7A5A3A);
+        for (int i = 3; i < 13; i++) {
+            shellTop.setRGB(i, 8, GOLD);
+            shellTop.setRGB(8, i, GOLD);
+        }
+        write("block/mortar_shell", shellTop);
+        String tube = "{\"from\":[3,0,3],\"to\":[13,2,13],\"faces\":{" + all("metal") + "}},"
+            + "{\"from\":[3,2,3],\"to\":[13,14,5],\"faces\":{" + all("metal") + "}},{\"from\":[3,2,11],\"to\":[13,14,13],\"faces\":{" + all("metal") + "}},"
+            + "{\"from\":[3,2,5],\"to\":[5,14,11],\"faces\":{" + all("metal") + "}},{\"from\":[11,2,5],\"to\":[13,14,11],\"faces\":{" + all("metal") + "}}";
+        String textures = "{\"parent\":\"minecraft:block/block\",\"textures\":{\"particle\":\"skybloom:block/mortar\",\"metal\":\"skybloom:block/mortar\",\"shell\":\"skybloom:block/mortar_shell\"},\"elements\":[";
+        model("block/mortar", textures + tube + "]}");
+        model("block/mortar_loaded", textures + tube + ",{\"from\":[5,2,5],\"to\":[11,10,11],\"faces\":{\"up\":{\"uv\":[2,2,14,14],\"texture\":\"#shell\"}}}]}");
+        model("item/mortar", "{\"parent\":\"skybloom:block/mortar\"}");
+
+        BufferedImage shell = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
+            double d = Math.hypot(x - 7.5, y - 9);
+            if (d < 6.2) shell.setRGB(x, y, d > 5.2 ? 0xFF39383A : y == 9 || x == 7 ? GOLD : x + y < 13 ? 0xFFA9825A : x + y > 20 ? 0xFF5E4329 : 0xFF7A5A3A);
+        }
+        for (int i = 0; i < 4; i++) shell.setRGB(8 + i, 3 - i, i == 3 ? GOLD : 0xFFB9B2A4);
+        write("item/eight_inch_shell", shell);
+        model("item/eight_inch_shell", "{\"parent\":\"minecraft:item/generated\",\"textures\":{\"layer0\":\"skybloom:item/eight_inch_shell\"}}");
+    }
+
+    private static BufferedImage top(Box box) {
+        BufferedImage image = filled(CARD);
+        for (int i = 2; i < 14; i++) for (int edge : new int[] {2, 13}) {
+            image.setRGB(i, edge, box.dark);
+            image.setRGB(edge, i, box.dark);
+        }
+        int wide = box.tubes == 3 ? 2 : box.tubes == 4 ? 1 : 1, step = box.tubes == 3 ? 3 : 2, start = box.tubes == 3 ? 4 : box.tubes == 4 ? 4 : 3;
+        for (int a = 0; a < box.tubes; a++) for (int b = 0; b < box.tubes; b++)
+            for (int x = 0; x < wide; x++) for (int y = 0; y < wide; y++) image.setRGB(start + a * step + x, start + b * step + y, HOLE);
+        return image;
+    }
+
+    private static BufferedImage side(Box box) {
+        BufferedImage image = filled(box.color);
+        int top = 16 - box.height;
+        for (int x = 0; x < 16; x++) {
+            image.setRGB(x, top, CARD);
+            image.setRGB(x, top + 1, box.light);
+            image.setRGB(x, 15, box.dark);
+        }
+        // A small burst on the wrapping.
+        int middle = top + box.height / 2;
+        for (int d = -1; d <= 1; d++) {
+            image.setRGB(8 + d, middle, GOLD);
+            image.setRGB(8, middle + d, GOLD);
+        }
+        for (int[] at : new int[][] {{4, 0}, {12, 0}, {5, 1}, {11, -1}}) image.setRGB(at[0], middle + at[1], box.light);
+        return image;
+    }
+
+    private static String side(String face, int x0, int y0, int x1, int y1) {
+        return "\"" + face + "\":{\"uv\":[" + x0 + "," + y0 + "," + x1 + "," + y1 + "],\"texture\":\"#side\"}";
+    }
+
+    /** All six faces, with the part of the picture the game picks by position. */
+    private static String all(String texture) {
+        StringJoiner faces = new StringJoiner(",");
+        for (String face : new String[] {"north", "south", "west", "east", "up", "down"}) faces.add("\"" + face + "\":{\"texture\":\"#" + texture + "\"}");
+        return faces.toString();
+    }
+
+    private static BufferedImage filled(int color) {
+        BufferedImage image = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) image.setRGB(x, y, color);
+        return image;
+    }
+
+    private static void write(String name, BufferedImage image) throws Exception {
+        Path file = Path.of("art/textures", name + ".png");
+        Files.createDirectories(file.getParent());
+        ImageIO.write(image, "png", file.toFile());
+    }
+
+    private static void model(String name, String json) throws Exception {
+        Files.writeString(Path.of("art/models", name + ".json"), json + "\n");
+    }
+}

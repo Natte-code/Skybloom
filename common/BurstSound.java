@@ -65,7 +65,12 @@ public record BurstSound(String sound, float volume, float pitch) {
          */
         public boolean add(int effect, double x, double y, double z, long startTick,
                            double lx, double ly, double lz) {
-            BurstSound sound = of(effect);
+            return add(of(effect), x, y, z, startTick, lx, ly, lz);
+        }
+
+        /** The same for any other sound. */
+        public boolean add(BurstSound sound, double x, double y, double z, long startTick,
+                           double lx, double ly, double lz) {
             if (pending.size() >= capacity) return false;
             double dx = x - lx, dy = y - ly, dz = z - lz;
             long due = startTick + delayTicks(Math.sqrt(dx * dx + dy * dy + dz * dz));

@@ -1,13 +1,16 @@
 package dev.skybloom.fabric.client;
 
 import dev.skybloom.BurstSound;
-import dev.skybloom.Facing;
+import dev.skybloom.Caliber;
 import dev.skybloom.LaunchEvent;
 import dev.skybloom.LaunchSchedule;
+import dev.skybloom.ShellEvent;
+import dev.skybloom.Sky;
 import dev.skybloom.Sparks;
 import dev.skybloom.Dyes;
 import dev.skybloom.Star;
 import dev.skybloom.fabric.LaunchPayload;
+import dev.skybloom.fabric.ShellPayload;
 import dev.skybloom.fabric.SkybloomItems;
 import dev.skybloom.fabric.TableMenu;
 import net.fabricmc.api.ClientModInitializer;
@@ -28,10 +31,14 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 
-/** Turns launches from the server into sparks, flashes and sounds at their start tick. */
+/** Turns launches and shells from the server into sparks, flashes and sounds at their start tick. */
 public final class SkybloomClient implements ClientModInitializer {
     private final LaunchSchedule launches = new LaunchSchedule(64);
     private final BurstSound.Queue sounds = new BurstSound.Queue(64);
+    /** Every burst goes through here, so rockets, cakes and mortars share one particle limit. */
+    private final Sky sky = new Sky(System.nanoTime());
+    private final Sky.Stage stage = new GameStage();
+    private long lastTick = -1;
     private ClientWorld current;
     private SpriteProvider sprites;
 
@@ -48,11 +55,15 @@ public final class SkybloomClient implements ClientModInitializer {
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             syncWorld(client.world);
-            burstDueLaunches(client);
+            burstDueLaunches();
             playDueSounds();
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> syncWorld(null));
         ClientPlayNetworking.registerGlobalReceiver(LaunchPayload.ID, (payload, context) -> {
+            syncWorld(context.client().world);
+            receive(payload);
+        });
+        ClientPlayNetworking.registerGlobalReceiver(ShellPayload.ID, (payload, context) -> {
             syncWorld(context.client().world);
             receive(payload);
         });
@@ -62,6 +73,8 @@ public final class SkybloomClient implements ClientModInitializer {
         if (world != current) {
             launches.clear();
             sounds.clear();
+            sky.clear();
+            lastTick = -1;
             current = world;
         }
     }
@@ -75,38 +88,66 @@ public final class SkybloomClient implements ClientModInitializer {
         } catch (IllegalArgumentException e) {
             return;
         }
-        if (launches.add(event, Math.max(0, current.getTime()))) {
+        if (launches.add(event, now())) {
             // Heard late by distance from where the player is now; the burst itself is not delayed.
             Vec3d ear = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
             sounds.add(event.effect(), event.x(), event.y(), event.z(), event.startTick(), ear.x, ear.y, ear.z);
         }
     }
 
-    private void burstDueLaunches(MinecraftClient client) {
-        if (current == null || sprites == null) return;
-        var camera = client.gameRenderer.getCamera();
-        Vec3d eye = camera.getPos();
-        for (LaunchEvent event : launches.poll(Math.max(0, current.getTime()))) {
-            double[] basis = Facing.basis(event.x(), event.y(), event.z(), eye.x, eye.y, eye.z, camera.getYaw());
-            var sparks = Sparks.of(event.effect(), event.star(), basis, current.random.nextLong());
-            for (Sparks.Spark spark : sparks) {
-                client.particleManager.addParticle(new SparkParticle(client.particleManager, current, sprites,
-                    event.x(), event.y(), event.z(), spark));
-            }
-            Particle flash = client.particleManager.addParticle(ParticleTypes.FLASH, event.x(), event.y(), event.z(), 0, 0, 0);
-            int color = sparks.getFirst().color();
-            if (flash != null) flash.setColor((color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f);
+    private void receive(ShellPayload payload) {
+        if (current == null) return;
+        ShellEvent shell;
+        try {
+            shell = ShellEvent.decode(payload.data());
+        } catch (IllegalArgumentException e) {
+            return;
         }
+        sky.add(shell, now(), eye());
+    }
+
+    private long now() {
+        return Math.max(0, current.getTime());
+    }
+
+    private static Sky.Eye eye() {
+        var camera = MinecraftClient.getInstance().gameRenderer.getCamera();
+        Vec3d at = camera.getPos();
+        return new Sky.Eye(at.x, at.y, at.z, camera.getYaw());
+    }
+
+    private void burstDueLaunches() {
+        if (current == null || sprites == null) return;
+        long now = now();
+        Sky.Eye eye = eye();
+        for (LaunchEvent event : launches.poll(now)) {
+            sky.burst(event.effect(), event.star(), Caliber.ROCKET, event.x(), event.y(), event.z(), now, eye, stage);
+        }
+        // The clock stands still while the game is paused or frozen; tails must not pile up then.
+        if (now != lastTick) sky.tick(now, eye, stage);
+        lastTick = now;
     }
 
     private void playDueSounds() {
         if (current == null) return;
-        for (BurstSound.Pending due : sounds.poll(Math.max(0, current.getTime()))) {
-            SoundEvent sound = Registries.SOUND_EVENT.get(Identifier.of(due.sound().sound()));
-            if (sound != null) {
-                current.playSound(due.x(), due.y(), due.z(), sound, SoundCategory.AMBIENT,
-                    due.sound().volume(), due.sound().pitch(), false);
-            }
+        for (BurstSound.Pending due : sounds.poll(now())) stage.sound(due.sound(), due.x(), due.y(), due.z());
+    }
+
+    /** Only used while there is a world and the sprites are loaded. */
+    private final class GameStage implements Sky.Stage {
+        @Override public void spark(double x, double y, double z, Sparks.Spark spark, float size) {
+            var particles = MinecraftClient.getInstance().particleManager;
+            particles.addParticle(new SparkParticle(particles, current, sprites, x, y, z, spark, size));
+        }
+
+        @Override public void flash(double x, double y, double z, int color) {
+            Particle flash = MinecraftClient.getInstance().particleManager.addParticle(ParticleTypes.FLASH, x, y, z, 0, 0, 0);
+            if (flash != null) flash.setColor((color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f);
+        }
+
+        @Override public void sound(BurstSound sound, double x, double y, double z) {
+            SoundEvent event = Registries.SOUND_EVENT.get(Identifier.of(sound.sound()));
+            if (event != null) current.playSound(x, y, z, event, SoundCategory.AMBIENT, sound.volume(), sound.pitch(), false);
         }
     }
 }

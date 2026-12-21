@@ -63,6 +63,7 @@ public final class Skybloom {
 
     public Skybloom(IEventBus modEventBus) {
         SkybloomItems.register(modEventBus);
+        SkybloomCakes.register(modEventBus);
         TableMenu.register(modEventBus);
         DesignRecipe.register(modEventBus);
         modEventBus.addListener(this::registerPayloadHandlers);
@@ -92,7 +93,8 @@ public final class Skybloom {
         event.registrar("1")
                 .optional()
                 .executesOn(HandlerThread.MAIN)
-                .playToClient(LaunchPayload.TYPE, LaunchPayload.CODEC, (payload, context) -> {});
+                .playToClient(LaunchPayload.TYPE, LaunchPayload.CODEC, (payload, context) -> {})
+                .playToClient(ShellPayload.TYPE, ShellPayload.CODEC, (payload, context) -> {});
     }
 
     private void registerCommands(RegisterCommandsEvent event) {

@@ -46,7 +46,7 @@ public final class DesignCodecs {
         }, name::apply);
     }
 
-    private static <E extends Enum<E>> Codec<E> constant(String kind, E[] values) {
+    static <E extends Enum<E>> Codec<E> constant(String kind, E[] values) {
         Function<E, String> name = value -> value.name().toLowerCase(Locale.ROOT);
         return Codec.STRING.comapFlatMap(text -> {
             for (E value : values) {
