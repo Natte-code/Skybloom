@@ -11,6 +11,8 @@ import dev.skybloom.Star;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -44,6 +46,11 @@ public final class SkybloomItems {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Rocket>> ROCKET_DESIGN =
             COMPONENTS.registerComponentType("rocket", builder -> builder.persistent(DesignCodecs.ROCKET).cacheEncoding());
 
+    private static final DeferredRegister<ParticleType<?>> PARTICLES =
+            DeferredRegister.create(Registries.PARTICLE_TYPE, "skybloom");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SPARK =
+            PARTICLES.register("spark", () -> new SimpleParticleType(false));
+
     public static final DeferredItem<Item> STAR = ITEMS.register("star", StarItem::new);
     /** A vanilla rocket item, so dispensers and elytra treat it like any other rocket. */
     public static final DeferredItem<Item> ROCKET = ITEMS.register("rocket", RocketItem::new);
@@ -64,6 +71,7 @@ public final class SkybloomItems {
                     output.accept(finale);
                 }).build());
         COMPONENTS.register(modEventBus);
+        PARTICLES.register(modEventBus);
         ITEMS.register(modEventBus);
         TABS.register(modEventBus);
         modEventBus.addListener(FMLCommonSetupEvent.class,

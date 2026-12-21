@@ -181,7 +181,7 @@ class ClientRendererTest {
         assert Math.abs(dots.getFirst()-1-Ring.tip(0,1).x()*.25)<1e-10;
         assert r.render(7,0,0,0,0,55,draw) == 55;
         assert dots.size() == 87;
-        assert r.render(8,0,0,0,200,999,draw) == 0;
+        assert r.render(8,0,0,0,100,999,draw) == 0;
         assert r.render(34,0,0,0,0,999,draw) == 12*9;
         assert r.render(47,0,0,0,0,999,draw) == 0;
         assert r.launch(ParticleEngine.WILLOW,0,0,0,48);

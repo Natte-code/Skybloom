@@ -1,7 +1,7 @@
 import dev.skybloom.*;
 import java.util.*;
 
-/** Rockets into bursts, the showcase designs, the show, and turning flat shapes when drawn. */
+/** Rockets into bursts, the showcase designs, the show, and the sparks each star throws. */
 public final class VolleyTest {
     private static void require(boolean ok, String what) {
         if (!ok) throw new AssertionError(what);
@@ -12,7 +12,8 @@ public final class VolleyTest {
         showcase();
         show();
         facing();
-        glow();
+        sparks();
+        schedule();
         System.out.println("VolleyTest: all tests passed");
     }
 
@@ -43,7 +44,7 @@ public final class VolleyTest {
 
     private static void show() {
         Set<Integer> shapes = new HashSet<>();
-        ClientRenderer renderer = new ClientRenderer(64);
+        LaunchSchedule schedule = new LaunchSchedule(64);
         Show show = new Show(100, 64, 100, 0, 5000);
         int total = 0;
         long tick = 5000;
@@ -55,10 +56,10 @@ public final class VolleyTest {
                 require(e.startTick() == tick + 1, "starts on the next tick");
                 require(e.z() == 134 && Math.abs(e.x() - 100) <= 27, "in front of an audience facing south");
                 double dx = e.x() - 100, dy = e.y() - 64, dz = e.z() - 100;
-                require(Math.sqrt(dx * dx + dy * dy + dz * dz) < 64, "close enough for full detail");
-                require(renderer.launch(e, tick, 100, 66, 100, 0), "the client's queue never fills up");
+                require(Math.sqrt(dx * dx + dy * dy + dz * dz) < 64, "close enough to see well");
+                require(schedule.add(e, tick), "the client's queue never fills up");
             }
-            renderer.render(tick, 0, 100, 66, 100, 8192, (x, y, z, rgb, opacity) -> {});
+            schedule.poll(tick);
         }
         require(shapes.size() == Shapes.COUNT, "every shape appears");
         require(total == 44, "44 bursts, got " + total);
@@ -66,51 +67,71 @@ public final class VolleyTest {
         require(new Show(0, 64, 0, 90, 0).due(10).getFirst().x() < -33, "turns with the audience");
     }
 
-    /** Stars flash once, light every spark and grow; bursts without a star keep the old look. */
-    private static void glow() {
-        double[] reach = new double[2];
-        ClientRenderer.Sink sparks = (x, y, z, rgb, opacity) -> reach[0] = Math.max(reach[0], Math.sqrt(x * x + y * y + z * z));
-        ClientRenderer.GlowSink light = (x, y, z, right, up, rgb, opacity) -> {
-            require(opacity >= 0 && opacity <= 1, "sane opacity " + opacity);
-            require((right == 0 && up == 0) == (opacity > 0), "bright in the middle, gone at the rim");
-            reach[1] = Math.max(reach[1], Math.hypot(right, up));
-        };
-        ClientRenderer star = new ClientRenderer(1);
-        star.launch(new LaunchEvent(Shapes.RING, 0, 0, 0, 1, 0, new Star(Shapes.RING, List.of(1), List.of(),
-            Distribution.MIXED, Set.of())), 0, 0, 0, 9, 0);
-        star.render(2, 0, 0, 0, 9, 999, sparks);
-        require(star.renderGlows(light) == ParticleEngine.RING.tips() + 1 && reach[1] > 3, "a flash and a light per spark");
-        reach[0] = reach[1] = 0;
-        star.render(20, 0, 0, 0, 9, 999, sparks);
-        require(star.renderGlows(light) == ParticleEngine.RING.tips() && reach[1] < 1, "the flash is over");
-        double large = reach[0];
-        star.clear();
-        require(star.renderGlows(light) == 0, "cleared");
-        reach[0] = 0;
-        ClientRenderer plain = new ClientRenderer(1);
-        plain.launch(new LaunchEvent(Shapes.RING, 0, 0, 0, 1, 0), 0, 0, 0, 9, 0);
-        plain.render(20, 0, 0, 0, 9, 999, sparks);
-        require(plain.renderGlows(light) == 0, "no light without a star");
-        require(Math.abs(large / reach[0] - ClientRenderer.STAR_SCALE) < 1e-9, "larger with a star");
+    /** Flies sparks by vanilla's rules and returns their positions after some ticks. */
+    private static double[][] fly(List<Sparks.Spark> sparks, int ticks) {
+        double[][] at = new double[sparks.size()][3];
+        for (int i = 0; i < at.length; i++) {
+            Sparks.Spark s = sparks.get(i);
+            double x = s.vx(), y = s.vy(), z = s.vz();
+            for (int t = 0; t < ticks; t++) {
+                y -= 0.04 * s.gravity();
+                at[i][0] += x;
+                at[i][1] += y;
+                at[i][2] += z;
+                x *= Sparks.DRAG;
+                y *= Sparks.DRAG;
+                z *= Sparks.DRAG;
+            }
+        }
+        return at;
+    }
+
+    private static void sparks() {
+        double[] front = Facing.basis(0, 0, 0, 0, 0, 40, 180);
+        for (int shape = 0; shape < Shapes.COUNT; shape++) {
+            List<Sparks.Spark> sparks = Sparks.of(shape, Showcase.star(shape), front, 7);
+            String name = Shapes.key(shape);
+            require(sparks.equals(Sparks.of(shape, Showcase.star(shape), front, 7)), name + " repeats with its seed");
+            require(!sparks.isEmpty() && sparks.size() <= Sparks.MAX_SPARKS, name + " has " + sparks.size() + " sparks");
+            double wide = 0;
+            for (double[] p : fly(sparks, 24)) wide = Math.max(wide, Math.hypot(p[0], p[2]));
+            require(wide > 3 && wide < 14, name + " opens " + wide + " blocks wide");
+            for (Sparks.Spark s : sparks) require(s.lifetime() >= 40 && s.lifetime() <= 110 && s.gravity() > 0, name + " lives");
+        }
+        double lowest = 0;
+        for (double[] p : fly(Sparks.of(Shapes.WILLOW, Showcase.star(Shapes.WILLOW), front, 1), 80)) lowest = Math.min(lowest, p[1]);
+        require(lowest < -5, "the willow hangs down, " + lowest);
+        Star red = new Star(Shapes.PEONY, List.of(14), List.of(), Distribution.MIXED, Set.of());
+        Sparks.Spark plain = Sparks.of(Shapes.PEONY, red, front, 1).getFirst();
+        require(plain.color() == Dyes.glow(14) && plain.fade() == plain.color() && !plain.trail() && !plain.twinkle(), "plain star");
+        for (int shape : new int[] {Shapes.WILLOW, Shapes.RING, Shapes.PALM, Shapes.PEONY}) {
+            Sparks.Spark old = Sparks.of(shape, null, front, 1).getFirst();
+            require(old.color() == ClientRenderer.color(Shapes.engine(shape), 0, 0) && !old.twinkle(), "data pack colors stay");
+        }
+        Sparks.Spark piece = Sparks.piece(Sparks.of(Shapes.CROSSETTE, Showcase.star(Shapes.CROSSETTE), front, 1).getFirst(), new Random(1));
+        require(piece.split() == 0 && !piece.trail(), "a piece never splits again");
+    }
+
+    private static void schedule() {
+        LaunchSchedule schedule = new LaunchSchedule(2);
+        require(schedule.add(new LaunchEvent(1, 0, 0, 0, 20, 0), 5) && schedule.add(new LaunchEvent(2, 0, 0, 0, 10, 0), 5), "room for two");
+        require(!schedule.add(new LaunchEvent(3, 0, 0, 0, 10, 0), 5), "full");
+        require(schedule.poll(9).isEmpty(), "too early");
+        require(schedule.poll(20).stream().map(LaunchEvent::effect).toList().equals(List.of(2, 1)), "earliest first");
+        require(schedule.poll(30).isEmpty() && !schedule.add(new LaunchEvent(1, 0, 0, 0, 5, 0), 6), "once, and never late");
     }
 
     /** A heart must be as wide from every side, and from straight below, as it is from the front. */
     private static void facing() {
-        double[][] eyes = {{0, 100, 40}, {40, 100, 0}, {-30, 100, -30}, {0, 60, 0}, {5, 60, 3}, {0, 140, 1}};
+        double[][] eyes = {{0, 0, 40}, {40, 0, 0}, {-30, 0, -30}, {0, -40, 0}, {5, -40, 3}, {0, 40, 1}};
         for (double[] eye : eyes) {
-            ClientRenderer renderer = new ClientRenderer(1);
-            LaunchEvent heart = new LaunchEvent(Shapes.HEART, 0, 100, 0, 10, 0, Showcase.star(Shapes.HEART));
-            require(renderer.launch(heart, 9, eye[0], eye[1], eye[2], 0), "launched");
-            double length = Math.sqrt(eye[0] * eye[0] + (eye[1] - 100) * (eye[1] - 100) + eye[2] * eye[2]);
-            double[] far = new double[2];
-            renderer.render(40, 0, eye[0], eye[1], eye[2], 48, (x, y, z, rgb, opacity) -> {
-                double depth = (x * eye[0] + (y - 100) * (eye[1] - 100) + z * eye[2]) / length;
-                far[0] = Math.max(far[0], Math.abs(depth));
-                far[1] = Math.max(far[1], Math.sqrt(x * x + (y - 100) * (y - 100) + z * z));
-            });
-            require(far[1] > 5, "the heart opened");
-            require(far[0] < 0.5, "seen flat on from " + Arrays.toString(eye) + ", depth " + far[0]);
+            double[] basis = Facing.basis(0, 0, 0, eye[0], eye[1], eye[2], 0);
+            double deep = 0, wide = 0;
+            for (Sparks.Spark s : Sparks.of(Shapes.HEART, Showcase.star(Shapes.HEART), basis, 3)) {
+                deep = Math.max(deep, Math.abs(s.vx() * basis[6] + s.vy() * basis[7] + s.vz() * basis[8]));
+                wide = Math.max(wide, Math.abs(s.vx() * basis[0] + s.vy() * basis[1] + s.vz() * basis[2]));
+            }
+            require(deep < 0.02 && wide > 0.5, "seen flat on from " + Arrays.toString(eye));
         }
-        require(!new ClientRenderer(1).launch(new LaunchEvent(Shapes.HEART, 0, 0, 0, 5, 0), 6, 0, 0, 9, 0), "late");
     }
 }

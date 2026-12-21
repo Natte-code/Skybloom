@@ -52,6 +52,10 @@ class Generate {
                     + "\"result\":{\"id\":" + quote(p.itemId()) + ",\"count\":1}}");
             unlocked.add(quote(p.itemId()));
         }
+        // Sparks use vanilla's own pictures, so resource packs change them too.
+        StringJoiner sprites = new StringJoiner(",");
+        for (int i = 7; i >= 0; i--) sprites.add("\"minecraft:spark_" + i + "\"");
+        write(root, "assets/skybloom/particles/spark.json", "{\"textures\":[" + sprites + "]}");
         // Their contents depend on what is in the grid, so the mod works these out in code.
         for (String kind : List.of("star", "star_fade", "rocket"))
             write(root, "data/skybloom/recipe/" + kind + ".json",

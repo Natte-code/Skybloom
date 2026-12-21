@@ -1,0 +1,65 @@
+package dev.skybloom.fabric.client;
+
+import dev.skybloom.Sparks;
+import net.minecraft.client.particle.AnimatedParticle;
+import net.minecraft.client.particle.ParticleManager;
+import net.minecraft.client.particle.SpriteProvider;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.world.ClientWorld;
+
+import java.util.Random;
+
+/** A spark that behaves like vanilla's firework spark, with the lifetime and gravity of its shape. */
+final class SparkParticle extends AnimatedParticle {
+    private final ParticleManager particles;
+    private final Sparks.Spark spark;
+    private boolean trail;
+
+    SparkParticle(ParticleManager particles, ClientWorld world, SpriteProvider sprites,
+                  double x, double y, double z, Sparks.Spark spark) {
+        super(world, x, y, z, sprites, spark.gravity());
+        this.particles = particles;
+        this.spark = spark;
+        trail = spark.trail();
+        velocityX = spark.vx();
+        velocityY = spark.vy();
+        velocityZ = spark.vz();
+        velocityMultiplier = (float) Sparks.DRAG;
+        scale *= 0.75f;
+        maxAge = spark.lifetime();
+        setColor(spark.color());
+        if (spark.fade() != spark.color()) setTargetColor(spark.fade());
+        setAlpha(0.99f);
+        setSpriteForAge(sprites);
+    }
+
+    @Override public void buildGeometry(VertexConsumer vertices, Camera camera, float tickDelta) {
+        if (!spark.twinkle() || age < maxAge / 3 || (age + maxAge) / 3 % 2 == 0) {
+            super.buildGeometry(vertices, camera, tickDelta);
+        }
+    }
+
+    @Override public void tick() {
+        super.tick();
+        if (dead) return;
+        if (spark.split() > 0 && age == Sparks.SPLIT_AGE) {
+            Random random = new Random();
+            for (int i = 0; i < spark.split(); i++) {
+                particles.addParticle(new SparkParticle(particles, world, spriteProvider, x, y, z, Sparks.piece(spark, random)));
+            }
+            markDead();
+        } else if (trail && age < maxAge / 2 && (age + maxAge) % 2 == 0) {
+            SparkParticle left = new SparkParticle(particles, world, spriteProvider, x, y, z, spark);
+            left.trail = false;
+            left.velocityX = left.velocityY = left.velocityZ = 0;
+            left.gravityStrength = Sparks.GRAVITY;
+            left.maxAge = 48 + random.nextInt(12);
+            left.age = left.maxAge / 2;
+            left.red = red;
+            left.green = green;
+            left.blue = blue;
+            particles.addParticle(left);
+        }
+    }
+}

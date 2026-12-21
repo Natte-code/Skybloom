@@ -9,6 +9,7 @@ import dev.skybloom.Shapes;
 import dev.skybloom.Showcase;
 import dev.skybloom.Star;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.minecraft.block.DispenserBlock;
 import net.minecraft.component.ComponentType;
 import net.minecraft.component.DataComponentTypes;
@@ -17,6 +18,7 @@ import net.minecraft.item.FireworkRocketItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.tooltip.TooltipType;
+import net.minecraft.particle.SimpleParticleType;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.text.MutableText;
@@ -34,6 +36,9 @@ public final class SkybloomItems {
         id("star"), ComponentType.<Star>builder().codec(DesignCodecs.STAR).cache().build());
     public static final ComponentType<Rocket> ROCKET_DESIGN = Registry.register(Registries.DATA_COMPONENT_TYPE,
         id("rocket"), ComponentType.<Rocket>builder().codec(DesignCodecs.ROCKET).cache().build());
+
+    public static final SimpleParticleType SPARK = Registry.register(Registries.PARTICLE_TYPE, id("spark"),
+        FabricParticleTypes.simple());
 
     public static final Item STAR = Registry.register(Registries.ITEM, id("star"), new StarItem());
     /** A vanilla rocket item, so dispensers and elytra treat it like any other rocket. */

@@ -99,6 +99,7 @@ class PackTest {
             .contains("  \"item.skybloom.double_ring_pattern\": \"Double Ring Pattern\",");
         item(jar, "star", "star", "star_overlay");
         item(jar, "rocket", "rocket");
+        assert text(jar, "assets/skybloom/particles/spark.json").contains("[\"minecraft:spark_7\",");
         assert jar.getEntry("assets/skybloom/PatternIcons.java") == null && jar.getEntry("assets/skybloom/preview") == null;
     }
 

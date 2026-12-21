@@ -91,6 +91,10 @@ The shared engine caches tip positions, supports fractional ticks and accepts
 a per-call tip budget. The current generator uses full frames at whole ticks.
 Clients with the mod draw the data pack's bursts themselves instead.
 
+With the mod, every burst is made of real particles that follow vanilla's firework
+sparks: same pictures, drag, gravity, fading, blinking and trails. common/Sparks.java
+only decides how each spark is thrown.
+
 ## Contribute
 
 Fork the repo, run the build and include your loader, game version and test
