@@ -4,15 +4,25 @@ import dev.skybloom.LaunchEvent;
 import dev.skybloom.LaunchLimiter;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.entity.EntityType;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.Vec3d;
+
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * {@code /skybloom launch <effect>} validates one launch,
@@ -24,11 +34,24 @@ public final class Skybloom implements ModInitializer {
     private static final double SEND_RADIUS = 160;
     private static final int START_DELAY = 1;
 
+    private static final String CLIENT_TAG = "skybloom.client";
+    private static final String BURST_TAG = "skybloom.burst";
+    private final Set<UUID> forwarded = new HashSet<>();
+    private final Set<UUID> active = new HashSet<>();
     private final LaunchLimiter limiter = new LaunchLimiter(8, 20);
 
     @Override public void onInitialize() {
         System.getLogger("Skybloom").log(System.Logger.Level.INFO, "Skybloom | First Light");
         PayloadTypeRegistry.playS2C().register(LaunchPayload.ID, LaunchPayload.CODEC);
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> refreshTag(handler.player));
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, player, alive) -> refreshTag(player));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> handler.player.removeCommandTag(CLIENT_TAG));
+        ServerTickEvents.END_SERVER_TICK.register(this::endTick);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            forwarded.clear();
+            active.clear();
+        });
+
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> {
             var launch = CommandManager.literal("launch");
             String[] names = {"willow", "ring", "palm", "peony"};
@@ -40,6 +63,52 @@ public final class Skybloom implements ModInitializer {
                 .requires(source -> source.hasPermissionLevel(2))
                 .then(launch));
         });
+    }
+
+    private static void refreshTag(ServerPlayerEntity player) {
+        if (ServerPlayNetworking.canSend(player, LaunchPayload.ID)) {
+            player.addCommandTag(CLIENT_TAG);
+        } else {
+            player.removeCommandTag(CLIENT_TAG);
+        }
+    }
+
+    private void endTick(MinecraftServer server) {
+        // Reload clears the tag, and channel negotiation can finish after JOIN.
+        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
+            refreshTag(player);
+        }
+
+        active.clear();
+        for (ServerWorld world : server.getWorlds()) {
+            for (var marker : world.getEntitiesByType(EntityType.MARKER,
+                    entity -> entity.getCommandTags().contains(BURST_TAG))) {
+                UUID id = marker.getUuid();
+                active.add(id);
+                if (forwarded.contains(id)) continue;
+                int effect = effectOf(marker.getCommandTags());
+                if (effect < 0) continue;
+                Vec3d at = marker.getPos();
+                LaunchEvent event;
+                try {
+                    event = new LaunchEvent(effect, at.x, at.y, at.z, world.getTime() + START_DELAY, 0);
+                } catch (IllegalArgumentException invalidPosition) {
+                    continue;
+                }
+                send(world, at, event);
+                forwarded.add(id);
+            }
+        }
+        // Prune after all dimensions, so a second world cannot reset the first.
+        forwarded.retainAll(active);
+    }
+
+    private static int effectOf(Set<String> tags) {
+        if (tags.contains("skybloom.willow")) return LaunchEvent.WILLOW;
+        if (tags.contains("skybloom.ring")) return LaunchEvent.RING;
+        if (tags.contains("skybloom.palm")) return LaunchEvent.PALM;
+        if (tags.contains("skybloom.peony")) return LaunchEvent.PEONY;
+        return -1;
     }
 
     private int launch(ServerCommandSource source, int effect) {
@@ -56,6 +125,12 @@ public final class Skybloom implements ModInitializer {
             source.sendError(Text.literal("Skybloom: " + e.getMessage()));
             return 0;
         }
+        int count = send(world, at, event);
+        source.sendFeedback(() -> Text.literal("Skybloom: launched for " + count + " player(s)"), false);
+        return count;
+    }
+
+    private static int send(ServerWorld world, Vec3d at, LaunchEvent event) {
         LaunchPayload payload = new LaunchPayload(event.encode());
         int sent = 0;
         for (ServerPlayerEntity player : PlayerLookup.around(world, at, SEND_RADIUS)) {
@@ -64,8 +139,6 @@ public final class Skybloom implements ModInitializer {
                 sent++;
             }
         }
-        int count = sent;
-        source.sendFeedback(() -> Text.literal("Skybloom: launched for " + count + " player(s)"), false);
-        return count;
+        return sent;
     }
 }
