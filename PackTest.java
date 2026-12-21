@@ -26,6 +26,9 @@ class PackTest {
         assert start.get(0).equals("tag @s add " + tag);
         assert start.get(1).equals("scoreboard players set @s " + objective + " 0");
         assert start.get(2).equals("tag @s add skybloom.burst");
+        // Modded clients play the blast themselves, late by distance.
+        assert start.get(3).startsWith("playsound minecraft:entity.firework_rocket.")
+            && start.get(3).contains(" ambient @a[distance=..64,tag=!skybloom.client] ~ ~ ~ 4 ") : start.get(3);
         // One selector per tick for every effect and dimension; each marker is routed by its tag.
         assert read(jar, "tick").equals(List.of(
             "execute as @e[type=minecraft:marker,tag=skybloom.burst] at @s run function skybloom:advance"));

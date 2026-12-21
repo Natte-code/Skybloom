@@ -1,5 +1,7 @@
 import dev.skybloom.ParticleEngine;
 import dev.skybloom.Colors;
+import dev.skybloom.BurstSound;
+import dev.skybloom.LaunchEvent;
 import java.nio.file.*;
 import java.util.*;
 
@@ -32,6 +34,17 @@ class Generate {
         return String.format(Locale.ROOT,
             "particle minecraft:dust{color:%s,scale:%.3ff} ~%.3f ~%.3f ~%.3f 0 0 0 0 1 force @a[distance=..80,tag=!" + CLIENT + "]",
             color, scale, x, y, z);
+    }
+
+    /** Players with the mod's client hear the blast from the client, delayed by distance. */
+    static String blast(int effect) {
+        BurstSound s = BurstSound.of(effect);
+        return String.format(Locale.ROOT, "playsound %s ambient @a[distance=..64,tag=!%s] ~ ~ ~ %s %s",
+            s.sound(), CLIENT, trim(s.volume()), trim(s.pitch()));
+    }
+
+    static String trim(float value) {
+        return value == Math.rint(value) ? String.valueOf((int) value) : String.valueOf(value);
     }
 
     static String willow(int index, int tick, double x, double y, double z) {
@@ -109,18 +122,17 @@ class Generate {
         StringJoiner advance = new StringJoiner("\n");
         StringJoiner clear = new StringJoiner("\n");
         // Preserve the original Willow paths and scoreboard across reloads.
-        new Effect("willow", "", ParticleEngine.WILLOW, """
-            playsound minecraft:entity.firework_rocket.large_blast ambient @a[distance=..64] ~ ~ ~ 4 0.9
-            particle minecraft:flash ~ ~ ~ 0 0 0 0 1 force
-            """.stripTrailing(), Generate::willow).generate(load, advance, clear);
+        new Effect("willow", "", ParticleEngine.WILLOW,
+            blast(LaunchEvent.WILLOW) + "\nparticle minecraft:flash ~ ~ ~ 0 0 0 0 1 force",
+            Generate::willow).generate(load, advance, clear);
         new Effect("ring", "ring/", ParticleEngine.RING,
-            "playsound minecraft:entity.firework_rocket.blast ambient @a[distance=..64] ~ ~ ~ 4 1.2",
+            blast(LaunchEvent.RING),
             Generate::ring).generate(load, advance, clear);
         new Effect("palm", "palm/", ParticleEngine.PALM,
-            "playsound minecraft:entity.firework_rocket.large_blast ambient @a[distance=..64] ~ ~ ~ 4 0.8",
+            blast(LaunchEvent.PALM),
             Generate::palm).generate(load, advance, clear);
         new Effect("peony", "peony/", ParticleEngine.PEONY,
-            "playsound minecraft:entity.firework_rocket.blast ambient @a[distance=..64] ~ ~ ~ 4 1.1",
+            blast(LaunchEvent.PEONY),
             Generate::peony).generate(load, advance, clear);
         function("clear", clear.toString());
         // A tag left behind after the mod is removed would hide every burst from that player.

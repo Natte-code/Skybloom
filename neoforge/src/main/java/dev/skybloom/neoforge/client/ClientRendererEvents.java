@@ -3,6 +3,7 @@ package dev.skybloom.neoforge.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.logging.LogUtils;
+import dev.skybloom.BurstSound;
 import dev.skybloom.ClientRenderer;
 import dev.skybloom.LaunchEvent;
 import dev.skybloom.neoforge.LaunchPayload;
@@ -11,6 +12,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -32,6 +37,7 @@ public final class ClientRendererEvents {
 
     private final ClientRenderer renderer = new ClientRenderer(4);
     private final FrameSink sink = new FrameSink();
+    private final BurstSound.Queue sounds = new BurstSound.Queue(16);
     private ClientLevel currentLevel;
     private long tick;
 
@@ -53,16 +59,19 @@ public final class ClientRendererEvents {
         Minecraft client = Minecraft.getInstance();
         if (currentLevel != client.level) {
             renderer.clear();
+            sounds.clear();
             currentLevel = client.level;
             tick = 0;
         }
         if (currentLevel != null) {
             tick = Math.max(0L, currentLevel.getGameTime());
+            playDueSounds();
         }
     }
 
     private void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         renderer.clear();
+        sounds.clear();
         currentLevel = null;
         tick = 0;
     }
@@ -71,6 +80,7 @@ public final class ClientRendererEvents {
         Minecraft client = Minecraft.getInstance();
         if (currentLevel != client.level) {
             renderer.clear();
+            sounds.clear();
             currentLevel = client.level;
             tick = currentLevel == null ? 0 : Math.max(0L, currentLevel.getGameTime());
         }
@@ -93,7 +103,21 @@ public final class ClientRendererEvents {
                     launch.startTick(), now);
             return;
         }
-        renderer.launch(launch.shape(), launch.x(), launch.y(), launch.z(), launch.startTick());
+        if (renderer.launch(launch.shape(), launch.x(), launch.y(), launch.z(), launch.startTick())) {
+            // Heard late by distance from where the player is now; the burst itself is not delayed.
+            var ear = client.gameRenderer.getMainCamera().getPosition();
+            sounds.add(launch.effect(), launch.x(), launch.y(), launch.z(), launch.startTick(), ear.x, ear.y, ear.z);
+        }
+    }
+
+    private void playDueSounds() {
+        for (BurstSound.Pending due : sounds.poll(tick)) {
+            SoundEvent sound = BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.parse(due.sound().sound()));
+            if (sound != null) {
+                currentLevel.playLocalSound(due.x(), due.y(), due.z(), sound, SoundSource.AMBIENT,
+                    due.sound().volume(), due.sound().pitch(), false);
+            }
+        }
     }
 
     private void onRenderLevelStage(RenderLevelStageEvent event) {

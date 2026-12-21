@@ -1,0 +1,83 @@
+package dev.skybloom;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The blast each effect makes, shared by the data pack and the mod's client so both sound the
+ * same, and a small queue that plays it late by distance: sound travels at about 343 m/s, so a
+ * burst 100 blocks away is heard roughly six ticks after it is seen. The delay is capped.
+ */
+public record BurstSound(String sound, float volume, float pitch) {
+    public static final double BLOCKS_PER_TICK = 343.0 / 20.0;
+    public static final int MAX_DELAY_TICKS = 40;
+
+    private static final BurstSound[] BY_EFFECT = {
+        new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 0.9f),
+        new BurstSound("minecraft:entity.firework_rocket.blast", 4, 1.2f),
+        new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 0.8f),
+        new BurstSound("minecraft:entity.firework_rocket.blast", 4, 1.1f),
+    };
+
+    /** @param effect a LaunchEvent effect id */
+    public static BurstSound of(int effect) {
+        if (effect < 0 || effect >= BY_EFFECT.length) {
+            throw new IllegalArgumentException("unknown effect " + effect);
+        }
+        return BY_EFFECT[effect];
+    }
+
+    /** Ticks between seeing and hearing a burst at this distance; NaN or negative counts as 0. */
+    public static int delayTicks(double distance) {
+        if (!(distance > 0)) return 0;
+        return (int) Math.min(MAX_DELAY_TICKS, Math.round(distance / BLOCKS_PER_TICK));
+    }
+
+    /** One sound due at a game tick, at a world position. */
+    public record Pending(BurstSound sound, double x, double y, double z, long tick) {}
+
+    /** Bounded queue of sounds waiting for their tick. Not thread safe; use the client thread. */
+    public static final class Queue {
+        private final int capacity;
+        private final ArrayDeque<Pending> pending = new ArrayDeque<>();
+
+        public Queue(int capacity) {
+            if (capacity < 1) throw new IllegalArgumentException("capacity must be >= 1");
+            this.capacity = capacity;
+        }
+
+        /**
+         * Schedules the blast of one burst for a listener at (lx, ly, lz). Returns false, and
+         * drops the sound, when the queue is full.
+         */
+        public boolean add(int effect, double x, double y, double z, long startTick,
+                           double lx, double ly, double lz) {
+            BurstSound sound = of(effect);
+            if (pending.size() >= capacity) return false;
+            double dx = x - lx, dy = y - ly, dz = z - lz;
+            long due = startTick + delayTicks(Math.sqrt(dx * dx + dy * dy + dz * dz));
+            pending.add(new Pending(sound, x, y, z, due));
+            return true;
+        }
+
+        /** Removes and returns every sound due at or before this tick, oldest first. */
+        public List<Pending> poll(long now) {
+            List<Pending> due = new ArrayList<>();
+            pending.removeIf(p -> {
+                if (p.tick() > now) return false;
+                due.add(p);
+                return true;
+            });
+            return due;
+        }
+
+        public void clear() {
+            pending.clear();
+        }
+
+        public int size() {
+            return pending.size();
+        }
+    }
+}

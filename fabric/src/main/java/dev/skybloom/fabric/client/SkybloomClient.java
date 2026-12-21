@@ -1,5 +1,6 @@
 package dev.skybloom.fabric.client;
 
+import dev.skybloom.BurstSound;
 import dev.skybloom.ClientRenderer;
 import dev.skybloom.LaunchEvent;
 import dev.skybloom.fabric.LaunchPayload;
@@ -11,7 +12,12 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.world.ClientWorld;
+import net.minecraft.registry.Registries;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -24,10 +30,14 @@ public final class SkybloomClient implements ClientModInitializer {
 
     private final ClientRenderer renderer = new ClientRenderer(4);
     private final FrameSink sink = new FrameSink();
+    private final BurstSound.Queue sounds = new BurstSound.Queue(16);
     private ClientWorld current;
 
     @Override public void onInitializeClient() {
-        ClientTickEvents.END_CLIENT_TICK.register(client -> syncWorld(client.world));
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            syncWorld(client.world);
+            playDueSounds();
+        });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> syncWorld(null));
         ClientPlayNetworking.registerGlobalReceiver(LaunchPayload.ID, (payload, context) -> {
             syncWorld(context.client().world);
@@ -39,6 +49,7 @@ public final class SkybloomClient implements ClientModInitializer {
     private void syncWorld(ClientWorld world) {
         if (world != current) {
             renderer.clear();
+            sounds.clear();
             current = world;
         }
     }
@@ -53,8 +64,22 @@ public final class SkybloomClient implements ClientModInitializer {
             return;
         }
         long now = Math.max(0, current.getTime());
-        if (event.isSchedulable(now)) {
-            renderer.launch(event.shape(), event.x(), event.y(), event.z(), event.startTick());
+        if (event.isSchedulable(now)
+                && renderer.launch(event.shape(), event.x(), event.y(), event.z(), event.startTick())) {
+            // Heard late by distance from where the player is now; the burst itself is not delayed.
+            Vec3d ear = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
+            sounds.add(event.effect(), event.x(), event.y(), event.z(), event.startTick(), ear.x, ear.y, ear.z);
+        }
+    }
+
+    private void playDueSounds() {
+        if (current == null) return;
+        for (BurstSound.Pending due : sounds.poll(Math.max(0, current.getTime()))) {
+            SoundEvent sound = Registries.SOUND_EVENT.get(Identifier.of(due.sound().sound()));
+            if (sound != null) {
+                current.playSound(due.x(), due.y(), due.z(), sound, SoundCategory.AMBIENT,
+                    due.sound().volume(), due.sound().pitch(), false);
+            }
         }
     }
 
