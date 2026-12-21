@@ -8,7 +8,7 @@ New-Item -ItemType Directory -Force "$root/tools", "build/libs" | Out-Null
 # removed afterwards, whether the build passed or failed. The generated data pack stays in
 # build/generated/pack for the loader projects, and the release jars in build/libs.
 try {
-    javac --release 21 -d "$root/tools" common/Willow.java common/Ring.java common/ParticleEngine.java common/Palm.java common/Peony.java common/Colors.java common/ClientRenderer.java common/BurstQueue.java common/ParticleBudget.java common/LaunchEvent.java common/LaunchLimiter.java Generate.java Tests.java RingTest.java EngineTest.java Preview.java ClientRendererTest.java BurstQueueTest.java ParticleBudgetTest.java LaunchEventTest.java ColorsTest.java GeometryTest.java PackTest.java WillowRegression.java
+    javac --release 21 -d "$root/tools" common/Willow.java common/Ring.java common/ParticleEngine.java common/Palm.java common/Peony.java common/Colors.java common/ClientRenderer.java common/BurstQueue.java common/ParticleBudget.java common/LaunchEvent.java common/LaunchLimiter.java Generate.java Tests.java RingTest.java EngineTest.java Preview.java ClientRendererTest.java BurstQueueTest.java ParticleBudgetTest.java LaunchEventTest.java ColorsTest.java GeometryTest.java PackTest.java WillowRegression.java SideCheck.java SideCheckTest.java
     java -ea -cp "$root/tools" Tests
     java -ea -cp "$root/tools" RingTest
     java -ea -cp "$root/tools" EngineTest
@@ -19,6 +19,7 @@ try {
     jar --create --file build/preview.jar --main-class Preview -C "$root/tools" .
     java -ea -cp "$root/tools" GeometryTest
     java -ea -cp "$root/tools" ColorsTest
+    java -ea -cp "$root/tools" SideCheckTest
     if (Test-Path $pack) { Remove-Item -LiteralPath $pack -Recurse -Force }
     New-Item -ItemType Directory -Force $pack | Out-Null
     java -cp "$root/tools" Generate $pack
@@ -34,6 +35,8 @@ try {
         $jar = "build/libs/skybloom-$version-$loader.jar"
         Copy-Item "$loader/build/libs/skybloom-$version-$loader.jar" $jar -Force
         java -ea -cp "$root/tools" PackTest $jar
+        # Nothing a dedicated server can load may refer to client-only classes.
+        java -cp "$root/tools" SideCheck $jar $loader
         Write-Output "Built $jar"
     }
 }
