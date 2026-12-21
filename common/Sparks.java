@@ -21,6 +21,8 @@ public final class Sparks {
     static final double REACH = 1 / (1 - DRAG);
     /** Ticks after which a splitting spark breaks up. */
     public static final int SPLIT_AGE = 13;
+    /** Size of the inner burst of {@link Distribution#CORE}. */
+    private static final double CORE_SIZE = 0.45;
     /** Most sparks one star throws. */
     public static final int MAX_SPARKS = 400;
 
@@ -45,6 +47,8 @@ public final class Sparks {
     private final double[] basis;
     private final Random random;
     private final List<Spark> sparks = new ArrayList<>();
+    /** How far around or down each spark goes, for distributions that follow that. */
+    private final List<Double> places = new ArrayList<>();
 
     private Sparks(int shape, Star star, double[] basis, long seed) {
         this.shape = shape;
@@ -62,7 +66,25 @@ public final class Sparks {
     public static List<Spark> of(int shape, Star star, double[] basis, long seed) {
         Sparks s = new Sparks(shape, star, Shapes.isFlat(shape) ? basis : null, seed);
         s.burst();
+        if (s.placed()) s.colorByPlace();
         return List.copyOf(s.sparks);
+    }
+
+    private boolean placed() {
+        return star != null && (star.distribution() == Distribution.RADIAL || star.distribution() == Distribution.LAYERED);
+    }
+
+    /** By order, not by angle or height, so every color shows even in a flat or lopsided shape. */
+    private void colorByPlace() {
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < sparks.size(); i++) order.add(i);
+        order.sort(java.util.Comparator.comparing(places::get));
+        int count = order.size();
+        for (int i = 0; i < count; i++) {
+            Spark s = sparks.get(order.get(i));
+            sparks.set(order.get(i), new Spark(s.vx, s.vy, s.vz, s.gravity, s.lifetime, color(i, count, 0), color(i, count, 1),
+                s.trail, s.twinkle, s.split));
+        }
     }
 
     /** One of the pieces a splitting spark breaks into. */
@@ -257,6 +279,12 @@ public final class Sparks {
 
     private void add(int index, int count, double x, double y, double z, float gravity, int lifetime,
                      boolean trail, int split) {
+        if (star != null && star.distribution() == Distribution.CORE && StarPalette.isCore(index)) {
+            x *= CORE_SIZE;
+            y *= CORE_SIZE;
+            z *= CORE_SIZE;
+        }
+        if (placed()) places.add(star.distribution() == Distribution.LAYERED ? -y : Math.atan2(Shapes.isFlat(shape) ? y : z, x));
         if (basis != null) {
             double wx = x * basis[0] + y * basis[3] + z * basis[6];
             double wy = x * basis[1] + y * basis[4] + z * basis[7];

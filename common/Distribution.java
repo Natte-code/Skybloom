@@ -10,7 +10,13 @@ public enum Distribution {
     /** Particles take the base colors in turn. */
     ALTERNATING(1),
     /** The base colors blend smoothly around the burst. */
-    GRADIENT(2);
+    GRADIENT(2),
+    /** Each base color fills its own sector around the burst. */
+    RADIAL(3),
+    /** Each base color fills its own band from top to bottom. */
+    LAYERED(4),
+    /** The first color makes a smaller burst inside the others. */
+    CORE(5);
 
     private final int id;
 

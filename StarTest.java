@@ -181,7 +181,7 @@ public final class StarTest {
         rejects("fade 16", () -> new Star(0, List.of(1), List.of(16), Distribution.MIXED, Set.of()));
         rejects("color 16 on the wire", () -> decodeExact(new byte[] {0, 1, 16, 0, 0, 0}));
         rejects("fade 255 on the wire", () -> decodeExact(new byte[] {0, 1, 1, 1, (byte) 255, 0, 0}));
-        rejects("distribution 3 on the wire", () -> decodeExact(new byte[] {0, 1, 1, 0, 3, 0}));
+        rejects("distribution 6 on the wire", () -> decodeExact(new byte[] {0, 1, 1, 0, 6, 0}));
     }
 
     private static void nulls() {

@@ -152,6 +152,11 @@ public final class StarPalette {
         return Colors.blend(base, pick(fades, cyclicFades, index, tips, FADE_SALT), t);
     }
 
+    /** Whether {@link Distribution#CORE} puts this particle in the inner burst. */
+    static boolean isCore(int index) {
+        return index % 4 == 0;
+    }
+
     private int pick(int[] palette, int[] cyclicPalette, int index, int tips, int salt) {
         int n = palette.length;
         if (n == 1) {
@@ -160,6 +165,9 @@ public final class StarPalette {
         return switch (distribution) {
             case ALTERNATING -> palette[index % n];
             case MIXED -> palette[(int) (((mix(index * 0x9E3779B9 + salt) >>> 1) * (long) n) >>> 31)];
+            // Whoever places the particles decides what the index follows, see Sparks.
+            case RADIAL, LAYERED -> palette[(int) ((long) index * n / tips)];
+            case CORE -> isCore(index) ? palette[0] : palette[1 + index % (n - 1)];
             case GRADIENT -> Colors.gradient(cyclicPalette, index / (double) tips);
         };
     }
