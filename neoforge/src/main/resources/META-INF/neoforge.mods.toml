@@ -9,6 +9,13 @@ displayName="Skybloom"
 description="First Light - a fireworks prototype"
 
 [[dependencies.skybloom]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.235,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.skybloom]]
 modId="minecraft"
 type="required"
 versionRange="[1.21,1.21.2)"
