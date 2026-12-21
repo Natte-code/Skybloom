@@ -3,6 +3,7 @@ package dev.skybloom.fabric.client;
 import dev.skybloom.BurstSound;
 import dev.skybloom.ClientRenderer;
 import dev.skybloom.LaunchEvent;
+import dev.skybloom.StarPalette;
 import dev.skybloom.fabric.LaunchPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -65,7 +66,10 @@ public final class SkybloomClient implements ClientModInitializer {
         }
         long now = Math.max(0, current.getTime());
         if (event.isSchedulable(now)
-                && renderer.launch(event.shape(), event.x(), event.y(), event.z(), event.startTick())) {
+                && (event.star() == null
+                    ? renderer.launch(event.shape(), event.x(), event.y(), event.z(), event.startTick())
+                    : renderer.launch(event.shape(), StarPalette.of(event.star()),
+                        event.x(), event.y(), event.z(), event.startTick()))) {
             // Heard late by distance from where the player is now; the burst itself is not delayed.
             Vec3d ear = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
             sounds.add(event.effect(), event.x(), event.y(), event.z(), event.startTick(), ear.x, ear.y, ear.z);

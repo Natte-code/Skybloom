@@ -1,10 +1,19 @@
+import dev.skybloom.Distribution;
 import dev.skybloom.LaunchEvent;
 import dev.skybloom.LaunchLimiter;
+import dev.skybloom.Modifier;
 import dev.skybloom.ParticleEngine;
+import dev.skybloom.Shapes;
+import dev.skybloom.Star;
+import dev.skybloom.StarPalette;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 /**
  * Standalone tests for LaunchEvent and LaunchLimiter (no dependencies).
@@ -66,6 +75,12 @@ public final class LaunchEventTest {
         test("decode rejects bad length and version", LaunchEventTest::badFrames);
         test("decode of random bytes only ever throws IllegalArgumentException", LaunchEventTest::fuzz);
         test("timing window against the receiver clock", LaunchEventTest::timing);
+        test("v1 golden bytes: legacy encode is unchanged and still decodes", LaunchEventTest::legacyGolden);
+        test("v2 golden bytes with a star", LaunchEventTest::v2Golden);
+        test("v2 round trip with random stars", LaunchEventTest::v2RoundTrip);
+        test("star shape must match the effect; undrawable shapes cannot launch", LaunchEventTest::starRules);
+        test("v2 rejects truncation, trailing bytes, oversize and bad presence", LaunchEventTest::v2BadFrames);
+        test("v1/v2 fuzz: random frames and mutations only throw IllegalArgumentException", LaunchEventTest::v2Fuzz);
         test("limiter: window, burst and expiry", LaunchEventTest::limiter);
         test("limiter: clock reset and invalid input", LaunchEventTest::limiterEdges);
 
@@ -108,12 +123,14 @@ public final class LaunchEventTest {
     private static void wireLayout() {
         byte[] bytes = new LaunchEvent(LaunchEvent.PALM, 1, 2, 3, 4, 5).encode();
         require(LaunchEvent.ENCODED_SIZE == 38 && bytes.length == 38, "size " + bytes.length);
-        require(bytes[0] == LaunchEvent.VERSION && bytes[1] == LaunchEvent.PALM, "version and effect lead the frame");
+        require(bytes[0] == LaunchEvent.VERSION_LEGACY && bytes[1] == LaunchEvent.PALM, "version and effect lead the frame");
+        require(LaunchEvent.VERSION == 2 && LaunchEvent.VERSION_LEGACY == 1, "versions");
+        require(LaunchEvent.MAX_ENCODED_SIZE == 38 + 1 + Star.MAX_ENCODED_SIZE, "max size " + LaunchEvent.MAX_ENCODED_SIZE);
         require(bytes[37] == 5 && bytes[36] == 0, "seed is big-endian in the last four bytes");
     }
 
     private static void invalidFields() {
-        for (int bad : new int[] {-1, 4, 255, Integer.MAX_VALUE, Integer.MIN_VALUE}) {
+        for (int bad : new int[] {-1, Shapes.COUNT, 255, Integer.MAX_VALUE, Integer.MIN_VALUE}) {
             rejects("effect " + bad, () -> new LaunchEvent(bad, 0, 0, 0, 0, 0));
         }
         for (double bad : new double[] {Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY,
@@ -141,7 +158,7 @@ public final class LaunchEventTest {
             System.arraycopy(good, 0, bad, 0, Math.min(length, good.length));
             rejects("length " + length, () -> LaunchEvent.decode(bad));
         }
-        for (int version : new int[] {0, 2, 255}) {
+        for (int version : new int[] {0, 2, 3, 255}) { // 2 needs a star after the 38 bytes
             byte[] bad = good.clone();
             bad[0] = (byte) version;
             rejects("version " + version, () -> LaunchEvent.decode(bad));
@@ -169,7 +186,7 @@ public final class LaunchEventTest {
             byte[] data = new byte[random.nextInt(4) == 0 ? random.nextInt(80) : LaunchEvent.ENCODED_SIZE];
             random.nextBytes(data);
             if (data.length > 0 && random.nextBoolean()) {
-                data[0] = LaunchEvent.VERSION;
+                data[0] = LaunchEvent.VERSION_LEGACY;
             }
             if (data.length > 1 && random.nextBoolean()) {
                 data[1] = (byte) random.nextInt(4);
@@ -183,6 +200,199 @@ public final class LaunchEventTest {
             }
         }
         System.out.println("      frames accepted out of 200000 random ones: " + accepted);
+    }
+
+    /** PALM at (1, 2, 3), tick 4, seed 5, exactly as version 1 wrote it before stars existed. */
+    private static final String LEGACY_PALM =
+        "0102" + "3ff0000000000000" + "4000000000000000" + "4008000000000000" + "0000000000000004" + "00000005";
+
+    private static void legacyGolden() {
+        byte[] golden = HexFormat.of().parseHex(LEGACY_PALM);
+        LaunchEvent event = new LaunchEvent(LaunchEvent.PALM, 1, 2, 3, 4, 5);
+        require(event.star() == null, "6-arg constructor has no star");
+        require(event.equals(new LaunchEvent(LaunchEvent.PALM, 1, 2, 3, 4, 5, null)), "same as explicit null star");
+        require(Arrays.equals(event.encode(), golden), "legacy encode changed: " + HexFormat.of().formatHex(event.encode()));
+        require(event.encodedSize() == LaunchEvent.ENCODED_SIZE, "legacy size");
+        require(LaunchEvent.decode(golden).equals(event), "v1 golden bytes decode");
+    }
+
+    private static final Star GOLD_WILLOW = new Star(Shapes.WILLOW, List.of(4, 1), List.of(14),
+        Distribution.GRADIENT, EnumSet.of(Modifier.TRAIL, Modifier.TWINKLE));
+
+    private static void v2Golden() {
+        LaunchEvent event = new LaunchEvent(Shapes.WILLOW, 1, 2, 3, 4, 5, GOLD_WILLOW);
+        String expected = "0200" + LEGACY_PALM.substring(4)
+            + "01"                       // star present
+            + "00" + "02" + "0401" + "01" + "0e" + "02" + "02" + "0001"; // the star
+        byte[] bytes = event.encode();
+        require(HexFormat.of().formatHex(bytes).equals(expected), "v2 bytes " + HexFormat.of().formatHex(bytes));
+        require(bytes.length == event.encodedSize() && bytes.length == 38 + 1 + GOLD_WILLOW.encodedSize(), "v2 size");
+        require(LaunchEvent.decode(bytes).equals(event), "v2 golden decodes");
+        StarPalette palette = StarPalette.of(event.star());
+        require(Arrays.equals(palette.colorIds(), new int[] {4, 1}) && Arrays.equals(palette.fadeIds(), new int[] {14})
+            && palette.distribution() == Distribution.GRADIENT
+            && palette.modifiers().equals(EnumSet.of(Modifier.TRAIL, Modifier.TWINKLE)), "StarPalette.of copies the star");
+        rejects("StarPalette.of(null)", () -> StarPalette.of(null));
+    }
+
+    static Star randomStar(Random random, int shape) {
+        List<Integer> colors = new ArrayList<>();
+        for (int i = 1 + random.nextInt(Star.MAX_COLORS); i > 0; i--) colors.add(random.nextInt(Star.DYES));
+        List<Integer> fades = new ArrayList<>();
+        for (int i = random.nextInt(Star.MAX_FADES + 1); i > 0; i--) fades.add(random.nextInt(Star.DYES));
+        Set<Modifier> mods = EnumSet.noneOf(Modifier.class);
+        for (Modifier m : Modifier.values()) {
+            if (random.nextBoolean() && mods.size() < Star.MAX_MODIFIERS) mods.add(m);
+        }
+        Distribution[] ds = Distribution.values();
+        return new Star(shape, colors, fades, ds[random.nextInt(ds.length)], mods);
+    }
+
+    private static int randomDrawable(Random random) {
+        while (true) {
+            int id = random.nextInt(Shapes.COUNT);
+            if (Shapes.isDrawable(id)) return id;
+        }
+    }
+
+    private static LaunchEvent randomEvent(Random random, boolean withStar) {
+        int effect = randomDrawable(random);
+        return new LaunchEvent(effect,
+            (random.nextDouble() - 0.5) * 2 * LaunchEvent.MAX_HORIZONTAL,
+            (random.nextDouble() - 0.5) * 2 * LaunchEvent.MAX_VERTICAL,
+            (random.nextDouble() - 0.5) * 2 * LaunchEvent.MAX_HORIZONTAL,
+            random.nextLong() & Long.MAX_VALUE, random.nextInt(),
+            withStar ? randomStar(random, effect) : null);
+    }
+
+    private static void v2RoundTrip() {
+        Random random = new Random(11);
+        int largest = 0;
+        for (int i = 0; i < 5_000; i++) {
+            LaunchEvent original = randomEvent(random, true);
+            byte[] bytes = original.encode();
+            require(bytes[0] == LaunchEvent.VERSION && bytes.length == original.encodedSize(), "v2 frame");
+            require(bytes.length <= LaunchEvent.MAX_ENCODED_SIZE, "within max size");
+            largest = Math.max(largest, bytes.length);
+            LaunchEvent copy = LaunchEvent.decode(bytes);
+            require(copy.equals(original) && sameBits(copy.x(), original.x()) && sameBits(copy.z(), original.z()),
+                "round trip changed " + original + " into " + copy);
+            require(Arrays.equals(copy.encode(), bytes), "re-encode is identical");
+        }
+        Star max = new Star(Shapes.PEONY, List.of(1, 2, 3, 4), List.of(5, 6, 7, 8), Distribution.MIXED,
+            EnumSet.allOf(Modifier.class));
+        int maxFrame = new LaunchEvent(Shapes.PEONY, 0, 0, 0, 0, 0, max).encode().length;
+        require(maxFrame <= LaunchEvent.MAX_ENCODED_SIZE, "largest real frame " + maxFrame);
+        require(LaunchEvent.MAX_ENCODED_SIZE <= 64, "fits the old 64-byte transport cap too");
+    }
+
+    private static void starRules() {
+        Star ring = new Star(Shapes.RING, List.of(0), List.of(), Distribution.MIXED, Set.of());
+        rejects("star shape mismatch", () -> new LaunchEvent(Shapes.PEONY, 0, 0, 0, 0, 0, ring));
+        new LaunchEvent(Shapes.RING, 0, 0, 0, 0, 0, ring);
+        // Mismatch on the wire: patch the effect byte of a valid ring frame to peony.
+        byte[] bytes = new LaunchEvent(Shapes.RING, 0, 0, 0, 0, 0, ring).encode();
+        bytes[1] = (byte) Shapes.PEONY;
+        rejects("decoded star shape mismatch", () -> LaunchEvent.decode(bytes));
+        // Star shape patched instead (byte 39 is the star's shape).
+        byte[] bytes2 = new LaunchEvent(Shapes.RING, 0, 0, 0, 0, 0, ring).encode();
+        bytes2[LaunchEvent.ENCODED_SIZE + 1] = (byte) Shapes.WILLOW;
+        rejects("decoded star shape mismatch 2", () -> LaunchEvent.decode(bytes2));
+        // A star may name any known shape, but an event needs a drawable one.
+        for (int id = 0; id < Shapes.COUNT; id++) {
+            Star star = new Star(id, List.of(0), List.of(), Distribution.MIXED, Set.of());
+            int shape = id;
+            if (Shapes.isDrawable(id)) {
+                new LaunchEvent(id, 0, 0, 0, 0, 0, star);
+            } else {
+                rejects("undrawable " + id, () -> new LaunchEvent(shape, 0, 0, 0, 0, 0, star));
+                byte[] frame = new LaunchEvent(Shapes.WILLOW, 0, 0, 0, 0, 0,
+                    new Star(Shapes.WILLOW, List.of(0), List.of(), Distribution.MIXED, Set.of())).encode();
+                frame[1] = (byte) id;
+                frame[LaunchEvent.ENCODED_SIZE + 1] = (byte) id;
+                rejects("undrawable frame " + id, () -> LaunchEvent.decode(frame));
+            }
+        }
+    }
+
+    private static void v2BadFrames() {
+        byte[] good = new LaunchEvent(Shapes.WILLOW, 1, 2, 3, 4, 5, GOLD_WILLOW).encode();
+        for (int length = 0; length < good.length; length++) {
+            byte[] cut = Arrays.copyOf(good, length);
+            rejects("truncated to " + length, () -> LaunchEvent.decode(cut));
+        }
+        for (int extra = 1; extra <= 20; extra++) {
+            byte[] longer = Arrays.copyOf(good, good.length + extra);
+            rejects("trailing " + extra, () -> LaunchEvent.decode(longer));
+        }
+        rejects("oversize", () -> LaunchEvent.decode(new byte[LaunchEvent.MAX_ENCODED_SIZE + 1]));
+        rejects("huge", () -> LaunchEvent.decode(new byte[100_000]));
+        byte[] legacyLong = Arrays.copyOf(new LaunchEvent(1, 1, 2, 3, 4, 5).encode(), good.length);
+        rejects("v1 with a star tail", () -> LaunchEvent.decode(legacyLong));
+        for (int present : new int[] {0, 2, 255}) {
+            byte[] bad = good.clone();
+            bad[LaunchEvent.ENCODED_SIZE] = (byte) present;
+            rejects("presence " + present, () -> LaunchEvent.decode(bad));
+        }
+        // A v2 frame with presence 0 and nothing else is not canonical: it is written as v1.
+        byte[] absent = Arrays.copyOf(good, LaunchEvent.ENCODED_SIZE + 1);
+        absent[LaunchEvent.ENCODED_SIZE] = 0;
+        rejects("v2 without star", () -> LaunchEvent.decode(absent));
+        byte[] v2Bare = Arrays.copyOf(good, LaunchEvent.ENCODED_SIZE);
+        rejects("v2 without presence byte", () -> LaunchEvent.decode(v2Bare));
+    }
+
+    private static void check(byte[] data, int[] accepted) {
+        LaunchEvent event;
+        try {
+            event = LaunchEvent.decode(data);
+        } catch (IllegalArgumentException expected) {
+            return;
+        }
+        accepted[0]++;
+        byte[] again = event.encode();
+        require(Arrays.equals(again, data), "accepted frame must re-encode identically: " + HexFormat.of().formatHex(data));
+        require(LaunchEvent.decode(again).equals(event), "and decode to the same event");
+    }
+
+    private static void v2Fuzz() {
+        Random random = new Random(2026);
+        int[] accepted = {0};
+        // 20000 random arrays, nudged toward plausible headers so many get deep into the parser.
+        for (int i = 0; i < 20_000; i++) {
+            byte[] data = new byte[random.nextInt(LaunchEvent.MAX_ENCODED_SIZE + 10)];
+            random.nextBytes(data);
+            int effect = random.nextInt(Shapes.COUNT + 1);
+            if (data.length > 0 && random.nextInt(4) != 0) data[0] = (byte) (1 + random.nextInt(2));
+            if (data.length > 1 && random.nextBoolean()) data[1] = (byte) effect;
+            if (data.length > 2) { // keep coordinates and tick sane half of the time
+                if (random.nextBoolean()) Arrays.fill(data, 2, Math.min(data.length, 34), (byte) 0);
+            }
+            if (data.length > LaunchEvent.ENCODED_SIZE && random.nextBoolean()) data[LaunchEvent.ENCODED_SIZE] = 1;
+            if (data.length > LaunchEvent.ENCODED_SIZE + 1 && random.nextBoolean()) data[LaunchEvent.ENCODED_SIZE + 1] = (byte) effect;
+            if (data.length > LaunchEvent.ENCODED_SIZE + 2 && random.nextBoolean()) {
+                data[LaunchEvent.ENCODED_SIZE + 2] = (byte) random.nextInt(Star.MAX_COLORS + 2);
+            }
+            check(data, accepted);
+        }
+        int randomAccepted = accepted[0];
+        // 20000 mutations of valid v1 and v2 frames: byte flips, truncation and extension.
+        for (int i = 0; i < 20_000; i++) {
+            byte[] data = randomEvent(random, random.nextInt(3) != 0).encode();
+            switch (random.nextInt(4)) {
+                case 0 -> data[random.nextInt(data.length)] ^= (byte) (1 << random.nextInt(8));
+                case 1 -> data[random.nextInt(data.length)] = (byte) random.nextInt(256);
+                case 2 -> data = Arrays.copyOf(data, random.nextInt(data.length + 1));
+                default -> {
+                    int old = data.length;
+                    data = Arrays.copyOf(data, old + 1 + random.nextInt(4));
+                    for (int k = old; k < data.length; k++) data[k] = (byte) random.nextInt(256);
+                }
+            }
+            check(data, accepted);
+        }
+        System.out.println("      accepted: " + randomAccepted + " of 20000 random, "
+            + (accepted[0] - randomAccepted) + " of 20000 mutated");
     }
 
     private static void timing() {

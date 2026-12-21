@@ -50,6 +50,54 @@ class EngineTest {
                 Ring p = Ring.tip(i, t);
                 yield new double[]{p.x(), p.y(), p.z()};
             }
+            case SPIRAL -> {
+                Spiral p = Spiral.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case SATURN -> {
+                Saturn p = Saturn.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case DOUBLE_RING -> {
+                DoubleRing p = DoubleRing.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case HELIX -> {
+                Helix p = Helix.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case COMET -> {
+                Comet p = Comet.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case CROSSETTE -> {
+                Crossette p = Crossette.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case STAR -> {
+                StarShape p = StarShape.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case FLOWER -> {
+                Flower p = Flower.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case RAIN -> {
+                Rain p = Rain.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case SNOWFLAKE -> {
+                Snowflake p = Snowflake.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case DANDELION -> {
+                Dandelion p = Dandelion.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case HEART -> {
+                Heart p = Heart.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
         };
     }
 }

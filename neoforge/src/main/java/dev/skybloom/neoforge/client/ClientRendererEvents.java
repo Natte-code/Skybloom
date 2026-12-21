@@ -6,6 +6,7 @@ import com.mojang.logging.LogUtils;
 import dev.skybloom.BurstSound;
 import dev.skybloom.ClientRenderer;
 import dev.skybloom.LaunchEvent;
+import dev.skybloom.StarPalette;
 import dev.skybloom.neoforge.LaunchPayload;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -103,7 +104,11 @@ public final class ClientRendererEvents {
                     launch.startTick(), now);
             return;
         }
-        if (renderer.launch(launch.shape(), launch.x(), launch.y(), launch.z(), launch.startTick())) {
+        boolean launched = launch.star() == null
+                ? renderer.launch(launch.shape(), launch.x(), launch.y(), launch.z(), launch.startTick())
+                : renderer.launch(launch.shape(), StarPalette.of(launch.star()),
+                        launch.x(), launch.y(), launch.z(), launch.startTick());
+        if (launched) {
             // Heard late by distance from where the player is now; the burst itself is not delayed.
             var ear = client.gameRenderer.getMainCamera().getPosition();
             sounds.add(launch.effect(), launch.x(), launch.y(), launch.z(), launch.startTick(), ear.x, ear.y, ear.z);

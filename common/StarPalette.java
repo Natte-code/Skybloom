@@ -2,6 +2,7 @@ package dev.skybloom;
 
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -77,6 +78,22 @@ public final class StarPalette {
         this.cyclicColors = cyclic(colors);
         this.fades = glow(this.fadeIds);
         this.cyclicFades = fades.length == 0 ? fades : cyclic(fades);
+    }
+
+    /** The palette of a star: its colors, fades, distribution and modifiers. */
+    public static StarPalette of(Star star) {
+        if (star == null) {
+            throw new IllegalArgumentException("star must not be null");
+        }
+        return new StarPalette(ids(star.colors()), ids(star.fades()), star.distribution(), star.modifiers());
+    }
+
+    private static int[] ids(List<Integer> dyes) {
+        int[] out = new int[dyes.size()];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = dyes.get(i);
+        }
+        return out;
     }
 
     private static int[] glow(int[] ids) {

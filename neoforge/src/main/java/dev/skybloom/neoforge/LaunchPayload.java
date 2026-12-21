@@ -6,7 +6,11 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 public record LaunchPayload(byte[] data) implements CustomPacketPayload {
-    private static final int MAX_KEPT = 64;
+    /**
+     * One byte more than the largest valid frame, so an oversized frame stays oversized and is
+     * rejected by LaunchEvent.decode instead of being cut down to something that might decode.
+     */
+    private static final int MAX_KEPT = dev.skybloom.LaunchEvent.MAX_ENCODED_SIZE + 1;
 
     public static final Type<LaunchPayload> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath("skybloom", "launch"));

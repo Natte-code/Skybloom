@@ -1,6 +1,8 @@
+import dev.skybloom.Patterns;
 import java.util.*;
 import java.util.jar.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
 
 class PackTest {
     static List<String> read(JarFile jar, String name) throws Exception {
@@ -62,8 +64,66 @@ class PackTest {
         assert step.getLast().equals(condition + ticks + ".. run kill @s");
     }
 
+    static String text(JarFile jar, String path) throws Exception {
+        var entry = Objects.requireNonNull(jar.getEntry(path), path);
+        try (var in = jar.getInputStream(entry)) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    /** Pattern recipes and item names, which only the mod jars carry. */
+    static void modResources(JarFile jar) throws Exception {
+        Set<String> recipes = new TreeSet<>();
+        jar.stream().map(JarEntry::getName)
+            .filter(n -> n.startsWith("data/skybloom/recipe/") && !n.endsWith("/"))
+            .forEach(recipes::add);
+        assert recipes.size() == 16 : recipes;
+        for (Patterns.Pattern p : Patterns.ALL) {
+            String recipe = text(jar, "data/skybloom/recipe/" + p.key() + "_pattern.json").strip();
+            assert recipe.equals("{\"type\":\"minecraft:crafting_shapeless\",\"category\":\"misc\",\"ingredients\":["
+                + "{\"item\":\"minecraft:paper\"},{\"item\":\"minecraft:gunpowder\"},{\"item\":\"" + p.clueItemId()
+                + "\"}],\"result\":{\"id\":\"skybloom:" + p.key() + "_pattern\",\"count\":1}}") : recipe;
+        }
+        List<String> lang = text(jar, "assets/skybloom/lang/en_us.json").strip().lines().toList();
+        assert lang.getFirst().equals("{") && lang.getLast().equals("}") : lang;
+        List<String> entries = lang.subList(1, lang.size() - 1);
+        assert entries.size() == 18 : entries;
+        Set<String> keys = new HashSet<>();
+        for (int i = 0; i < entries.size(); i++) {
+            String line = entries.get(i).strip();
+            assert line.matches("\"item\\.skybloom\\.[a-z_]+\": \"[A-Za-z ]+\"" + (i < 17 ? "," : "")) : line;
+            assert keys.add(line.substring(0, line.indexOf(':'))) : "duplicate " + line;
+        }
+        for (Patterns.Pattern p : Patterns.ALL)
+            assert entries.contains("  \"item.skybloom." + p.key() + "_pattern\": \"" + p.displayName() + "\",") : p;
+        assert entries.contains("  \"item.skybloom.star\": \"Skybloom Star\",");
+        assert entries.contains("  \"item.skybloom.rocket\": \"Skybloom Rocket\"");
+        assert entries.contains("  \"item.skybloom.double_ring_pattern\": \"Double Ring Pattern\",");
+    }
+
+    /** The standalone data pack must load on a vanilla server: nothing may name Skybloom items. */
+    static void vanillaPack(Path pack) throws Exception {
+        assert Files.isRegularFile(pack.resolve("pack.mcmeta")) : pack;
+        assert !Files.exists(pack.resolve("assets")) : "assets in the data pack";
+        try (var files = Files.walk(pack)) {
+            for (Path file : files.filter(Files::isRegularFile).toList()) {
+                String rel = pack.relativize(file).toString().replace('\\', '/');
+                assert !rel.contains("/recipe/") && !rel.contains("/recipes/") : rel;
+                assert !rel.contains("/lang/") : rel;
+                // Function ids such as skybloom:ring/start are fine; item ids in JSON are not.
+                String content = Files.readString(file);
+                assert !content.contains("\"skybloom:star\"") && !content.contains("\"skybloom:rocket\"")
+                    && !content.contains("_pattern\"") && !content.contains(" skybloom:star ")
+                    && !content.contains(" skybloom:rocket ") : rel;
+            }
+        }
+    }
+
+    /** Usage: {@code PackTest <mod jar> [<generated data pack dir>]}. */
     public static void main(String[] args) throws Exception {
+        if (args.length > 1) vanillaPack(Path.of(args[1]));
         try (var jar = new JarFile(args[0])) {
+            modResources(jar);
             check(jar, "willow", "", 46, 24);
             check(jar, "ring", "ring/", 32, 32);
             check(jar, "palm", "palm/", 44, 12);

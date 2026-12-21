@@ -1,6 +1,7 @@
 import dev.skybloom.Distribution;
 import dev.skybloom.LaunchEvent;
 import dev.skybloom.Modifier;
+import dev.skybloom.Shapes;
 import dev.skybloom.Star;
 
 import java.nio.ByteBuffer;
@@ -137,11 +138,17 @@ public final class StarTest {
     }
 
     private static void shapes() {
-        for (int id : new int[] {LaunchEvent.WILLOW, LaunchEvent.RING, LaunchEvent.PALM, LaunchEvent.PEONY}) {
+        // Every one of the 16 pattern ids is a valid star shape, drawable yet or not.
+        for (int id = 0; id < Shapes.COUNT; id++) {
             require(Star.isKnownShape(id), "known " + id);
-            new Star(id, List.of(0), List.of(), Distribution.MIXED, Set.of());
+            Star s = new Star(id, List.of(0), List.of(), Distribution.MIXED, Set.of());
+            ByteBuffer buf = ByteBuffer.allocate(s.encodedSize());
+            s.encode(buf);
+            buf.flip();
+            require(Star.decode(buf).equals(s), "round trip of shape " + id);
         }
-        for (int id : new int[] {-1, 4, 255, Integer.MIN_VALUE}) {
+        require(Star.isKnownShape(LaunchEvent.WILLOW) && Star.isKnownShape(Shapes.HEART), "edges");
+        for (int id : new int[] {-1, Shapes.COUNT, 255, Integer.MIN_VALUE, Integer.MAX_VALUE}) {
             require(!Star.isKnownShape(id), "unknown " + id);
             rejects("shape " + id, () -> new Star(id, List.of(0), List.of(), Distribution.MIXED, Set.of()));
         }

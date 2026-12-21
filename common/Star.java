@@ -22,8 +22,8 @@ import java.util.Set;
  * <p>Nulls: a null distribution, list, set or element throws {@link NullPointerException}. Every
  * other invalid value throws {@link IllegalArgumentException}.
  *
- * @param shape        effect id, one of {@link LaunchEvent#WILLOW}, {@link LaunchEvent#RING},
- *                     {@link LaunchEvent#PALM}, {@link LaunchEvent#PEONY}; see {@link #isKnownShape}
+ * @param shape        effect id, any {@link Shapes#isKnown known} id, drawable or not; see
+ *                     {@link #isKnownShape}
  * @param colors       1 to {@value #MAX_COLORS} base dye ids, each {@code 0..15}; order matters and
  *                     repeats are allowed
  * @param fades        0 to {@value #MAX_FADES} fade dye ids, each {@code 0..15}; order matters and
@@ -66,12 +66,13 @@ public record Star(int shape, List<Integer> colors, List<Integer> fades, Distrib
         modifiers = Collections.unmodifiableSet(copy);
     }
 
-    /** Whether {@code id} is an effect id a star may use as its shape. */
+    /**
+     * Whether {@code id} is an effect id a star may use as its shape: any {@link Shapes#isKnown
+     * known} id, so items for every pattern can exist before its geometry does. Launching still
+     * needs a {@link Shapes#isDrawable drawable} shape.
+     */
     public static boolean isKnownShape(int id) {
-        return switch (id) {
-            case LaunchEvent.WILLOW, LaunchEvent.RING, LaunchEvent.PALM, LaunchEvent.PEONY -> true;
-            default -> false;
-        };
+        return Shapes.isKnown(id);
     }
 
     /** Number of bytes {@link #encode} writes. */

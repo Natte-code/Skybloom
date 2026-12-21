@@ -15,6 +15,7 @@ public final class ClientRenderer {
     private int burstCount;
     private boolean rendering;
     private static final int[] PALM = {0xfff5ac, 0xff9733, 0xef4125};
+    private static final int[] DEFAULT = {0xfff1b8, 0xffc84a, 0xff6f91};
     private static final int[] BLOSSOM = {0xff5588, 0xd354ef, 0x846aff};
     /** Trail layers of a legacy burst. */
     private static final int LEGACY_TRAIL_LAYERS = 9;
@@ -67,6 +68,8 @@ public final class ClientRenderer {
             case WILLOW -> willowColor(progress);
             case RING -> (i & 1) == 0 ? 0x287eff : 0xffcc18;
             case PEONY -> Colors.blend(Colors.alternating(BLOSSOM, i), 0xffc7e4, progress * progress);
+            // Shapes without colors of their own: warm gold that cools to rose as it fades.
+            default -> Colors.gradient(DEFAULT, progress);
         };
     }
 

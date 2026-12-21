@@ -19,14 +19,20 @@ java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
 tasks.withType(JavaCompile).configureEach { options.release = 21 }
 
 def packDir = file(findProperty('packDir') ?: '../build/generated/pack')
+// Recipes and lang for Skybloom items: mod jar only, never in the vanilla data pack.
+def modDir = file(findProperty('modDir') ?: '../build/generated/mod')
 sourceSets.main.java.srcDir '../common'
 sourceSets.main.resources.srcDir packDir
+sourceSets.main.resources.srcDir modDir
 
 processResources {
     from('../LICENSE')
     doFirst {
         if (!file("${packDir}/pack.mcmeta").isFile()) {
             throw new GradleException("No generated data pack in ${packDir}; run build.ps1 from the repository root")
+        }
+        if (!file("${modDir}/assets/skybloom/lang/en_us.json").isFile()) {
+            throw new GradleException("No generated mod resources in ${modDir}; run build.ps1 from the repository root")
         }
     }
 }

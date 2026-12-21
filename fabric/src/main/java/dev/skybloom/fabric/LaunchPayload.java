@@ -11,7 +11,11 @@ import net.minecraft.util.Identifier;
  * so a malformed packet is dropped instead of disconnecting the player.
  */
 public record LaunchPayload(byte[] data) implements CustomPayload {
-    private static final int MAX_KEPT = 64;
+    /**
+     * One byte more than the largest valid frame, so an oversized frame stays oversized and is
+     * rejected by LaunchEvent.decode instead of being cut down to something that might decode.
+     */
+    private static final int MAX_KEPT = dev.skybloom.LaunchEvent.MAX_ENCODED_SIZE + 1;
 
     public static final Id<LaunchPayload> ID = new Id<>(Identifier.of("skybloom", "launch"));
     public static final PacketCodec<RegistryByteBuf, LaunchPayload> CODEC = PacketCodec.of(

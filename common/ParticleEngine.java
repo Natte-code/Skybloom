@@ -19,6 +19,54 @@ public enum ParticleEngine {
     RING(Ring.TIPS, Ring.TICKS, (i, t, out) -> {
         Ring p = Ring.tip(i, t);
         out.accept(i, p.x(), p.y(), p.z());
+    }),
+    SPIRAL(Spiral.TIPS, Spiral.TICKS, (i, t, out) -> {
+        Spiral p = Spiral.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
+    }),
+    SATURN(Saturn.TIPS, Saturn.TICKS, (i, t, out) -> {
+        Saturn p = Saturn.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
+    }),
+    DOUBLE_RING(DoubleRing.TIPS, DoubleRing.TICKS, (i, t, out) -> {
+        DoubleRing p = DoubleRing.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
+    }),
+    HELIX(Helix.TIPS, Helix.TICKS, (i, t, out) -> {
+        Helix p = Helix.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
+    }),
+    COMET(Comet.TIPS, Comet.TICKS, (i, t, out) -> {
+        Comet p = Comet.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
+    }),
+    CROSSETTE(Crossette.TIPS, Crossette.TICKS, (i, t, out) -> {
+        Crossette p = Crossette.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
+    }),
+    STAR(StarShape.TIPS, StarShape.TICKS, (i, t, out) -> {
+        StarShape p = StarShape.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
+    }),
+    FLOWER(Flower.TIPS, Flower.TICKS, (i, t, out) -> {
+        Flower p = Flower.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
+    }),
+    RAIN(Rain.TIPS, Rain.TICKS, (i, t, out) -> {
+        Rain p = Rain.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
+    }),
+    SNOWFLAKE(Snowflake.TIPS, Snowflake.TICKS, (i, t, out) -> {
+        Snowflake p = Snowflake.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
+    }),
+    DANDELION(Dandelion.TIPS, Dandelion.TICKS, (i, t, out) -> {
+        Dandelion p = Dandelion.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
+    }),
+    HEART(Heart.TIPS, Heart.TICKS, (i, t, out) -> {
+        Heart p = Heart.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
     });
 
     @FunctionalInterface

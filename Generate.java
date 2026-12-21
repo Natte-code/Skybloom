@@ -2,6 +2,7 @@ import dev.skybloom.ParticleEngine;
 import dev.skybloom.Colors;
 import dev.skybloom.BurstSound;
 import dev.skybloom.LaunchEvent;
+import dev.skybloom.Patterns;
 import java.nio.file.*;
 import java.util.*;
 
@@ -17,9 +18,43 @@ class Generate {
     static final String CLIENT = "skybloom.client";
 
     static void write(String name, String content) throws Exception {
-        Path file = base.resolve(name);
+        write(base, name, content);
+    }
+
+    static void write(Path root, String name, String content) throws Exception {
+        Path file = root.resolve(name);
         Files.createDirectories(file.getParent());
         Files.writeString(file, content + "\n");
+    }
+
+    static String quote(String text) {
+        StringBuilder out = new StringBuilder("\"");
+        for (char c : text.toCharArray()) {
+            if (c == '"' || c == '\\') out.append('\\');
+            out.append(c);
+        }
+        return out.append('"').toString();
+    }
+
+    /**
+     * Resources only the mod jars may carry: recipes and names for Skybloom's own items. A
+     * vanilla server loading the data pack would log an error for every recipe whose result is
+     * an unknown item, so these stay out of {@link #base} and go into a separate folder that
+     * the loader builds add next to it.
+     */
+    static void modResources(Path root) throws Exception {
+        StringJoiner lang = new StringJoiner(",\n", "{\n", "\n}");
+        for (Patterns.Pattern p : Patterns.ALL) {
+            write(root, "data/skybloom/recipe/" + p.key() + "_pattern.json",
+                "{\"type\":\"minecraft:crafting_shapeless\",\"category\":\"misc\",\"ingredients\":["
+                    + "{\"item\":\"minecraft:paper\"},{\"item\":\"minecraft:gunpowder\"},"
+                    + "{\"item\":" + quote(p.clueItemId()) + "}],"
+                    + "\"result\":{\"id\":" + quote(p.itemId()) + ",\"count\":1}}");
+            lang.add("  " + quote(p.translationKey()) + ": " + quote(p.displayName()));
+        }
+        lang.add("  \"item.skybloom.star\": \"Skybloom Star\"");
+        lang.add("  \"item.skybloom.rocket\": \"Skybloom Rocket\"");
+        write(root, "assets/skybloom/lang/en_us.json", lang.toString());
     }
 
     static void function(String name, String commands) throws Exception {
@@ -110,8 +145,12 @@ class Generate {
         }
     }
 
+    /** Usage: {@code Generate <pack dir> [<mod resources dir>]}. */
     public static void main(String[] args) throws Exception {
         base = Path.of(args[0]);
+        if (args.length > 1) {
+            modResources(Path.of(args[1]));
+        }
         write("pack.mcmeta", """
             {"pack":{"pack_format":48,"description":"Skybloom | First Light"}}
             """);
