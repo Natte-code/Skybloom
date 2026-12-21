@@ -9,34 +9,56 @@ public final class ClientRenderer {
     private final BurstQueue queue;
     private final ParticleEngine[] engines;
     private final long[] starts;
+    /** Per-burst palette, parallel to {@link #engines}; null means the shape's legacy colors. */
+    private final StarPalette[] palettes;
     private final RenderCallbacks callbacks = new RenderCallbacks();
     private int burstCount;
     private boolean rendering;
     private static final int[] PALM = {0xfff5ac, 0xff9733, 0xef4125};
     private static final int[] BLOSSOM = {0xff5588, 0xd354ef, 0x846aff};
+    /** Trail layers of a legacy burst. */
+    private static final int LEGACY_TRAIL_LAYERS = 9;
 
     public ClientRenderer(int capacity) {
         queue = new BurstQueue(capacity);
         engines = new ParticleEngine[capacity];
         starts = new long[capacity];
+        palettes = new StarPalette[capacity];
     }
 
     public void clear() {
         queue.clear();
         for (int i = 0; i < burstCount; i++) {
             engines[i] = null;
+            palettes[i] = null;
         }
         burstCount = 0;
     }
 
     public boolean launch(ParticleEngine shape, double x, double y, double z, long tick) {
+        return add(shape, null, x, y, z, tick);
+    }
+
+    /** Launches a burst whose colors, twinkle and trail length come from {@code palette}. */
+    public boolean launch(ParticleEngine shape, StarPalette palette, double x, double y, double z, long tick) {
+        if (palette == null) throw new IllegalArgumentException("palette must not be null");
+        return add(shape, palette, x, y, z, tick);
+    }
+
+    private boolean add(ParticleEngine shape, StarPalette palette, double x, double y, double z, long tick) {
         if (!queue.add(shape.name(), x, y, z, tick, shape.ticks() + 1)) {
             return false;
         }
         engines[burstCount] = shape;
         starts[burstCount] = tick;
+        palettes[burstCount] = palette;
         burstCount++;
         return true;
+    }
+
+    private static int trailLayers(StarPalette palette) {
+        if (palette == null) return LEGACY_TRAIL_LAYERS;
+        return Math.min(StarPalette.MAX_TRAIL_LAYERS, palette.trailLayers(LEGACY_TRAIL_LAYERS));
     }
 
     private static int color(ParticleEngine shape, int i, double progress) {
@@ -65,11 +87,13 @@ public final class ClientRenderer {
             if (kept != i) {
                 engines[kept] = engine;
                 starts[kept] = starts[i];
+                palettes[kept] = palettes[i];
             }
             kept++;
         }
         for (int i = kept; i < burstCount; i++) {
             engines[i] = null;
+            palettes[i] = null;
         }
         burstCount = kept;
     }
@@ -90,7 +114,11 @@ public final class ClientRenderer {
             callbacks.cy = cy;
             callbacks.cz = cz;
             callbacks.remaining = limit;
-            for (int layer = 0; layer < 9 && (layer == 0 || callbacks.remaining > 0); layer++) {
+            int layers = LEGACY_TRAIL_LAYERS;
+            for (int i = 0; i < burstCount; i++) {
+                layers = Math.max(layers, trailLayers(palettes[i]));
+            }
+            for (int layer = 0; layer < layers && (layer == 0 || callbacks.remaining > 0); layer++) {
                 callbacks.trail = layer;
                 callbacks.countOnly = true;
                 callbacks.eligibleBursts = 0;
@@ -129,6 +157,7 @@ public final class ClientRenderer {
         private int burstIndex;
         private int rgb;
         private ParticleEngine shape;
+        private StarPalette palette;
         private boolean countOnly;
 
         @Override
@@ -140,8 +169,9 @@ public final class ClientRenderer {
             if (burstIndex >= burstCount || !engines[burstIndex].name().equals(effect)) {
                 throw new IllegalStateException("renderer state does not match the burst queue");
             }
+            StarPalette currentPalette = palettes[burstIndex];
             ParticleEngine current = engines[burstIndex++];
-            if (age < trail * 0.45) {
+            if (trail >= trailLayers(currentPalette) || age < trail * 0.45) {
                 return;
             }
 
@@ -171,8 +201,9 @@ public final class ClientRenderer {
             eligibleBursts--;
             double time = Math.min(current.ticks(), age - trail * 0.45);
             shape = current;
+            palette = currentPalette;
             progress = time / current.ticks();
-            rgb = current == ParticleEngine.WILLOW ? willowColor(progress) : 0;
+            rgb = currentPalette == null && current == ParticleEngine.WILLOW ? willowColor(progress) : 0;
             originX = x;
             originY = y;
             originZ = z;
@@ -182,6 +213,12 @@ public final class ClientRenderer {
 
         @Override
         public void accept(int index, double x, double y, double z) {
+            if (palette != null) {
+                sink.draw(originX + x, originY + y, originZ + z,
+                        palette.color(index, shape.tips(), progress),
+                        opacity * palette.opacity(index, tick, progress));
+                return;
+            }
             int particleColor = shape == ParticleEngine.WILLOW ? rgb : color(shape, index, progress);
             sink.draw(originX + x, originY + y, originZ + z, particleColor, opacity);
         }

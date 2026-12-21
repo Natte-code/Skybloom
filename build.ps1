@@ -8,7 +8,7 @@ New-Item -ItemType Directory -Force "$root/tools", "build/libs" | Out-Null
 # removed afterwards, whether the build passed or failed. The generated data pack stays in
 # build/generated/pack for the loader projects, and the release jars in build/libs.
 try {
-    javac --release 21 -d "$root/tools" common/Willow.java common/Ring.java common/ParticleEngine.java common/Palm.java common/Peony.java common/Colors.java common/ClientRenderer.java common/BurstQueue.java common/ParticleBudget.java common/LaunchEvent.java common/LaunchLimiter.java common/BurstSound.java Generate.java Tests.java RingTest.java EngineTest.java Preview.java ClientRendererTest.java BurstQueueTest.java ParticleBudgetTest.java LaunchEventTest.java ColorsTest.java GeometryTest.java PackTest.java WillowRegression.java SideCheck.java SideCheckTest.java BurstSoundTest.java
+    javac --release 21 -d "$root/tools" common/Willow.java common/Ring.java common/ParticleEngine.java common/Palm.java common/Peony.java common/Colors.java common/ClientRenderer.java common/BurstQueue.java common/ParticleBudget.java common/LaunchEvent.java common/LaunchLimiter.java common/BurstSound.java common/Distribution.java common/Modifier.java common/Star.java common/Rocket.java common/Dyes.java common/StarPalette.java Generate.java Tests.java RingTest.java EngineTest.java Preview.java ClientRendererTest.java BurstQueueTest.java ParticleBudgetTest.java LaunchEventTest.java ColorsTest.java GeometryTest.java PackTest.java WillowRegression.java SideCheck.java SideCheckTest.java BurstSoundTest.java StarTest.java RocketTest.java DyesTest.java StarPaletteTest.java
     java -ea -cp "$root/tools" Tests
     java -ea -cp "$root/tools" RingTest
     java -ea -cp "$root/tools" EngineTest
@@ -21,6 +21,10 @@ try {
     java -ea -cp "$root/tools" ColorsTest
     java -ea -cp "$root/tools" SideCheckTest
     java -ea -cp "$root/tools" BurstSoundTest
+    java -ea -cp "$root/tools" StarTest
+    java -ea -cp "$root/tools" RocketTest
+    java -ea -cp "$root/tools" DyesTest
+    java -ea -cp "$root/tools" StarPaletteTest
     if (Test-Path $pack) { Remove-Item -LiteralPath $pack -Recurse -Force }
     New-Item -ItemType Directory -Force $pack | Out-Null
     java -cp "$root/tools" Generate $pack

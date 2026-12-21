@@ -1,5 +1,8 @@
 import dev.skybloom.*;
 import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.Set;
 
 class ClientRendererTest {
     public static void main(String[] args) {
@@ -8,6 +11,145 @@ class ClientRendererTest {
         testFairBurstBudget();
         testWillowColors();
         testNonFiniteCamera();
+        testPaletteColors();
+        testMixedLegacyAndPalette();
+        testPaletteBudget();
+        testPaletteTrailLayers();
+        testPaletteTwinkle();
+        testPaletteNull();
+        System.out.println("ClientRendererTest: all tests passed");
+    }
+
+    private static final Set<Modifier> NONE = EnumSet.noneOf(Modifier.class);
+
+    private static void testPaletteColors() {
+        StarPalette palette = new StarPalette(new int[]{14, 11}, new int[0], Distribution.ALTERNATING, NONE);
+        ClientRenderer renderer = new ClientRenderer(1);
+        assert renderer.launch(ParticleEngine.RING, palette, 0, 0, 0, 1);
+        Set<Integer> seen = new HashSet<>();
+        int rendered = renderer.render(3, 0, 0, 0, 0, 999, (x, y, z, rgb, opacity) -> {
+            assert rgb == Dyes.glow(14) || rgb == Dyes.glow(11) : Integer.toHexString(rgb);
+            assert opacity > 0 && opacity <= 1;
+            seen.add(rgb);
+        });
+        assert rendered > 0;
+        assert seen.size() == 2;
+
+        // Willow keeps its legacy per-burst color only without a palette.
+        ClientRenderer willow = new ClientRenderer(1);
+        StarPalette white = new StarPalette(new int[]{0}, new int[0], Distribution.MIXED, NONE);
+        assert willow.launch(ParticleEngine.WILLOW, white, 0, 0, 0, 10);
+        assert willow.render(11, 0, 0, 0, 0, 24, (x, y, z, rgb, opacity) -> {
+            assert rgb == Dyes.glow(0);
+        }) > 0;
+    }
+
+    private static void testMixedLegacyAndPalette() {
+        StarPalette white = new StarPalette(new int[]{0}, new int[0], Distribution.MIXED, NONE);
+        ClientRenderer renderer = new ClientRenderer(3);
+        assert renderer.launch(ParticleEngine.RING, 0, 0, 0, 1);
+        assert renderer.launch(ParticleEngine.PALM, white, 0, 0, 0, 1);
+        assert renderer.launch(ParticleEngine.RING, 0, 0, 0, 2);
+        int[] legacy = {0};
+        int[] paletted = {0};
+        int rendered = renderer.render(4, 0.5, 0, 0, 0, 999, (x, y, z, rgb, opacity) -> {
+            if (rgb == Dyes.glow(0)) {
+                paletted[0]++;
+            } else {
+                assert rgb == 0x287eff || rgb == 0xffcc18 : Integer.toHexString(rgb);
+                legacy[0]++;
+            }
+        });
+        assert legacy[0] > 0 && paletted[0] > 0;
+        assert rendered == legacy[0] + paletted[0];
+
+        // With an ample budget the legacy bursts draw exactly what they draw without the palm.
+        ClientRenderer alone = new ClientRenderer(2);
+        assert alone.launch(ParticleEngine.RING, 0, 0, 0, 1);
+        assert alone.launch(ParticleEngine.RING, 0, 0, 0, 2);
+        int aloneCount = alone.render(4, 0.5, 0, 0, 0, 999, (x, y, z, rgb, opacity) -> {});
+        assert aloneCount == legacy[0] : legacy[0] + " vs " + aloneCount;
+
+        // Pruning keeps palettes aligned with their bursts.
+        assert renderer.render(36, 0, 0, 0, 0, 999, (x, y, z, rgb, opacity) -> {
+            assert rgb == Dyes.glow(0) : "only the palm is left";
+        }) == 12 * 9;
+        renderer.clear();
+        assert renderer.render(37, 0, 0, 0, 0, 999, (x, y, z, rgb, opacity) -> {
+            throw new AssertionError("cleared");
+        }) == 0;
+    }
+
+    private static void testPaletteBudget() {
+        StarPalette white = new StarPalette(new int[]{0}, new int[0], Distribution.MIXED, EnumSet.of(Modifier.TRAIL));
+        ClientRenderer renderer = new ClientRenderer(2);
+        assert renderer.launch(ParticleEngine.RING, 0, 0, 0, 1);
+        assert renderer.launch(ParticleEngine.PALM, white, 1, 0, 0, 1);
+        for (int limit : new int[]{0, 1, 7, 20, 100}) {
+            int[] ring = {0};
+            int[] palm = {0};
+            int rendered = renderer.render(10, 0, 0, 0, 0, limit, (x, y, z, rgb, opacity) -> {
+                if (rgb == Dyes.glow(0)) palm[0]++;
+                else ring[0]++;
+            });
+            assert rendered <= limit;
+            assert rendered == ring[0] + palm[0];
+            if (limit >= 20) {
+                assert rendered == limit;
+                assert ring[0] > 0 && palm[0] > 0;
+            }
+        }
+    }
+
+    private static void testPaletteTrailLayers() {
+        StarPalette plain = new StarPalette(new int[]{0}, new int[0], Distribution.MIXED, NONE);
+        StarPalette trail = new StarPalette(new int[]{0}, new int[0], Distribution.MIXED, EnumSet.of(Modifier.TRAIL));
+        assert renderPalm(plain, 999) == 12 * 9;
+        assert renderPalm(trail, 999) == 12 * 12;
+
+        ClientRenderer both = new ClientRenderer(2);
+        assert both.launch(ParticleEngine.PALM, 0, 0, 0, 2);
+        assert both.launch(ParticleEngine.PALM, trail, 0, 0, 0, 2);
+        double[] minOpacity = {1};
+        assert both.render(34, 0, 0, 0, 0, 999, (x, y, z, rgb, opacity) -> {
+            minOpacity[0] = Math.min(minOpacity[0], opacity);
+        }) == 12 * 9 + 12 * 12;
+        assert minOpacity[0] > 0;
+    }
+
+    private static int renderPalm(StarPalette palette, int limit) {
+        ClientRenderer renderer = new ClientRenderer(1);
+        assert renderer.launch(ParticleEngine.PALM, palette, 0, 0, 0, 2);
+        return renderer.render(34, 0, 0, 0, 0, limit, (x, y, z, rgb, opacity) -> {});
+    }
+
+    private static void testPaletteTwinkle() {
+        StarPalette twinkle = new StarPalette(new int[]{0}, new int[0], Distribution.MIXED, EnumSet.of(Modifier.TWINKLE));
+        ClientRenderer renderer = new ClientRenderer(1);
+        assert renderer.launch(ParticleEngine.PEONY, twinkle, 0, 0, 0, 0);
+        int[] hidden = {0};
+        int[] shown = {0};
+        int rendered = renderer.render(30, 0, 0, 0, 0, 64, (x, y, z, rgb, opacity) -> {
+            assert opacity >= 0 && opacity <= 1 && !Double.isNaN(opacity);
+            if (opacity == 0) hidden[0]++;
+            else shown[0]++;
+        });
+        assert rendered == 64;
+        assert hidden[0] > 10 && shown[0] > 10 : hidden[0] + "/" + shown[0];
+        int early = renderer.render(2, 0, 0, 0, 0, 64, (x, y, z, rgb, opacity) -> {
+            assert opacity > 0 : "no twinkle early";
+        });
+        assert early > 0;
+    }
+
+    private static void testPaletteNull() {
+        ClientRenderer renderer = new ClientRenderer(1);
+        try {
+            renderer.launch(ParticleEngine.RING, null, 0, 0, 0, 1);
+            throw new AssertionError("null palette accepted");
+        } catch (IllegalArgumentException expected) {
+        }
+        assert renderer.launch(ParticleEngine.RING, 0, 0, 0, 1) : "a rejected launch uses no capacity";
     }
 
     private static void testNonFiniteCamera() {
