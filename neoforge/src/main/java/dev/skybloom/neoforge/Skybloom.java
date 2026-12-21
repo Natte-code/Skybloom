@@ -3,13 +3,20 @@ package dev.skybloom.neoforge;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.skybloom.LaunchEvent;
 import dev.skybloom.LaunchLimiter;
+import dev.skybloom.Rocket;
+import dev.skybloom.Shapes;
+import dev.skybloom.Show;
+import dev.skybloom.Showcase;
+import dev.skybloom.Volley;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -17,6 +24,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -25,24 +33,32 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.HandlerThread;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 @Mod("skybloom")
 public final class Skybloom {
     private static final double SEND_RADIUS = 160.0;
-    private static final String[] EFFECTS = {"willow", "ring", "palm", "peony"};
 
     private static final String CLIENT_TAG = "skybloom.client";
     private static final String BURST_TAG = "skybloom.burst";
 
+    private static final int MAX_SHOWS = 4;
+    private record Performance(ServerLevel level, Show show) {}
+
+    private final List<Performance> shows = new ArrayList<>();
     private final LaunchLimiter limiter = new LaunchLimiter(8, 20);
     private final Set<UUID> forwarded = new HashSet<>();
     private final Set<UUID> active = new HashSet<>();
 
     public Skybloom(IEventBus modEventBus) {
+        SkybloomItems.register(modEventBus);
+        DesignRecipe.register(modEventBus);
         modEventBus.addListener(this::registerPayloadHandlers);
+        NeoForge.EVENT_BUS.addListener(EntityLeaveLevelEvent.class, event -> burst(event.getEntity()));
         NeoForge.EVENT_BUS.addListener(this::registerCommands);
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, event -> refreshTag(event.getEntity()));
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerRespawnEvent.class, event -> refreshTag(event.getEntity()));
@@ -51,6 +67,7 @@ public final class Skybloom {
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> {
             forwarded.clear();
             active.clear();
+            shows.clear();
         });
         System.getLogger("Skybloom").log(System.Logger.Level.INFO, "Skybloom | First Light");
     }
@@ -67,14 +84,46 @@ public final class Skybloom {
 
     private void registerCommands(RegisterCommandsEvent event) {
         var launch = Commands.literal("launch");
-        for (int id = 0; id < EFFECTS.length; id++) {
+        for (int id = 0; id < Shapes.COUNT; id++) {
             int effect = id;
-            launch.then(Commands.literal(EFFECTS[id])
+            launch.then(Commands.literal(Shapes.key(id))
                     .executes(context -> launch(context.getSource(), effect)));
         }
         event.getDispatcher().register(Commands.literal("skybloom")
                 .requires(source -> source.hasPermission(2))
-                .then(launch));
+                .then(launch)
+                .then(Commands.literal("show").executes(context -> show(context.getSource()))));
+    }
+
+    /**
+     * A rocket that has flown its time (or hit something) is discarded by vanilla, which is when
+     * its stars burst. One that only leaves with its chunk is saved and carries on later.
+     */
+    private static void burst(Entity entity) {
+        if (!(entity instanceof FireworkRocketEntity firework) || !(entity.level() instanceof ServerLevel level)
+                || entity.getRemovalReason() != Entity.RemovalReason.DISCARDED) {
+            return;
+        }
+        Rocket rocket = firework.getItem().get(SkybloomItems.ROCKET_DESIGN.get());
+        if (rocket == null) return;
+        Vec3 at = entity.position();
+        Vec3 velocity = entity.getDeltaMovement();
+        for (LaunchEvent launch : Volley.of(rocket, at.x, at.y, at.z, velocity.x, velocity.y, velocity.z,
+                Math.max(0L, level.getGameTime()) + 1)) {
+            send(level, at, launch);
+        }
+    }
+
+    private int show(net.minecraft.commands.CommandSourceStack source) {
+        if (shows.size() >= MAX_SHOWS) {
+            source.sendFailure(Component.literal("Skybloom: too many shows are running"));
+            return 0;
+        }
+        Vec3 at = source.getPosition();
+        shows.add(new Performance(source.getLevel(),
+                new Show(at.x, at.y, at.z, source.getRotation().y, source.getLevel().getGameTime() + 20)));
+        source.sendSuccess(() -> Component.literal("Skybloom: enjoy the show"), false);
+        return 1;
     }
 
     private int launch(net.minecraft.commands.CommandSourceStack source, int effect) {
@@ -92,7 +141,9 @@ public final class Skybloom {
                     origin.y,
                     origin.z,
                     Math.max(0L, source.getLevel().getGameTime()) + 1,
-                    0);
+                    0,
+                    // The first four keep the data pack's own colors; the rest have none, so show a design.
+                    effect <= Shapes.PEONY ? null : Showcase.star(effect));
         } catch (IllegalArgumentException exception) {
             source.sendFailure(Component.literal("Skybloom: " + exception.getMessage()));
             return 0;
@@ -134,6 +185,13 @@ public final class Skybloom {
     }
 
     private void endTick(MinecraftServer server) {
+        for (Performance performance : shows) {
+            for (LaunchEvent launch : performance.show().due(performance.level().getGameTime())) {
+                send(performance.level(), new Vec3(launch.x(), launch.y(), launch.z()), launch);
+            }
+        }
+        shows.removeIf(performance -> performance.show().done());
+
         // The data pack clears the tag on /reload, and channels can be negotiated after login.
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             refreshTag(player);

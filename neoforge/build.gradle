@@ -16,6 +16,8 @@ def packDir = file(findProperty('packDir') ?: '../build/generated/pack')
 // Recipes and lang for Skybloom items: mod jar only, never in the vanilla data pack.
 def modDir = file(findProperty('modDir') ?: '../build/generated/mod')
 sourceSets.main.java.srcDir '../common'
+// Shared by both loaders, but needs the game's own libraries, so build.ps1 cannot compile it.
+sourceSets.main.java.srcDir '../shared'
 sourceSets.main.resources.srcDir packDir
 sourceSets.main.resources.srcDir modDir
 
@@ -25,6 +27,10 @@ dependencies {
 
 processResources {
     from('../LICENSE')
+    from('../art') {
+        include 'textures/item/*.png', 'models/item/*.json'
+        into 'assets/skybloom'
+    }
     doFirst {
         if (!file("${packDir}/pack.mcmeta").isFile()) {
             throw new GradleException("No generated data pack in ${packDir}; run build.ps1 from the repository root")

@@ -57,6 +57,11 @@ public final class Shapes {
         return isKnown(id) && engineOrNull(id) != null;
     }
 
+    /** Whether the shape lies in one plane and should be turned towards the viewer. */
+    public static boolean isFlat(int id) {
+        return id == SPIRAL || id == STAR || id == FLOWER || id == SNOWFLAKE || id == HEART;
+    }
+
     /**
      * Stable name of a shape, e.g. {@code "willow"} or {@code "double_ring"}.
      *

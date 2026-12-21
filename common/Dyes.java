@@ -59,6 +59,19 @@ public final class Dyes {
     }
 
     /** Lowercase vanilla name, e.g. {@code "light_blue"}. */
+    /** The average glow of these dyes, e.g. to tint a star item. */
+    public static int mix(java.util.List<Integer> ids) {
+        int r = 0, g = 0, b = 0;
+        for (int id : ids) {
+            int c = glow(id);
+            r += c >> 16 & 255;
+            g += c >> 8 & 255;
+            b += c & 255;
+        }
+        int n = Math.max(1, ids.size());
+        return r / n << 16 | g / n << 8 | b / n;
+    }
+
     public static String name(int id) {
         return NAMES[check(id)];
     }

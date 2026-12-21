@@ -3,11 +3,14 @@ package dev.skybloom.fabric.client;
 import dev.skybloom.BurstSound;
 import dev.skybloom.ClientRenderer;
 import dev.skybloom.LaunchEvent;
-import dev.skybloom.StarPalette;
+import dev.skybloom.Dyes;
+import dev.skybloom.Star;
 import dev.skybloom.fabric.LaunchPayload;
+import dev.skybloom.fabric.SkybloomItems;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.render.RenderLayer;
@@ -26,15 +29,19 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 
 /** Render server launches against the client world clock without spawning persistent particles. */
 public final class SkybloomClient implements ClientModInitializer {
-    private static final int FRAME_BUDGET = 512;
-    private static final float HALF_SIZE = 0.09f;
+    /** Points per frame. A star with a trail draws up to 700, and a finale has a dozen at once. */
+    private static final int FRAME_BUDGET = 12288;
 
-    private final ClientRenderer renderer = new ClientRenderer(4);
+    private final ClientRenderer renderer = new ClientRenderer(64);
     private final FrameSink sink = new FrameSink();
-    private final BurstSound.Queue sounds = new BurstSound.Queue(16);
+    private final BurstSound.Queue sounds = new BurstSound.Queue(64);
     private ClientWorld current;
 
     @Override public void onInitializeClient() {
+        ColorProviderRegistry.ITEM.register((stack, layer) -> {
+            Star star = stack.get(SkybloomItems.STAR_DESIGN);
+            return layer == 0 && star != null ? 0xff000000 | Dyes.mix(star.colors()) : -1;
+        }, SkybloomItems.STAR);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             syncWorld(client.world);
             playDueSounds();
@@ -64,14 +71,10 @@ public final class SkybloomClient implements ClientModInitializer {
         } catch (IllegalArgumentException e) {
             return;
         }
-        long now = Math.max(0, current.getTime());
-        if (event.isSchedulable(now)
-                && (event.star() == null
-                    ? renderer.launch(event.shape(), event.x(), event.y(), event.z(), event.startTick())
-                    : renderer.launch(event.shape(), StarPalette.of(event.star()),
-                        event.x(), event.y(), event.z(), event.startTick()))) {
+        var camera = MinecraftClient.getInstance().gameRenderer.getCamera();
+        Vec3d ear = camera.getPos();
+        if (renderer.launch(event, Math.max(0, current.getTime()), ear.x, ear.y, ear.z, camera.getYaw())) {
             // Heard late by distance from where the player is now; the burst itself is not delayed.
-            Vec3d ear = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
             sounds.add(event.effect(), event.x(), event.y(), event.z(), event.startTick(), ear.x, ear.y, ear.z);
         }
     }
@@ -99,14 +102,21 @@ public final class SkybloomClient implements ClientModInitializer {
         if (consumers instanceof VertexConsumerProvider.Immediate immediate) {
             immediate.draw(RenderLayer.getLightning());
         }
+        // Asked for only now: these layers share one buffer, so opening one closes the other.
+        sink.glow = consumers.getBuffer(RenderLayer.getDragonRays());
+        renderer.renderGlows(sink);
+        if (consumers instanceof VertexConsumerProvider.Immediate immediate) {
+            immediate.draw(RenderLayer.getDragonRays());
+        }
     }
 
     /** Writes one billboard quad per point, relative to the camera. Reused every frame. */
-    private static final class FrameSink implements ClientRenderer.Sink {
+    private static final class FrameSink implements ClientRenderer.Sink, ClientRenderer.GlowSink {
         private final Vector3f right = new Vector3f();
         private final Vector3f up = new Vector3f();
         private Matrix4f matrix;
         private VertexConsumer buffer;
+        private VertexConsumer glow;
         private double cx;
         private double cy;
         private double cz;
@@ -126,7 +136,7 @@ public final class SkybloomClient implements ClientModInitializer {
             float px = (float) (x - cx);
             float py = (float) (y - cy);
             float pz = (float) (z - cz);
-            float s = HALF_SIZE * (0.6f + 0.4f * (float) opacity);
+            float s = ClientRenderer.halfSize(Math.sqrt(px * px + py * py + pz * pz), opacity);
             float rx = right.x * s, ry = right.y * s, rz = right.z * s;
             float ux = up.x * s, uy = up.y * s, uz = up.z * s;
             int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
@@ -135,6 +145,12 @@ public final class SkybloomClient implements ClientModInitializer {
             buffer.vertex(matrix, px + rx - ux, py + ry - uy, pz + rz - uz).color(r, g, b, a);
             buffer.vertex(matrix, px + rx + ux, py + ry + uy, pz + rz + uz).color(r, g, b, a);
             buffer.vertex(matrix, px - rx + ux, py - ry + uy, pz - rz + uz).color(r, g, b, a);
+        }
+
+        @Override public void vertex(double x, double y, double z, double across, double along, int rgb, double opacity) {
+            glow.vertex(matrix, (float) (x - cx + right.x * across + up.x * along),
+                    (float) (y - cy + right.y * across + up.y * along), (float) (z - cz + right.z * across + up.z * along))
+                .color(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, (int) Math.round(255 * opacity));
         }
     }
 }

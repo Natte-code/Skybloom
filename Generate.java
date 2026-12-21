@@ -43,18 +43,52 @@ class Generate {
      * the loader builds add next to it.
      */
     static void modResources(Path root) throws Exception {
-        StringJoiner lang = new StringJoiner(",\n", "{\n", "\n}");
+        StringJoiner unlocked = new StringJoiner(",");
         for (Patterns.Pattern p : Patterns.ALL) {
             write(root, "data/skybloom/recipe/" + p.key() + "_pattern.json",
                 "{\"type\":\"minecraft:crafting_shapeless\",\"category\":\"misc\",\"ingredients\":["
                     + "{\"item\":\"minecraft:paper\"},{\"item\":\"minecraft:gunpowder\"},"
                     + "{\"item\":" + quote(p.clueItemId()) + "}],"
                     + "\"result\":{\"id\":" + quote(p.itemId()) + ",\"count\":1}}");
-            lang.add("  " + quote(p.translationKey()) + ": " + quote(p.displayName()));
+            unlocked.add(quote(p.itemId()));
         }
-        lang.add("  \"item.skybloom.star\": \"Skybloom Star\"");
-        lang.add("  \"item.skybloom.rocket\": \"Skybloom Rocket\"");
-        write(root, "assets/skybloom/lang/en_us.json", lang.toString());
+        // Their contents depend on what is in the grid, so the mod works these out in code.
+        for (String kind : List.of("star", "star_fade", "rocket"))
+            write(root, "data/skybloom/recipe/" + kind + ".json",
+                "{\"type\":\"skybloom:" + kind + "\",\"category\":\"misc\"}");
+        // The recipe book shows the patterns as soon as the player has gunpowder.
+        write(root, "data/skybloom/advancement/recipes/patterns.json",
+            "{\"parent\":\"minecraft:recipes/root\",\"criteria\":{\"has_gunpowder\":{\"trigger\":"
+                + "\"minecraft:inventory_changed\",\"conditions\":{\"items\":[{\"items\":\"minecraft:gunpowder\"}]}}},"
+                + "\"requirements\":[[\"has_gunpowder\"]],\"rewards\":{\"recipes\":[" + unlocked + "]}}");
+        write(root, "assets/skybloom/lang/en_us.json", lang(ENGLISH, "%s Pattern", "Skybloom Star",
+            "Skybloom Rocket", "Finale Rocket", "Reusable: you keep it when you craft a star", "Stage %s"));
+        write(root, "assets/skybloom/lang/sv_se.json", lang(SWEDISH, "M\u00f6nster: %s", "Skybloom-stj\u00e4rna",
+            "Skybloom-raket", "Finalraket", "\u00c5teranv\u00e4ndbart: du beh\u00e5ller det n\u00e4r du g\u00f6r en stj\u00e4rna",
+            "Steg %s"));
+    }
+
+    static final List<String> ENGLISH = Patterns.ALL.stream()
+        .map(p -> p.displayName().replace(" Pattern", "")).toList();
+    static final List<String> SWEDISH = List.of("T\u00e5rpil", "Ring", "Palm", "Pion", "Spiral", "Saturnus",
+        "Dubbelring", "Helix", "Komet", "Crossette", "Stj\u00e4rna", "Blomma", "Regn", "Sn\u00f6flinga",
+        "Maskros", "Hj\u00e4rta");
+
+    static String lang(List<String> shapes, String pattern, String star, String rocket, String finale,
+                       String reusable, String stage) {
+        StringJoiner lang = new StringJoiner(",\n", "{\n", "\n}");
+        for (Patterns.Pattern p : Patterns.ALL) {
+            String shape = shapes.get(p.id());
+            lang.add("  " + quote(p.translationKey()) + ": " + quote(pattern.formatted(shape)));
+            lang.add("  " + quote("shape.skybloom." + p.key()) + ": " + quote(shape));
+        }
+        lang.add("  \"item.skybloom.star\": " + quote(star));
+        lang.add("  \"item.skybloom.rocket\": " + quote(rocket));
+        lang.add("  \"item.skybloom.rocket.finale\": " + quote(finale));
+        lang.add("  \"tooltip.skybloom.reusable\": " + quote(reusable));
+        lang.add("  \"tooltip.skybloom.stage\": " + quote(stage));
+        lang.add("  \"itemGroup.skybloom\": \"Skybloom\"");
+        return lang.toString();
     }
 
     static void function(String name, String commands) throws Exception {

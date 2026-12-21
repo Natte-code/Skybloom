@@ -1,32 +1,56 @@
 package dev.skybloom;
 
 /**
- * Local +z faces the viewer, +y is up. Compute yaw once at launch and reuse it
- * for each local tip before adding the burst centre. East (+x) needs +pi/2,
- * north (-z) needs a half turn. These are radians, not Minecraft yaw degrees.
+ * Turns flat shapes (a heart, a star) towards whoever is watching, so they never show up as a
+ * thin line. Local +x is the viewer's right, +y is up and +z points at the viewer.
+ *
+ * <p>Yaw alone is not enough: a rocket usually bursts almost straight above the player who fired
+ * it, where a shape that only turns about the vertical axis is seen exactly edge-on. The basis
+ * therefore tilts as well. It is computed once per burst, so a shape does not follow the player
+ * around while it is in the sky.
  */
 public final class Facing {
+    /** Below this share of horizontal distance the viewer is treated as standing underneath. */
+    private static final double OVERHEAD = 0.25;
+
     private Facing() {}
 
-    /** Returns zero for coincident horizontal positions or non-finite coordinates. */
-    public static double yawTowards(double fromX, double fromZ, double toX, double toZ) {
-        if (!Double.isFinite(fromX) || !Double.isFinite(fromZ)
-                || !Double.isFinite(toX) || !Double.isFinite(toZ)
-                || (fromX == toX && fromZ == toZ)) return 0;
-        double dx = toX - fromX, dz = toZ - fromZ;
-        // Opposite finite extremes can overflow on subtraction.
-        if (!Double.isFinite(dx) || !Double.isFinite(dz)) {
-            dx = toX * 0.5 - fromX * 0.5;
-            dz = toZ * 0.5 - fromZ * 0.5;
+    /**
+     * An orthonormal basis as {@code {right xyz, up xyz, towards-viewer xyz}}.
+     *
+     * @param viewerYaw the viewer's Minecraft yaw in degrees (0 = south, 90 = west). It decides
+     *                  which way is up when the burst is overhead or below, where the direction
+     *                  between the two points says nothing about it.
+     * @return the identity basis if the points coincide or anything is not finite
+     */
+    public static double[] basis(double burstX, double burstY, double burstZ,
+                                 double eyeX, double eyeY, double eyeZ, double viewerYaw) {
+        double nx = eyeX - burstX, ny = eyeY - burstY, nz = eyeZ - burstZ;
+        double length = StrictMath.sqrt(nx * nx + ny * ny + nz * nz);
+        if (!Double.isFinite(length) || length < 1e-9 || !Double.isFinite(viewerYaw)) {
+            return new double[] {1, 0, 0, 0, 1, 0, 0, 0, 1};
         }
-        return StrictMath.atan2(dx, dz);
-    }
-
-    /** Rotates about +y into caller-owned scratch space out[0..2] in x,y,z order. */
-    public static void rotate(double yaw, double x, double y, double z, double[] out) {
-        double sin = StrictMath.sin(yaw), cos = StrictMath.cos(yaw);
-        out[0] = x * cos + z * sin;
-        out[1] = y;
-        out[2] = z * cos - x * sin;
+        nx /= length;
+        ny /= length;
+        nz /= length;
+        double rx = nz, ry = 0, rz = -nx; // horizontal, to the right of someone looking back along n
+        double horizontal = StrictMath.sqrt(rx * rx + rz * rz);
+        if (horizontal < OVERHEAD) {
+            double yaw = StrictMath.toRadians(viewerYaw);
+            rx = -StrictMath.cos(yaw);
+            rz = -StrictMath.sin(yaw);
+            double along = rx * nx + rz * nz; // make it perpendicular to n
+            rx -= along * nx;
+            ry = -along * ny;
+            rz -= along * nz;
+            horizontal = StrictMath.sqrt(rx * rx + ry * ry + rz * rz);
+        }
+        rx /= horizontal;
+        ry /= horizontal;
+        rz /= horizontal;
+        return new double[] {
+            rx, ry, rz,
+            ny * rz - nz * ry, nz * rx - nx * rz, nx * ry - ny * rx,
+            nx, ny, nz};
     }
 }

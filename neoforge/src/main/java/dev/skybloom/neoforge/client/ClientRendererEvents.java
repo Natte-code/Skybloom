@@ -6,8 +6,10 @@ import com.mojang.logging.LogUtils;
 import dev.skybloom.BurstSound;
 import dev.skybloom.ClientRenderer;
 import dev.skybloom.LaunchEvent;
-import dev.skybloom.StarPalette;
+import dev.skybloom.Dyes;
+import dev.skybloom.Star;
 import dev.skybloom.neoforge.LaunchPayload;
+import dev.skybloom.neoforge.SkybloomItems;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -22,6 +24,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -33,17 +36,21 @@ import org.slf4j.Logger;
 @Mod(value = "skybloom", dist = Dist.CLIENT)
 public final class ClientRendererEvents {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final int FRAME_BUDGET = 512;
-    private static final float HALF_SIZE = 0.09f;
+    /** Points per frame. A star with a trail draws up to 700, and a finale has a dozen at once. */
+    private static final int FRAME_BUDGET = 12288;
 
-    private final ClientRenderer renderer = new ClientRenderer(4);
+    private final ClientRenderer renderer = new ClientRenderer(64);
     private final FrameSink sink = new FrameSink();
-    private final BurstSound.Queue sounds = new BurstSound.Queue(16);
+    private final BurstSound.Queue sounds = new BurstSound.Queue(64);
     private ClientLevel currentLevel;
     private long tick;
 
     public ClientRendererEvents(IEventBus modEventBus) {
         modEventBus.addListener(this::registerPayloadHandlers);
+        modEventBus.addListener(RegisterColorHandlersEvent.Item.class, event -> event.register((stack, layer) -> {
+            Star star = stack.get(SkybloomItems.STAR_DESIGN.get());
+            return layer == 0 && star != null ? 0xff000000 | Dyes.mix(star.colors()) : -1;
+        }, SkybloomItems.STAR.get()));
         NeoForge.EVENT_BUS.addListener(this::onClientTick);
         NeoForge.EVENT_BUS.addListener(this::onRenderLevelStage);
         NeoForge.EVENT_BUS.addListener(this::onLoggingOut);
@@ -104,13 +111,10 @@ public final class ClientRendererEvents {
                     launch.startTick(), now);
             return;
         }
-        boolean launched = launch.star() == null
-                ? renderer.launch(launch.shape(), launch.x(), launch.y(), launch.z(), launch.startTick())
-                : renderer.launch(launch.shape(), StarPalette.of(launch.star()),
-                        launch.x(), launch.y(), launch.z(), launch.startTick());
-        if (launched) {
+        Camera camera = client.gameRenderer.getMainCamera();
+        var ear = camera.getPosition();
+        if (renderer.launch(launch, now, ear.x, ear.y, ear.z, camera.getYRot())) {
             // Heard late by distance from where the player is now; the burst itself is not delayed.
-            var ear = client.gameRenderer.getMainCamera().getPosition();
             sounds.add(launch.effect(), launch.x(), launch.y(), launch.z(), launch.startTick(), ear.x, ear.y, ear.z);
         }
     }
@@ -148,13 +152,18 @@ public final class ClientRendererEvents {
                 FRAME_BUDGET,
                 sink);
         buffers.endBatch(renderType);
+        // Asked for only now: these types share one buffer, so opening one closes the other.
+        sink.glow = buffers.getBuffer(RenderType.dragonRays());
+        renderer.renderGlows(sink);
+        buffers.endBatch(RenderType.dragonRays());
     }
 
-    private static final class FrameSink implements ClientRenderer.Sink {
+    private static final class FrameSink implements ClientRenderer.Sink, ClientRenderer.GlowSink {
         private final Vector3f right = new Vector3f();
         private final Vector3f up = new Vector3f();
         private Matrix4f matrix;
         private VertexConsumer buffer;
+        private VertexConsumer glow;
         private double cameraX;
         private double cameraY;
         private double cameraZ;
@@ -175,7 +184,7 @@ public final class ClientRendererEvents {
             float px = (float) (x - cameraX);
             float py = (float) (y - cameraY);
             float pz = (float) (z - cameraZ);
-            float size = HALF_SIZE * (0.6f + 0.4f * (float) opacity);
+            float size = ClientRenderer.halfSize(Math.sqrt(px * px + py * py + pz * pz), opacity);
             float rx = right.x * size;
             float ry = right.y * size;
             float rz = right.z * size;
@@ -191,6 +200,14 @@ public final class ClientRendererEvents {
             buffer.addVertex(matrix, px + rx - ux, py + ry - uy, pz + rz - uz).setColor(red, green, blue, alpha);
             buffer.addVertex(matrix, px + rx + ux, py + ry + uy, pz + rz + uz).setColor(red, green, blue, alpha);
             buffer.addVertex(matrix, px - rx + ux, py - ry + uy, pz - rz + uz).setColor(red, green, blue, alpha);
+        }
+
+        @Override
+        public void vertex(double x, double y, double z, double across, double along, int rgb, double opacity) {
+            glow.addVertex(matrix, (float) (x - cameraX + right.x * across + up.x * along),
+                            (float) (y - cameraY + right.y * across + up.y * along),
+                            (float) (z - cameraZ + right.z * across + up.z * along))
+                    .setColor(rgb >>> 16 & 0xFF, rgb >>> 8 & 0xFF, rgb & 0xFF, (int) Math.round(255 * opacity));
         }
     }
 }

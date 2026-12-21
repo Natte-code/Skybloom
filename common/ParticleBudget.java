@@ -1,5 +1,10 @@
 package dev.skybloom;
 
+/**
+ * Thins bursts by distance. Rockets burst 15 to 45 blocks up and shows are watched from further
+ * away, so shapes stay complete to 64 blocks and fade out of the budget at the 160 blocks within
+ * which launches are sent.
+ */
 public final class ParticleBudget {
     private ParticleBudget() {
     }
@@ -16,11 +21,11 @@ public final class ParticleBudget {
         }
 
         int scaled;
-        if (distanceSquared <= 24.0 * 24.0) {
+        if (distanceSquared <= 64.0 * 64.0) {
             scaled = requested;
-        } else if (distanceSquared <= 48.0 * 48.0) {
+        } else if (distanceSquared <= 112.0 * 112.0) {
             scaled = requested / 2;
-        } else if (distanceSquared <= 80.0 * 80.0) {
+        } else if (distanceSquared <= 160.0 * 160.0) {
             scaled = requested / 4;
         } else {
             scaled = 0;

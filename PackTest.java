@@ -77,28 +77,55 @@ class PackTest {
         jar.stream().map(JarEntry::getName)
             .filter(n -> n.startsWith("data/skybloom/recipe/") && !n.endsWith("/"))
             .forEach(recipes::add);
-        assert recipes.size() == 16 : recipes;
+        assert recipes.size() == 19 : recipes;
         for (Patterns.Pattern p : Patterns.ALL) {
             String recipe = text(jar, "data/skybloom/recipe/" + p.key() + "_pattern.json").strip();
             assert recipe.equals("{\"type\":\"minecraft:crafting_shapeless\",\"category\":\"misc\",\"ingredients\":["
                 + "{\"item\":\"minecraft:paper\"},{\"item\":\"minecraft:gunpowder\"},{\"item\":\"" + p.clueItemId()
                 + "\"}],\"result\":{\"id\":\"skybloom:" + p.key() + "_pattern\",\"count\":1}}") : recipe;
         }
-        List<String> lang = text(jar, "assets/skybloom/lang/en_us.json").strip().lines().toList();
-        assert lang.getFirst().equals("{") && lang.getLast().equals("}") : lang;
-        List<String> entries = lang.subList(1, lang.size() - 1);
-        assert entries.size() == 18 : entries;
-        Set<String> keys = new HashSet<>();
-        for (int i = 0; i < entries.size(); i++) {
-            String line = entries.get(i).strip();
-            assert line.matches("\"item\\.skybloom\\.[a-z_]+\": \"[A-Za-z ]+\"" + (i < 17 ? "," : "")) : line;
-            assert keys.add(line.substring(0, line.indexOf(':'))) : "duplicate " + line;
+        for (String kind : List.of("star", "star_fade", "rocket"))
+            assert text(jar, "data/skybloom/recipe/" + kind + ".json").strip()
+                .equals("{\"type\":\"skybloom:" + kind + "\",\"category\":\"misc\"}") : kind;
+        String unlock = text(jar, "data/skybloom/advancement/recipes/patterns.json");
+        Set<String> english = lang(jar, "en_us"), swedish = lang(jar, "sv_se");
+        assert english.equals(swedish) : "the languages name different things";
+        for (Patterns.Pattern p : Patterns.ALL) {
+            assert unlock.contains("\"" + p.itemId() + "\"") : p;
+            assert english.contains("item.skybloom." + p.key() + "_pattern") && english.contains("shape.skybloom." + p.key()) : p;
+            item(jar, p.key() + "_pattern", p.key() + "_pattern");
         }
-        for (Patterns.Pattern p : Patterns.ALL)
-            assert entries.contains("  \"item.skybloom." + p.key() + "_pattern\": \"" + p.displayName() + "\",") : p;
-        assert entries.contains("  \"item.skybloom.star\": \"Skybloom Star\",");
-        assert entries.contains("  \"item.skybloom.rocket\": \"Skybloom Rocket\"");
-        assert entries.contains("  \"item.skybloom.double_ring_pattern\": \"Double Ring Pattern\",");
+        assert text(jar, "assets/skybloom/lang/en_us.json")
+            .contains("  \"item.skybloom.double_ring_pattern\": \"Double Ring Pattern\",");
+        item(jar, "star", "star", "star_overlay");
+        item(jar, "rocket", "rocket");
+        assert jar.getEntry("assets/skybloom/PatternIcons.java") == null && jar.getEntry("assets/skybloom/preview") == null;
+    }
+
+    static Set<String> lang(JarFile jar, String code) throws Exception {
+        List<String> lines = text(jar, "assets/skybloom/lang/" + code + ".json").strip().lines().toList();
+        assert lines.getFirst().equals("{") && lines.getLast().equals("}") : lines;
+        Set<String> keys = new TreeSet<>();
+        for (int i = 1; i < lines.size() - 1; i++) {
+            String line = lines.get(i).strip();
+            assert line.matches("\"[A-Za-z_.]+\": \"[^\"]+\"" + (i < lines.size() - 2 ? "," : "")) : line;
+            assert keys.add(line.substring(1, line.indexOf("\":"))) : "duplicate " + line;
+        }
+        assert keys.size() == 38 : keys;
+        return keys;
+    }
+
+    /** An item without its model or texture shows up as a black and purple square. */
+    static void item(JarFile jar, String model, String... textures) throws Exception {
+        String json = text(jar, "assets/skybloom/models/item/" + model + ".json");
+        for (String texture : textures) {
+            assert json.contains("\"skybloom:item/" + texture + "\"") : json;
+            try (var in = jar.getInputStream(Objects.requireNonNull(
+                    jar.getEntry("assets/skybloom/textures/item/" + texture + ".png"), texture))) {
+                var image = javax.imageio.ImageIO.read(in);
+                assert image.getWidth() == 16 && image.getHeight() == 16 : texture;
+            }
+        }
     }
 
     /** The standalone data pack must load on a vanilla server: nothing may name Skybloom items. */

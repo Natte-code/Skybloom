@@ -2,16 +2,24 @@ package dev.skybloom.fabric;
 
 import dev.skybloom.LaunchEvent;
 import dev.skybloom.LaunchLimiter;
+import dev.skybloom.Rocket;
+import dev.skybloom.Shapes;
+import dev.skybloom.Show;
+import dev.skybloom.Showcase;
+import dev.skybloom.Volley;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.projectile.FireworkRocketEntity;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
@@ -20,12 +28,15 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.Vec3d;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * {@code /skybloom launch <effect>} validates one launch,
+ * Rockets carrying a Skybloom design, {@code /skybloom launch <shape>} and {@code /skybloom show}
+ * all end as encoded launch events. The launch command validates one launch,
  * applies a server-wide rate limit and sends the encoded event to nearby players whose client
  * registered the payload. The burst is placed 12 blocks above the command source and starts
  * one tick later on the world clock, so every receiving client starts it on the same tick.
@@ -39,9 +50,15 @@ public final class Skybloom implements ModInitializer {
     private final Set<UUID> forwarded = new HashSet<>();
     private final Set<UUID> active = new HashSet<>();
     private final LaunchLimiter limiter = new LaunchLimiter(8, 20);
+    private static final int MAX_SHOWS = 4;
+    private record Performance(ServerWorld world, Show show) {}
+    private final List<Performance> shows = new ArrayList<>();
 
     @Override public void onInitialize() {
         System.getLogger("Skybloom").log(System.Logger.Level.INFO, "Skybloom | First Light");
+        SkybloomItems.register();
+        DesignRecipe.register();
+        ServerEntityEvents.ENTITY_UNLOAD.register(Skybloom::burst);
         PayloadTypeRegistry.playS2C().register(LaunchPayload.ID, LaunchPayload.CODEC);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> refreshTag(handler.player));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, player, alive) -> refreshTag(player));
@@ -50,18 +67,19 @@ public final class Skybloom implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             forwarded.clear();
             active.clear();
+            shows.clear();
         });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> {
             var launch = CommandManager.literal("launch");
-            String[] names = {"willow", "ring", "palm", "peony"};
-            for (int id = 0; id < names.length; id++) {
+            for (int id = 0; id < Shapes.COUNT; id++) {
                 int effect = id;
-                launch.then(CommandManager.literal(names[id]).executes(ctx -> launch(ctx.getSource(), effect)));
+                launch.then(CommandManager.literal(Shapes.key(id)).executes(ctx -> launch(ctx.getSource(), effect)));
             }
             dispatcher.register(CommandManager.literal("skybloom")
                 .requires(source -> source.hasPermissionLevel(2))
-                .then(launch));
+                .then(launch)
+                .then(CommandManager.literal("show").executes(ctx -> show(ctx.getSource()))));
         });
     }
 
@@ -73,7 +91,43 @@ public final class Skybloom implements ModInitializer {
         }
     }
 
+    /**
+     * A rocket that has flown its time (or hit something) is discarded by vanilla, which is when
+     * its stars burst. One that only leaves with its chunk is saved and carries on later.
+     */
+    private static void burst(Entity entity, ServerWorld world) {
+        if (!(entity instanceof FireworkRocketEntity firework)
+                || entity.getRemovalReason() != Entity.RemovalReason.DISCARDED) return;
+        Rocket rocket = firework.getStack().get(SkybloomItems.ROCKET_DESIGN);
+        if (rocket == null) return;
+        Vec3d at = entity.getPos();
+        Vec3d velocity = entity.getVelocity();
+        for (LaunchEvent event : Volley.of(rocket, at.x, at.y, at.z, velocity.x, velocity.y, velocity.z,
+                world.getTime() + START_DELAY)) {
+            send(world, at, event);
+        }
+    }
+
+    private int show(ServerCommandSource source) {
+        if (shows.size() >= MAX_SHOWS) {
+            source.sendError(Text.literal("Skybloom: too many shows are running"));
+            return 0;
+        }
+        Vec3d at = source.getPosition();
+        shows.add(new Performance(source.getWorld(),
+            new Show(at.x, at.y, at.z, source.getRotation().y, source.getWorld().getTime() + 20)));
+        source.sendFeedback(() -> Text.literal("Skybloom: enjoy the show"), false);
+        return 1;
+    }
+
     private void endTick(MinecraftServer server) {
+        for (Performance performance : shows) {
+            for (LaunchEvent event : performance.show().due(performance.world().getTime())) {
+                send(performance.world(), new Vec3d(event.x(), event.y(), event.z()), event);
+            }
+        }
+        shows.removeIf(performance -> performance.show().done());
+
         // Reload clears the tag, and channel negotiation can finish after JOIN.
         for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
             refreshTag(player);
@@ -120,7 +174,9 @@ public final class Skybloom implements ModInitializer {
         Vec3d at = source.getPosition().add(0, 12, 0);
         LaunchEvent event;
         try {
-            event = new LaunchEvent(effect, at.x, at.y, at.z, world.getTime() + START_DELAY, 0);
+            // The first four keep the data pack's own colors; the rest have none, so show a design.
+            event = new LaunchEvent(effect, at.x, at.y, at.z, world.getTime() + START_DELAY, 0,
+                effect <= Shapes.PEONY ? null : Showcase.star(effect));
         } catch (IllegalArgumentException e) {
             source.sendError(Text.literal("Skybloom: " + e.getMessage()));
             return 0;
