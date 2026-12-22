@@ -2,6 +2,7 @@ package dev.skybloom.neoforge;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.skybloom.Letters;
+import dev.skybloom.Patterns;
 import dev.skybloom.Star;
 import dev.skybloom.LaunchEvent;
 import dev.skybloom.LaunchAwards;
@@ -141,8 +142,10 @@ public final class Skybloom {
                             // The first four keep the data pack's own colors; the rest have none, so show a design.
                             effect <= Shapes.PEONY ? null : Showcase.star(effect))));
         }
-        launch.then(Commands.literal(Shapes.key(Shapes.LETTERS)).then(Commands.argument("text", StringArgumentType.greedyString())
-                .executes(context -> launchText(context.getSource(), StringArgumentType.getString(context, "text")))));
+        for (Patterns.Pattern words : Patterns.WORDS) {
+            launch.then(Commands.literal(words.key()).then(Commands.argument("text", StringArgumentType.greedyString())
+                    .executes(context -> launchText(context.getSource(), words.id(), StringArgumentType.getString(context, "text")))));
+        }
         event.getDispatcher().register(Commands.literal("skybloom")
                 .requires(source -> source.hasPermission(2))
                 .then(launch)
@@ -209,12 +212,12 @@ public final class Skybloom {
         return 1;
     }
 
-    private int launchText(net.minecraft.commands.CommandSourceStack source, String text) {
+    private int launchText(net.minecraft.commands.CommandSourceStack source, int shape, String text) {
         if (Letters.clean(text).isEmpty()) {
             source.sendFailure(Component.literal("Skybloom: nothing of that can be written in the sky"));
             return 0;
         }
-        return launch(source, Shapes.LETTERS, Showcase.letters(text));
+        return launch(source, shape, Showcase.letters(shape, text));
     }
 
     private int launch(net.minecraft.commands.CommandSourceStack source, int effect, Star star) {

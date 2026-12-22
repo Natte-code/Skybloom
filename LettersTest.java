@@ -83,10 +83,10 @@ class LettersTest {
 
     private static void making() {
         Crafting.Slot gunpowder = Crafting.Slot.of(Crafting.GUNPOWDER), red = Crafting.Slot.of(Crafting.dyeItem(14));
-        List<Crafting.Slot> grid = Arrays.asList(Crafting.Slot.letters("Hej!"), gunpowder, red, null);
+        List<Crafting.Slot> grid = Arrays.asList(Crafting.Slot.letters(Patterns.LETTERS.itemId(), "Hej!"), gunpowder, red, null);
         Star star = Crafting.star(grid).orElseThrow();
         assert star.shape() == Shapes.LETTERS && star.text().equals("HEJ!") && Crafting.keptSlot(grid) == 0;
-        assert Crafting.star(List.of(Crafting.Slot.letters(""), gunpowder, red)).isEmpty() : "nobody has named it";
+        assert Crafting.star(List.of(Crafting.Slot.letters(Patterns.LETTERS.itemId(), ""), gunpowder, red)).isEmpty() : "nobody has named it";
         assert Crafting.star(List.of(Crafting.Slot.of(Patterns.LETTERS.itemId()), gunpowder, red)).isEmpty();
         Star faded = Crafting.fade(List.of(Crafting.Slot.star(star), red)).orElseThrow();
         assert faded.text().equals("HEJ!") && faded.fades().equals(List.of(14));
@@ -94,6 +94,8 @@ class LettersTest {
             .stages().getFirst().getFirst().equals(faded);
         assert Patterns.byId(Shapes.LETTERS) == Patterns.LETTERS && !Patterns.ALL.contains(Patterns.LETTERS);
         for (Patterns.Pattern p : Patterns.ALL) assert !p.clueItemId().equals(Patterns.LETTERS.clueItemId()) : p;
+        Star outline = Crafting.star(List.of(Crafting.Slot.letters(Patterns.OUTLINE_LETTERS.itemId(), "Hej"), gunpowder, red)).orElseThrow();
+        assert outline.shape() == Shapes.OUTLINE_LETTERS && outline.text().equals("HEJ");
         Set<String> earned = new HashSet<>();
         new LaunchAwards().launch(new UUID(1, 2), Rocket.single(1, List.of(star)), 0, java.time.Instant.EPOCH, java.time.ZoneOffset.UTC, earned::add);
         assert earned.contains("written_in_the_sky") : earned;
@@ -186,6 +188,27 @@ class LettersTest {
                 for (boolean s : seen) assert s : text + " has a gap";
             }
         }
+        // Outlined letters: hollow, closed, within the same limits.
+        Set<List<Letters.Dot>> outlines = new HashSet<>();
+        for (String text : texts) {
+            List<Letters.Dot> thin = Letters.dots(text, Sparks.MAX_SPARKS), edge = Letters.dots(text, true, Sparks.MAX_SPARKS);
+            if (text.length() == 1) assert outlines.add(edge) : text + " outlined looks like another character";
+            assert edge.size() >= 8 && edge.size() <= Sparks.MAX_SPARKS : text + " " + edge.size();
+            var x = edge.stream().mapToDouble(Letters.Dot::x).summaryStatistics();
+            var y = edge.stream().mapToDouble(Letters.Dot::y).summaryStatistics();
+            assert x.getMax() - x.getMin() <= 32.1 && y.getMax() - y.getMin() <= 16.1 : text;
+            assert Math.abs(x.getMax() + x.getMin()) < 0.6 || text.contains(" ") : text + " outlined is off center " + x;
+            // Every spark has two neighbors along its edge, so no edge has a gap.
+            for (Letters.Dot d : edge) {
+                double[] near = edge.stream().mapToDouble(e -> Math.hypot(d.x() - e.x(), d.y() - e.y())).sorted().toArray();
+                assert near[2] < 1.25 : text + " has a gap of " + near[2];
+            }
+            Star star = new Star(Shapes.OUTLINE_LETTERS, List.of(1), List.of(), Distribution.MIXED, Set.of(), text);
+            assert Sparks.of(star.shape(), star, FRONT, 1).size() <= Sparks.MAX_SPARKS && Crafting.decodeStar(Crafting.encodeStar(star)).orElseThrow().equals(star);
+        }
+        // Hollow: no spark where the strokes of the thin letter are.
+        for (Letters.Dot d : Letters.dots("I", true, 400)) assert Math.abs(d.x()) > 0.5 || Math.abs(d.y()) > 4 : d;
+
         // Fewer, larger rows for long texts, and never mirrored: L has its foot to the right.
         assert Letters.dots("GOTT NYTT \u00c5R!", 400).stream().map(Letters.Dot::y).distinct().count() > 20;
         assert Letters.dots("L", 400).stream().filter(d -> d.x() > 0.1).allMatch(d -> d.y() < 0);

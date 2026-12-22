@@ -48,7 +48,7 @@ public record BurstSound(String sound, float volume, float pitch) {
 
     /** @param effect a LaunchEvent effect id */
     public static BurstSound of(int effect) {
-        if (effect == Shapes.LETTERS) return LETTERS;
+        if (Shapes.isWord(effect)) return LETTERS;
         if (effect < 0 || effect >= BY_EFFECT.length) {
             throw new IllegalArgumentException("unknown effect " + effect);
         }

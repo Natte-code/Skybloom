@@ -110,7 +110,7 @@ public final class Sky {
         double[] basis = Facing.basis(x, y, z, eye.x, eye.y, eye.z, eye.yaw);
         List<Sparks.Spark> all = new ArrayList<>();
         // Words inside each other could not be read.
-        boolean word = shape == Shapes.LETTERS;
+        boolean word = Shapes.isWord(shape);
         for (int layer = 0; layer < (word ? 1 : caliber.layers); layer++) {
             double size = caliber.spread * (1 - 0.25 * layer);
             for (Sparks.Spark s : Sparks.of(shape, star, basis, random.nextLong())) all.add(scale(s, size, caliber));

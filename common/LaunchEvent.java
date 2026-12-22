@@ -54,7 +54,7 @@ public record LaunchEvent(int effect, double x, double y, double z, long startTi
     public static final int MAX_DELAY_TICKS = 200;
 
     public LaunchEvent {
-        if (effect != Shapes.LETTERS || star == null) Shapes.engine(effect); // known and drawable
+        if (!Shapes.isWord(effect) || star == null) Shapes.engine(effect); // known and drawable
         requireRange("x", x, MAX_HORIZONTAL);
         requireRange("y", y, MAX_VERTICAL);
         requireRange("z", z, MAX_HORIZONTAL);

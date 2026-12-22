@@ -39,18 +39,18 @@ public final class Showcase {
         List.of(star(Shapes.PEONY), star(Shapes.RING)), List.of(star(Shapes.WILLOW)), List.of(star(Shapes.HEART))));
 
     /** What the creative tab's letters write. */
-    public static final Star WORD = letters("Skybloom");
+    public static final Star WORD = letters(Shapes.LETTERS, "Skybloom"), OUTLINE_WORD = letters(Shapes.OUTLINE_LETTERS, "Hello");
 
     private Showcase() {}
 
     /** @throws IllegalArgumentException if nothing of the text can be written */
-    public static Star letters(String text) {
-        return new Star(Shapes.LETTERS, List.of(YELLOW, ORANGE, PINK), List.of(WHITE), Distribution.GRADIENT, Set.of(), Letters.clean(text));
+    public static Star letters(int shape, String text) {
+        return new Star(shape, List.of(YELLOW, ORANGE, PINK), List.of(WHITE), Distribution.GRADIENT, Set.of(), Letters.clean(text));
     }
 
     /** @throws IllegalArgumentException if the shape id is unknown */
     public static Star star(int shape) {
-        if (shape == Shapes.LETTERS) return WORD;
+        if (Shapes.isWord(shape)) return shape == Shapes.LETTERS ? WORD : OUTLINE_WORD;
         if (!Shapes.isKnown(shape)) throw new IllegalArgumentException("unknown shape id " + shape);
         return STARS.get(shape);
     }

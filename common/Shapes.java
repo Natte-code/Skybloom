@@ -44,6 +44,8 @@ public final class Shapes {
      * Far from the others, so that they can go on from where they are.
      */
     public static final int LETTERS = 64;
+    /** Words in thick letters of which only the edge is drawn. */
+    public static final int OUTLINE_LETTERS = 65;
 
     /** Number of ordinary shapes; their ids are {@code 0..COUNT-1}. */
     public static final int COUNT = 24;
@@ -63,20 +65,25 @@ public final class Shapes {
         }
     }
 
-    /** Whether {@code id} is one of the {@value #COUNT} shape ids or {@link #LETTERS}. */
+    /** Whether stars of this shape write a text. */
+    public static boolean isWord(int id) {
+        return id == LETTERS || id == OUTLINE_LETTERS;
+    }
+
+    /** Whether {@code id} is one of the {@value #COUNT} shape ids or {@linkplain #isWord words}. */
     public static boolean isKnown(int id) {
-        return id >= 0 && id < COUNT || id == LETTERS;
+        return id >= 0 && id < COUNT || isWord(id);
     }
 
     /** Whether {@code id} is known and has geometry that can be launched and rendered today. */
     public static boolean isDrawable(int id) {
-        return id == LETTERS || isKnown(id) && engineOrNull(id) != null;
+        return isWord(id) || isKnown(id) && engineOrNull(id) != null;
     }
 
     /** Whether the shape lies in one plane and should be turned towards the viewer. */
     public static boolean isFlat(int id) {
         return id == SPIRAL || id == STAR || id == FLOWER || id == SNOWFLAKE || id == HEART
-            || id == BUTTERFLY || id == CROWN || id == WATERFALL || id == JELLYFISH || id == LETTERS;
+            || id == BUTTERFLY || id == CROWN || id == WATERFALL || id == JELLYFISH || isWord(id);
     }
 
     /**
@@ -86,7 +93,7 @@ public final class Shapes {
      */
     public static String key(int id) {
         requireKnown(id);
-        return id == LETTERS ? "letters" : KEYS[id];
+        return id == LETTERS ? "letters" : id == OUTLINE_LETTERS ? "outline_letters" : KEYS[id];
     }
 
     /**

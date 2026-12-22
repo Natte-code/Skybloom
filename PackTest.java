@@ -77,9 +77,9 @@ class PackTest {
         jar.stream().map(JarEntry::getName)
             .filter(n -> n.startsWith("data/skybloom/recipe/") && !n.endsWith("/"))
             .forEach(recipes::add);
-        assert recipes.size() == Patterns.COUNT + 1 + 4 + 3 : recipes;
         List<Patterns.Pattern> patterns = new ArrayList<>(Patterns.ALL);
-        patterns.add(Patterns.LETTERS);
+        patterns.addAll(Patterns.WORDS);
+        assert recipes.size() == patterns.size() + 4 + 3 : recipes;
         for (Patterns.Pattern p : patterns) {
             String recipe = text(jar, "data/skybloom/recipe/" + p.key() + "_pattern.json").strip();
             assert recipe.equals("{\"type\":\"minecraft:crafting_shapeless\",\"category\":\"misc\",\"ingredients\":["
@@ -259,7 +259,7 @@ class PackTest {
             assert line.matches("\"[A-Za-z_.]+\": \"[^\"]+\"" + (i < lines.size() - 2 ? "," : "")) : line;
             assert keys.add(line.substring(1, line.indexOf("\":"))) : "duplicate " + line;
         }
-        assert keys.size() == 6 + Patterns.COUNT * 2 + 4 + 52 + 4 + 6 + 2 * AdvancementResources.ALL.size()
+        assert keys.size() == 6 + (Patterns.COUNT + Patterns.WORDS.size()) * 2 + 2 + 52 + 4 + 6 + 2 * AdvancementResources.ALL.size()
             + CakeResources.TEXTS.length + CakeThemes.ALL.size() : keys;
         for (var entry : AdvancementResources.ALL) {
             String prefix = "advancements.skybloom." + entry.key();

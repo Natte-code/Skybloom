@@ -4,9 +4,15 @@ import java.nio.ByteBuffer;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Words written in the sky: which characters there are, and where the sparks of a text go. The
@@ -43,6 +49,9 @@ public final class Letters {
     /** Blocks a text may fill in a rocket's burst, and the most between two rows of a glyph. */
     private static final double WIDTH = 32, HEIGHT = 16, LARGEST = 1.6;
     private static final int SPACE = 3;
+    /** Half the thickness of an outlined letter, in columns; the least blocks between its sparks; the shortest edge drawn, in columns. */
+    private static final double HALF_STROKE = 0.6, EDGE_STEP = 0.45, SMALLEST_LOOP = 2.2;
+    private static final Map<Character, List<List<Dot>>> EDGES = new ConcurrentHashMap<>();
 
     static {
         if (GLYPHS.length != ALPHABET.length()) throw new AssertionError("a glyph for every character");
@@ -95,12 +104,23 @@ public final class Letters {
 
     /** The text around the origin, from left to right, on as many lines as make it largest. */
     public static List<Dot> dots(String text, int most) {
+        return dots(text, false, most);
+    }
+
+    /** What a star writes, in at most as many sparks as one star may have. */
+    static List<Dot> of(Star star) {
+        return dots(star.text(), star.shape() == Shapes.OUTLINE_LETTERS, Sparks.MAX_SPARKS);
+    }
+
+    /** @param outline thick letters of which only the edge is drawn */
+    public static List<Dot> dots(String text, boolean outline, int most) {
+        double thick = outline ? 2 * HALF_STROKE : 0;
         List<String> best = List.of();
         double size = 0;
         for (int width = 1; width <= text.length(); width++) {
             List<String> lines = wrap(text, width);
-            int wide = lines.stream().mapToInt(Letters::width).max().orElse(1);
-            double fits = Math.min(LARGEST, Math.min(WIDTH / wide, HEIGHT / height(lines)));
+            int wide = lines.stream().mapToInt(line -> width(line, outline)).max().orElse(1);
+            double fits = Math.min(LARGEST, Math.min(WIDTH / (wide + thick), HEIGHT / (height(lines, outline) + thick)));
             // Of two that are equally large, the one with fewer lines.
             if (fits > size + 1e-9 || fits > size - 1e-9 && lines.size() < best.size()) {
                 best = lines;
@@ -108,11 +128,12 @@ public final class Letters {
             }
         }
 
+        if (outline) return edges(best, size, most);
         List<int[]> lit = new ArrayList<>();
         int top = 0;
         for (String line : best) {
             // In half steps, so every line can be centered.
-            int left = -width(line);
+            int left = -width(line, false);
             if (marked(line)) top += 2;
             for (char c : line.toCharArray()) {
                 for (int[] at : glyph(c)) lit.add(new int[] {left + 2 * at[0], -2 * (top + at[1])});
@@ -132,11 +153,127 @@ public final class Letters {
                 joined.add(new int[] {p[0] + step[0] / 2, p[1] + step[1] / 2});
             }
         }
-        double middle = height(best) - 1;
+        double middle = height(best, false) - 1;
         double half = size / 2;
         List<Dot> dots = new ArrayList<>();
         for (int[] p : joined.size() <= most ? joined : all) dots.add(new Dot((p[0] + 1) * half, (p[1] + middle) * half));
         return dots;
+    }
+
+    private static List<Dot> edges(List<String> lines, double size, int most) {
+        List<List<Dot>> loops = new ArrayList<>();
+        double top = (height(lines, true) - 1) / 2.0;
+        for (String line : lines) {
+            double left = -(width(line, true) - 1) / 2.0;
+            if (marked(line)) top -= 2;
+            for (char c : line.toCharArray()) {
+                if (c != ' ') {
+                    for (List<Dot> loop : EDGES.computeIfAbsent(c, Letters::trace)) {
+                        double x = left, y = top;
+                        loops.add(loop.stream().map(d -> new Dot((d.x() + x) * size, (d.y() + y) * size)).toList());
+                    }
+                }
+                left += advance(c) + 2;
+            }
+            top -= 10;
+        }
+        double length = loops.stream().mapToDouble(Letters::length).sum();
+        // Every loop may round up by one spark.
+        double step = Math.max(EDGE_STEP, length / (most - loops.size()));
+        List<Dot> dots = new ArrayList<>();
+        for (List<Dot> loop : loops) {
+            int count = Math.max(4, (int) Math.ceil(length(loop) / step));
+            double each = length(loop) / count, walked = 0;
+            int next = 0;
+            for (int i = 0; i < loop.size() && next < count; i++) {
+                Dot a = loop.get(i), b = loop.get((i + 1) % loop.size());
+                double part = Math.hypot(b.x() - a.x(), b.y() - a.y());
+                for (; next < count && next * each < walked + part; next++) {
+                    double at = (next * each - walked) / part;
+                    dots.add(new Dot(a.x() + (b.x() - a.x()) * at, a.y() + (b.y() - a.y()) * at));
+                }
+                walked += part;
+            }
+        }
+        dots.sort(Comparator.comparingDouble(Dot::x).thenComparingDouble(Dot::y));
+        return dots;
+    }
+
+    private static double length(List<Dot> loop) {
+        double length = 0;
+        for (int i = 0; i < loop.size(); i++) {
+            Dot a = loop.get(i), b = loop.get((i + 1) % loop.size());
+            length += Math.hypot(b.x() - a.x(), b.y() - a.y());
+        }
+        return length;
+    }
+
+    /** The closed edges of a glyph with thick strokes: its outside, and the inside of every hole. */
+    private static List<List<Dot>> trace(char c) {
+        List<double[]> strokes = new ArrayList<>();
+        List<int[]> points = glyph(c);
+        for (int[] p : points) {
+            strokes.add(new double[] {p[0], -p[1], p[0], -p[1]});
+            for (int[] q : points) {
+                int dx = q[0] - p[0], dy = q[1] - p[1];
+                if (dx < 0 || dx > 1 || Math.abs(dy) > 1 || dx == 0 && dy <= 0) continue;
+                boolean corner = dx != 0 && dy != 0 && points.stream().anyMatch(o ->
+                    o[0] == q[0] && o[1] == p[1] || o[0] == p[0] && o[1] == q[1]);
+                if (!corner) strokes.add(new double[] {p[0], -p[1], q[0], -q[1]});
+            }
+        }
+        // Follow the border between grid points inside and outside the strokes.
+        int cells = 10, wide = 7 * cells, high = 12 * cells;
+        double[][] depth = new double[wide + 1][high + 1];
+        for (int i = 0; i <= wide; i++) {
+            for (int j = 0; j <= high; j++) {
+                double x = (double) i / cells - 1.503, y = (double) j / cells - 8.003, near = 99;
+                for (double[] s : strokes) near = Math.min(near, distance(x, y, s));
+                depth[i][j] = HALF_STROKE - near;
+            }
+        }
+        Map<Long, List<Long>> next = new LinkedHashMap<>();
+        Map<Long, Dot> at = new HashMap<>();
+        for (int i = 0; i < wide; i++) {
+            for (int j = 0; j < high; j++) {
+                int[][] corners = {{i, j}, {i + 1, j}, {i + 1, j + 1}, {i, j + 1}};
+                List<Long> crossed = new ArrayList<>();
+                for (int k = 0; k < 4; k++) {
+                    int[] a = corners[k], b = corners[(k + 1) % 4];
+                    double da = depth[a[0]][a[1]], db = depth[b[0]][b[1]];
+                    if (da > 0 == db > 0) continue;
+                    long key = 2L * (Math.min(a[0], b[0]) * 1000L + Math.min(a[1], b[1])) + (a[0] == b[0] ? 1 : 0);
+                    double f = da / (da - db);
+                    at.putIfAbsent(key, new Dot((a[0] + f * (b[0] - a[0])) / cells - 1.503, (a[1] + f * (b[1] - a[1])) / cells - 8.003));
+                    crossed.add(key);
+                }
+                for (int k = 0; k + 1 < crossed.size(); k += 2) {
+                    next.computeIfAbsent(crossed.get(k), n -> new ArrayList<>()).add(crossed.get(k + 1));
+                    next.computeIfAbsent(crossed.get(k + 1), n -> new ArrayList<>()).add(crossed.get(k));
+                }
+            }
+        }
+        List<List<Dot>> loops = new ArrayList<>();
+        Set<Long> done = new HashSet<>();
+        for (Long start : next.keySet()) {
+            List<Dot> loop = new ArrayList<>();
+            for (Long here = start; here != null; ) {
+                if (!done.add(here)) break;
+                loop.add(at.get(here));
+                here = next.get(here).stream().filter(n -> !done.contains(n)).findFirst().orElse(null);
+            }
+            // A hole this small is a blot, not a part of the letter.
+            if (length(loop) > SMALLEST_LOOP) loops.add(loop);
+        }
+        return loops;
+    }
+
+    private static double distance(double x, double y, double[] s) {
+        double dx = s[2] - s[0], dy = s[3] - s[1], square = dx * dx + dy * dy;
+        double along = square == 0 ? 0 : Math.clamp(((x - s[0]) * dx + (y - s[1]) * dy) / square, 0, 1);
+        double ox = Math.abs(x - s[0] - along * dx), oy = Math.abs(y - s[1] - along * dy);
+        // Octagons instead of circles give the strokes cut corners.
+        return Math.max(Math.max(ox, oy), (ox + oy) / 1.41);
     }
 
     /** Greedy, but a word longer than the width gets its own line. */
@@ -155,14 +292,15 @@ public final class Letters {
         return lines;
     }
 
-    private static int width(String line) {
-        int width = -1;
-        for (char c : line.toCharArray()) width += advance(c) + 1;
+    /** From the first column to the last, counted in columns. Thick letters stand further apart. */
+    private static int width(String line, boolean outline) {
+        int gap = outline ? 2 : 1, width = -gap;
+        for (char c : line.toCharArray()) width += advance(c) + gap;
         return width;
     }
 
-    private static int height(List<String> lines) {
-        int height = 9 * lines.size() - 2;
+    private static int height(List<String> lines, boolean outline) {
+        int height = (outline ? 10 : 9) * lines.size() - (outline ? 3 : 2);
         for (String line : lines) if (marked(line)) height += 2;
         return height;
     }

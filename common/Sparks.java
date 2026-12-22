@@ -128,7 +128,7 @@ public final class Sparks {
             case Shapes.COMET -> comet();
             case Shapes.CROSSETTE -> crossette();
             case Shapes.RING -> ring();
-            case Shapes.LETTERS -> letters();
+            case Shapes.LETTERS, Shapes.OUTLINE_LETTERS -> letters();
             case Shapes.HEART -> figure(9, 5);
             case Shapes.STAR, Shapes.FLOWER, Shapes.SNOWFLAKE -> figure(8.5, 5);
             case Shapes.SPIRAL -> figure(9, 5);
@@ -242,7 +242,7 @@ public final class Sparks {
      * they open, hang still and sink; they last longer than other bursts, to be read.
      */
     private void letters() {
-        List<Letters.Dot> dots = Letters.dots(star.text(), MAX_SPARKS);
+        List<Letters.Dot> dots = Letters.of(star);
         int copies = Math.max(1, Math.min(3, 300 / dots.size()));
         for (int i = 0; i < dots.size(); i++) {
             for (int k = 0; k < copies; k++) {
@@ -337,7 +337,7 @@ public final class Sparks {
 
     private void add(int index, int count, double x, double y, double z, float gravity, int lifetime,
                      boolean trail, int split) {
-        boolean word = shape == Shapes.LETTERS;
+        boolean word = Shapes.isWord(shape);
         // A smaller word inside the word could not be read, so there only the color differs.
         if (star != null && !word && star.distribution() == Distribution.CORE && StarPalette.isCore(index)) {
             x *= CORE_SIZE;

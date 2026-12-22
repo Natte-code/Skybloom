@@ -174,7 +174,7 @@ public final class Table {
         int[] cost = new int[INPUTS];
         Optional<Patterns.Pattern> pattern = Patterns.byItemId(table.get(PATTERN).isEmpty() ? null : table.get(PATTERN).id());
         if (pattern.isEmpty()) return failed(null, Problem.NO_PATTERN);
-        if (pattern.get() == Patterns.LETTERS && table.get(PATTERN).text().isEmpty()) return failed(null, Problem.NO_TEXT);
+        if (Patterns.WORDS.contains(pattern.get()) && table.get(PATTERN).text().isEmpty()) return failed(null, Problem.NO_TEXT);
         List<Integer> colors = dyes(table, COLORS, Star.MAX_COLORS, cost);
         if (colors.isEmpty()) return failed(null, Problem.NO_COLOR);
         List<Integer> fades = dyes(table, FADES, Star.MAX_FADES, cost);

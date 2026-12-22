@@ -17,9 +17,8 @@ import java.util.function.IntFunction;
  * {@code common/} because Mojang's serialization library only exists inside the game.
  */
 public final class DesignCodecs {
-    private static final Codec<Integer> SHAPE = named("shape", Shapes.COUNT + 1,
-        id -> Shapes.key(id == Shapes.COUNT ? Shapes.LETTERS : id)).xmap(
-        id -> id == Shapes.COUNT ? Shapes.LETTERS : id, id -> id == Shapes.LETTERS ? Shapes.COUNT : id);
+    private static final Codec<Integer> SHAPE = named("shape", Shapes.COUNT + 2, id -> Shapes.key(shape(id)))
+        .xmap(DesignCodecs::shape, id -> Shapes.isWord(id) ? id - Shapes.LETTERS + Shapes.COUNT : id);
     private static final Codec<Integer> DYE = named("dye", Dyes.COUNT, Dyes::name);
     private static final Codec<Distribution> DISTRIBUTION = constant("distribution", Distribution.values());
     private static final Codec<Modifier> MODIFIER = constant("modifier", Modifier.values());
@@ -40,6 +39,11 @@ public final class DesignCodecs {
     ).apply(i, Rocket::new));
 
     private DesignCodecs() {}
+
+    /** Words come right after the ordinary shapes here. */
+    private static int shape(int index) {
+        return index < Shapes.COUNT ? index : index - Shapes.COUNT + Shapes.LETTERS;
+    }
 
     private static Codec<Integer> named(String kind, int count, IntFunction<String> name) {
         return Codec.STRING.comapFlatMap(text -> {

@@ -61,8 +61,9 @@ public final class SkybloomItems {
     public static final Item TABLE_ITEM = Registry.register(Registries.ITEM, id(Table.ID),
         new BlockItem(TABLE, new Item.Settings()));
 
-    /** Named in an anvil; not one of the patterns to collect. */
-    public static final Item LETTERS = Registry.register(Registries.ITEM, id(Patterns.LETTERS.key() + "_pattern"), new LettersItem());
+    /** Named in an anvil; not among the patterns to collect. */
+    public static final List<Item> LETTERS = Patterns.WORDS.stream()
+        .<Item>map(words -> Registry.register(Registries.ITEM, id(words.key() + "_pattern"), new LettersItem())).toList();
 
     private SkybloomItems() {}
 
@@ -78,11 +79,11 @@ public final class SkybloomItems {
             .entries((context, entries) -> {
                 entries.add(TABLE_ITEM);
                 PATTERNS.forEach(entries::add);
-                entries.add(LETTERS);
+                LETTERS.forEach(entries::add);
                 for (int shape = 0; shape < Shapes.COUNT; shape++) entries.add(star(Showcase.star(shape)));
-                entries.add(star(Showcase.WORD));
+                for (Patterns.Pattern words : Patterns.WORDS) entries.add(star(Showcase.star(words.id())));
                 for (int shape = 0; shape < Shapes.COUNT; shape++) entries.add(rocket(Showcase.rocket(shape), 1));
-                entries.add(rocket(Showcase.rocket(Shapes.LETTERS), 1));
+                for (Patterns.Pattern words : Patterns.WORDS) entries.add(rocket(Showcase.rocket(words.id()), 1));
                 ItemStack finale = rocket(Showcase.FINALE, 1);
                 finale.set(DataComponentTypes.ITEM_NAME, Text.translatable("item.skybloom.rocket.finale"));
                 entries.add(finale);
@@ -151,9 +152,13 @@ public final class SkybloomItems {
         return star.text().isEmpty() ? shape : shape.append(" \"" + star.text() + "\"");
     }
 
+    static boolean isLetters(ItemStack stack) {
+        return stack.getItem() instanceof LettersItem;
+    }
+
     /** What a letters pattern writes: its name from the anvil. Empty for everything else. */
     static String letters(ItemStack stack) {
-        Text name = stack.isOf(LETTERS) ? stack.get(DataComponentTypes.CUSTOM_NAME) : null;
+        Text name = isLetters(stack) ? stack.get(DataComponentTypes.CUSTOM_NAME) : null;
         return name == null ? "" : Letters.clean(name.getString());
     }
 

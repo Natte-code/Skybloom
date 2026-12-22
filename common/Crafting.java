@@ -81,13 +81,13 @@ public final class Crafting {
             return new Slot(STAR_ITEM, encodeStar(star));
         }
 
-        /** A letters pattern with this name. */
-        public static Slot letters(String name) {
-            return new Slot(Patterns.LETTERS.itemId(), Letters.clean(name).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        /** One of {@link Patterns#WORDS} with this name. */
+        public static Slot letters(String itemId, String name) {
+            return new Slot(itemId, Letters.clean(name).getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
 
         private String text() {
-            return skybloomData == null || !Patterns.LETTERS.itemId().equals(itemId) ? ""
+            return skybloomData == null || Patterns.WORDS.stream().noneMatch(p -> p.itemId().equals(itemId)) ? ""
                 : new String(skybloomData, java.nio.charset.StandardCharsets.UTF_8);
         }
 

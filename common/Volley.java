@@ -22,8 +22,8 @@ public final class Volley {
         double[] lifts = new double[stars.size()];
         double up = 0, below = 0;
         for (int i = stars.size() - 1; i >= 0; i--) {
-            if (stars.get(i).shape() != Shapes.LETTERS) continue;
-            double half = Letters.dots(stars.get(i).text(), Sparks.MAX_SPARKS).stream().mapToDouble(Letters.Dot::y).max().orElse(0);
+            if (!Shapes.isWord(stars.get(i).shape())) continue;
+            double half = Letters.of(stars.get(i)).stream().mapToDouble(Letters.Dot::y).max().orElse(0);
             if (below > 0) up += below + WORD_GAP + half;
             lifts[i] = up;
             below = half;
@@ -50,7 +50,7 @@ public final class Volley {
         List<LaunchEvent> events = new ArrayList<>();
         for (int stage = 0; stage < rocket.stages().size(); stage++) {
             for (Star star : rocket.stages().get(stage)) {
-                double along = rows && star.shape() == Shapes.LETTERS ? 0 : stage * scale;
+                double along = rows && Shapes.isWord(star.shape()) ? 0 : stage * scale;
                 double lift = lifts[index++];
                 try {
                     events.add(new LaunchEvent(star.shape(), x + vx * along, y + vy * along + lift, z + vz * along,

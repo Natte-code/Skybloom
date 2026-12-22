@@ -70,9 +70,9 @@ public final class TablePreview {
             : design instanceof Rocket rocket ? rocket.stages().stream().flatMap(List::stream).toList() : List.of();
         lifts = design instanceof Rocket rocket ? Volley.lifts(rocket) : new double[1];
         double highest = java.util.Arrays.stream(lifts).max().orElse(0);
-        for (int i = 0; i < lifts.length; i++) if (highest > 0 && stars.get(i).shape() == Shapes.LETTERS) lifts[i] -= highest / 2;
+        for (int i = 0; i < lifts.length; i++) if (highest > 0 && Shapes.isWord(stars.get(i).shape())) lifts[i] -= highest / 2;
         blocksHigh = BLOCKS_HIGH + highest;
-        blocksWide = stars.stream().anyMatch(star -> star.shape() == Shapes.LETTERS) ? WORDS_WIDE : 0;
+        blocksWide = stars.stream().anyMatch(star -> Shapes.isWord(star.shape())) ? WORDS_WIDE : 0;
         restart();
     }
 
@@ -102,7 +102,7 @@ public final class TablePreview {
         for (int i = 0; i < stage.size(); i++) {
             Star star = stage.get(i);
             List<Sparks.Spark> burst = Sparks.of(star.shape(), star, FACING, random.nextLong());
-            if (star.shape() == Shapes.LETTERS) {
+            if (Shapes.isWord(star.shape())) {
                 // Whole, or it could not be read; several words are rows, wherever the stage is.
                 double y = lifts[first + i] == 0 ? height : lifts[first + i];
                 for (Sparks.Spark spark : burst) sparks.add(new Flying(spark, 0, y, 0, false, spark.lifetime()));

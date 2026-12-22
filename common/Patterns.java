@@ -90,11 +90,14 @@ public final class Patterns {
      * the {@value #COUNT} to collect.
      */
     public static final Pattern LETTERS = pattern(Shapes.LETTERS, "letters", "minecraft:feather");
+    /** The same in thick, hollow letters. */
+    public static final Pattern OUTLINE_LETTERS = pattern(Shapes.OUTLINE_LETTERS, "outline_letters", "minecraft:ink_sac");
+    public static final List<Pattern> WORDS = List.of(LETTERS, OUTLINE_LETTERS);
 
     private static final Map<String, Pattern> BY_ITEM = new HashMap<>();
 
     static {
-        BY_ITEM.put(LETTERS.itemId(), LETTERS);
+        for (Pattern p : WORDS) BY_ITEM.put(p.itemId(), p);
         for (int i = 0; i < ALL.size(); i++) {
             Pattern p = ALL.get(i);
             if (p.id() != i) {
@@ -109,9 +112,9 @@ public final class Patterns {
     private Patterns() {
     }
 
-    /** @throws IllegalArgumentException for an id outside {@code 0..23} that is not {@link Shapes#LETTERS} */
+    /** @throws IllegalArgumentException for an id outside {@code 0..23} that is not a {@linkplain Shapes#isWord word} */
     public static Pattern byId(int id) {
-        if (id == Shapes.LETTERS) return LETTERS;
+        if (Shapes.isWord(id)) return id == Shapes.LETTERS ? LETTERS : OUTLINE_LETTERS;
         if (id < 0 || id >= ALL.size()) {
             throw new IllegalArgumentException("pattern id must be 0.." + (ALL.size() - 1) + ", got " + id);
         }

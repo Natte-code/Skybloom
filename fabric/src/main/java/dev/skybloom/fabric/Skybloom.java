@@ -2,6 +2,7 @@ package dev.skybloom.fabric;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.skybloom.Letters;
+import dev.skybloom.Patterns;
 import dev.skybloom.Star;
 import dev.skybloom.LaunchEvent;
 import dev.skybloom.LaunchAwards;
@@ -117,8 +118,10 @@ public final class Skybloom implements ModInitializer {
                     // The first four keep the data pack's own colors; the rest have none, so show a design.
                     effect <= Shapes.PEONY ? null : Showcase.star(effect))));
             }
-            launch.then(CommandManager.literal(Shapes.key(Shapes.LETTERS)).then(CommandManager.argument("text", StringArgumentType.greedyString())
-                .executes(ctx -> launchText(ctx.getSource(), StringArgumentType.getString(ctx, "text")))));
+            for (Patterns.Pattern words : Patterns.WORDS) {
+                launch.then(CommandManager.literal(words.key()).then(CommandManager.argument("text", StringArgumentType.greedyString())
+                    .executes(ctx -> launchText(ctx.getSource(), words.id(), StringArgumentType.getString(ctx, "text")))));
+            }
             dispatcher.register(CommandManager.literal("skybloom")
                 .requires(source -> source.hasPermissionLevel(2))
                 .then(launch)
@@ -241,12 +244,12 @@ public final class Skybloom implements ModInitializer {
         return -1;
     }
 
-    private int launchText(ServerCommandSource source, String text) {
+    private int launchText(ServerCommandSource source, int shape, String text) {
         if (Letters.clean(text).isEmpty()) {
             source.sendError(Text.literal("Skybloom: nothing of that can be written in the sky"));
             return 0;
         }
-        return launch(source, Shapes.LETTERS, Showcase.letters(text));
+        return launch(source, shape, Showcase.letters(shape, text));
     }
 
     private int launch(ServerCommandSource source, int effect, Star star) {

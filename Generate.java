@@ -46,7 +46,7 @@ class Generate {
         AdvancementResources.write(root);
         StringJoiner unlocked = new StringJoiner(",");
         List<Patterns.Pattern> patterns = new ArrayList<>(Patterns.ALL);
-        patterns.add(Patterns.LETTERS);
+        patterns.addAll(Patterns.WORDS);
         for (Patterns.Pattern p : patterns) {
             write(root, "data/skybloom/recipe/" + p.key() + "_pattern.json",
                 "{\"type\":\"minecraft:crafting_shapeless\",\"category\":\"misc\",\"ingredients\":["
@@ -167,9 +167,12 @@ class Generate {
             lang.add("  " + quote(p.translationKey()) + ": " + quote(pattern.formatted(shape)));
             lang.add("  " + quote("shape.skybloom." + p.key()) + ": " + quote(shape));
         }
-        String letters = shapes == SWEDISH ? "Bokst\u00e4ver" : "Letters";
-        lang.add("  " + quote(Patterns.LETTERS.translationKey()) + ": " + quote(pattern.formatted(letters)));
-        lang.add("  " + quote("shape.skybloom.letters") + ": " + quote(letters));
+        for (Patterns.Pattern p : Patterns.WORDS) {
+            String letters = p == Patterns.LETTERS ? shapes == SWEDISH ? "Bokst\u00e4ver" : "Letters"
+                : shapes == SWEDISH ? "Konturbokst\u00e4ver" : "Outline Letters";
+            lang.add("  " + quote(p.translationKey()) + ": " + quote(pattern.formatted(letters)));
+            lang.add("  " + quote("shape.skybloom." + p.key()) + ": " + quote(letters));
+        }
         lang.add("  " + quote("tooltip.skybloom.letters.name") + ": " + quote(shapes == SWEDISH
             ? "Skriv ett namn i ett st\u00e4d: det blir texten p\u00e5 himlen" : "Name it in an anvil: that is what it writes in the sky"));
         lang.add("  " + quote("tooltip.skybloom.letters.writes") + ": " + quote(shapes == SWEDISH ? "Skriver: %s" : "Writes: %s"));

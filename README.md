@@ -60,7 +60,9 @@ sky, readable from every side.
 - Long names wrap to several lines. Several words in one rocket become rows, with
   the first star on top.
 - Colors, fades and modifiers work as usual. The gradient runs along the word.
-- It is not one of the 24 patterns in the journal. Rename it to write something else.
+- The **Outline Letters Pattern** (an ink sac instead of the feather) draws thick,
+  hollow letters. They look best in short words.
+- They are not among the 24 patterns in the journal. Rename it to write something else.
 
 ## Launch challenges
 
@@ -158,7 +160,7 @@ measured in game yet, so larger shells wait until they have.
 
 With cheats on, `/skybloom show` plays a choreographed show in front of you and
 `/skybloom launch <shape>` shows a single one; `/skybloom launch letters <text>`
-writes a text. The Skybloom creative tab has a
+and `outline_letters <text>` write a text. The Skybloom creative tab has a
 finished star, rocket and shell for every shape, and every cake that can be found.
 
 The mod must be installed on both sides to see these bursts. The four effects

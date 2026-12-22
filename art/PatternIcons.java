@@ -13,7 +13,7 @@ public class PatternIcons {
     interface Shape { Point tip(int i, int t); }
     record Icon(String key, int count, int start, int end, int pitch, int roll, Shape shape) {}
 
-    static final java.util.List<Letters.Dot> LETTER = Letters.dots("A", 400);
+    static final java.util.List<Letters.Dot> LETTER = Letters.dots("A", 400), OUTLINE = Letters.dots("L", true, 400);
 
     static final Icon[] ICONS = {
         new Icon("willow", Willow.BRANCHES, 0, 43, 8, 0, (i,t) -> {
@@ -113,7 +113,8 @@ public class PatternIcons {
             var v = Vortex.tip(i,t);
             return new Point(v.x(), v.y(), v.z());
         }),
-        new Icon("letters", LETTER.size(), 0, 0, 0, 0, (i,t) -> new Point(LETTER.get(i).x(), LETTER.get(i).y(), 0))
+        new Icon("letters", LETTER.size(), 0, 0, 0, 0, (i,t) -> new Point(LETTER.get(i).x(), LETTER.get(i).y(), 0)),
+        new Icon("outline_letters", OUTLINE.size(), 0, 0, 0, 0, (i,t) -> new Point(OUTLINE.get(i).x(), OUTLINE.get(i).y(), 0))
     };
 
     static BufferedImage paper() {
