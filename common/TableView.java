@@ -219,6 +219,15 @@ public final class TableView {
 
     /** A 15 by 8 picture of how the colors spread. */
     private static void sample(Canvas c, Distribution distribution, int x, int y) {
+        int[] picture = SAMPLES[distribution.ordinal()];
+        for (int i = 0; i < picture.length; i++) c.fill(x + i % 15, y + i / 15, 1, 1, picture[i]);
+    }
+
+    /** Drawn once, for they are shown in every frame. */
+    private static final int[][] SAMPLES = java.util.Arrays.stream(Distribution.values()).map(TableView::sample).toArray(int[][]::new);
+
+    private static int[] sample(Distribution distribution) {
+        int[] picture = new int[15 * 8];
         for (int py = 0; py < 8; py++) {
             for (int px = 0; px < 15; px++) {
                 double dx = (px - 7) / 7.5, dy = (py - 3.5) / 4;
@@ -230,9 +239,10 @@ public final class TableView {
                     case LAYERED -> SAMPLE[py * 3 / 8];
                     case CORE -> dx * dx * 4 + dy * dy * 2.5 < 1 ? SAMPLE[0] : SAMPLE[1 + (px + py) % 2];
                 };
-                c.fill(x + px, y + py, 1, 1, color);
+                picture[py * 15 + px] = color;
             }
         }
+        return picture;
     }
 
     private static void slot(Canvas c, int x, int y) {

@@ -191,6 +191,7 @@ class Generate {
         for (String[] text : DRAWING) lang.add("  " + quote(text[0]) + ": " + quote(text[1]));
         for (String[] text : TABLE) lang.add("  " + quote(text[0]) + ": " + quote(text[1]));
         CakeResources.texts(lang);
+        for (String[] text : SettingsResources.TEXTS) lang.add("  " + quote(text[0]) + ": " + quote(text[1]));
         lang.add("  \"item.skybloom.star\": " + quote(star));
         lang.add("  \"item.skybloom.rocket\": " + quote(rocket));
         lang.add("  \"item.skybloom.rocket.finale\": " + quote(finale));

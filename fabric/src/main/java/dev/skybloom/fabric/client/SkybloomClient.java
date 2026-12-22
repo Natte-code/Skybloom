@@ -1,9 +1,8 @@
 package dev.skybloom.fabric.client;
 
 import dev.skybloom.BurstSound;
-import dev.skybloom.Caliber;
+import dev.skybloom.ClientSettings;
 import dev.skybloom.LaunchEvent;
-import dev.skybloom.LaunchSchedule;
 import dev.skybloom.ShellEvent;
 import dev.skybloom.Sky;
 import dev.skybloom.Sparks;
@@ -22,6 +21,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ingame.HandledScreens;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.SpriteProvider;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.client.sound.SoundInstance;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.Registries;
@@ -33,16 +34,14 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 
 /** Turns launches and shells from the server into sparks, flashes and sounds at their start tick. */
 public final class SkybloomClient implements ClientModInitializer {
-    private final LaunchSchedule launches = new LaunchSchedule(64);
-    private final BurstSound.Queue sounds = new BurstSound.Queue(256);
     /** Every burst goes through here, so rockets, cakes and mortars share one particle limit. */
     private final Sky sky = new Sky(System.nanoTime());
     private final Sky.Stage stage = new GameStage();
-    private long lastTick = -1;
     private ClientWorld current;
     private SpriteProvider sprites;
 
     @Override public void onInitializeClient() {
+        SettingsScreen.register();
         HandledScreens.register(TableMenu.TYPE, TableScreen::new);
         SkybloomItems.openDrawing = (drawing, hand) -> MinecraftClient.getInstance().setScreen(new DrawingScreen(drawing, hand));
         ColorProviderRegistry.ITEM.register((stack, layer) -> {
@@ -56,8 +55,8 @@ public final class SkybloomClient implements ClientModInitializer {
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             syncWorld(client.world);
-            burstDueLaunches();
-            playDueSounds();
+            // While time stands still particles do too, and tails would pile up in one place.
+            if (current != null && sprites != null && !client.isPaused() && current.getTickManager().shouldTick()) sky.tick(now(), eye(), stage);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> syncWorld(null));
         ClientPlayNetworking.registerGlobalReceiver(LaunchPayload.ID, (payload, context) -> {
@@ -72,10 +71,7 @@ public final class SkybloomClient implements ClientModInitializer {
 
     private void syncWorld(ClientWorld world) {
         if (world != current) {
-            launches.clear();
-            sounds.clear();
             sky.clear();
-            lastTick = -1;
             current = world;
         }
     }
@@ -89,11 +85,7 @@ public final class SkybloomClient implements ClientModInitializer {
         } catch (IllegalArgumentException e) {
             return;
         }
-        if (launches.add(event, now())) {
-            // Heard late by distance from where the player is now; the burst itself is not delayed.
-            Vec3d ear = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
-            sounds.add(event, ear.x, ear.y, ear.z);
-        }
+        sky.add(event, now(), eye());
     }
 
     private void receive(ShellPayload payload) {
@@ -117,23 +109,6 @@ public final class SkybloomClient implements ClientModInitializer {
         return new Sky.Eye(at.x, at.y, at.z, camera.getYaw());
     }
 
-    private void burstDueLaunches() {
-        if (current == null || sprites == null) return;
-        long now = now();
-        Sky.Eye eye = eye();
-        for (LaunchEvent event : launches.poll(now)) {
-            sky.burst(event.effect(), event.star(), Caliber.ROCKET, event.x(), event.y(), event.z(), now, eye, stage);
-        }
-        // The clock stands still while the game is paused or frozen; tails must not pile up then.
-        if (now != lastTick) sky.tick(now, eye, stage);
-        lastTick = now;
-    }
-
-    private void playDueSounds() {
-        if (current == null) return;
-        for (BurstSound.Pending due : sounds.poll(now())) stage.sound(due.sound(), due.x(), due.y(), due.z());
-    }
-
     /** Only used while there is a world and the sprites are loaded. */
     private final class GameStage implements Sky.Stage {
         @Override public void spark(double x, double y, double z, Sparks.Spark spark, float size) {
@@ -148,7 +123,19 @@ public final class SkybloomClient implements ClientModInitializer {
 
         @Override public void sound(BurstSound sound, double x, double y, double z) {
             SoundEvent event = Registries.SOUND_EVENT.get(Identifier.of(sound.sound()));
-            if (event != null) current.playSound(x, y, z, event, SoundCategory.AMBIENT, sound.volume(), sound.pitch(), false);
+            if (event == null) return;
+            if (ClientSettings.current().volume() == 100) {
+                current.playSound(x, y, z, event, SoundCategory.AMBIENT, sound.volume(), sound.pitch(), false);
+                return;
+            }
+            var client = MinecraftClient.getInstance();
+            float gain = ClientSettings.current().gain(sound, client.gameRenderer.getCamera().getPos().distanceTo(new Vec3d(x, y, z)));
+            if (gain > 0) client.getSoundManager().play(new PositionedSoundInstance(event.getId(), SoundCategory.AMBIENT, gain, sound.pitch(),
+                SoundInstance.createRandom(), false, 0, SoundInstance.AttenuationType.NONE, x, y, z, false));
+        }
+
+        @Override public int particles() {
+            return MinecraftClient.getInstance().options.getParticles().getValue().getId();
         }
     }
 }

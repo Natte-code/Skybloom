@@ -15,7 +15,7 @@ public final class Volley {
 
     /** Half the height in blocks of a text or a drawing; 0 for every other star. */
     static double half(Star star) {
-        if (star.shape() == Shapes.DRAWING) return Drawing.dots(star.text()).stream().mapToDouble(Drawing.Dot::y).max().orElse(0);
+        if (star.shape() == Shapes.DRAWING) return Drawing.half(star.text());
         return Shapes.isWord(star.shape()) ? Letters.of(star).stream().mapToDouble(Letters.Dot::y).max().orElse(0) : 0;
     }
 

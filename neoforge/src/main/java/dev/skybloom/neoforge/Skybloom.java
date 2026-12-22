@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import dev.skybloom.LaunchLimiter;
 import dev.skybloom.Rocket;
+import dev.skybloom.SendLimits;
 import dev.skybloom.Shapes;
 import dev.skybloom.Show;
 import dev.skybloom.Showcase;
@@ -67,6 +68,7 @@ public final class Skybloom {
     private record Blast(ServerLevel level, FireworkRocketEntity firework, float damage) {}
     /** Rockets that burst this tick and still have to hurt whoever is too close. */
     private final List<Blast> blasts = new ArrayList<>();
+    static final SendLimits LIMITS = new SendLimits();
     private final LaunchLimiter limiter = new LaunchLimiter(8, 20);
     private final Set<UUID> forwarded = new HashSet<>();
     private final Set<UUID> active = new HashSet<>();
@@ -101,6 +103,7 @@ public final class Skybloom {
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, event -> refreshTag(event.getEntity()));
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerRespawnEvent.class, event -> refreshTag(event.getEntity()));
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> {
+            LIMITS.forget(event.getEntity().getUUID());
             event.getEntity().removeTag(CLIENT_TAG);
             // Fired before the player is saved, so what lies in the table is saved with them.
             if (event.getEntity().containerMenu instanceof TableMenu table) table.giveBack(event.getEntity());
@@ -113,6 +116,7 @@ public final class Skybloom {
             blasts.clear();
             activeServer = null;
             awards.clear();
+            LIMITS.clear();
         });
         System.getLogger("Skybloom").log(System.Logger.Level.INFO, "Skybloom | First Light");
     }
@@ -260,13 +264,16 @@ public final class Skybloom {
         return playerCount;
     }
 
-    /** Sends one launch to players in this level within range whose client has the channel. */
-    private static int send(ServerLevel level, Vec3 origin, LaunchEvent launch) {
+    /** Sends one launch to players in this level within range whose client has the channel. Returns how many. */
+    public static int send(ServerLevel level, Vec3 origin, LaunchEvent launch) {
+        long tick = level.getServer().getTickCount();
+        if (!LIMITS.world(level.dimension(), tick)) return 0;
         LaunchPayload payload = new LaunchPayload(launch.encode());
         double radiusSquared = SEND_RADIUS * SEND_RADIUS;
         int sent = 0;
         for (ServerPlayer player : level.players()) {
-            if (player.distanceToSqr(origin.x, origin.y, origin.z) > radiusSquared || !hasClient(player)) {
+            if (player.distanceToSqr(origin.x, origin.y, origin.z) > radiusSquared || !hasClient(player)
+                    || !LIMITS.player(player.getUUID(), payload.data().length, tick)) {
                 continue;
             }
             PacketDistributor.sendToPlayer(player, payload);

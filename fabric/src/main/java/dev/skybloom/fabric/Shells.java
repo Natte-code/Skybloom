@@ -7,7 +7,6 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.ChunkSectionPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
@@ -15,11 +14,13 @@ import net.minecraft.world.RaycastContext;
 import java.util.function.Supplier;
 
 /** Fires shots from cakes and mortars. They are only seen and heard: no damage, blocks or entities. */
-final class Shells {
+public final class Shells {
     private Shells() {}
 
     /** @param shot may throw {@link IllegalArgumentException}, for example at the edge of the world; then nothing is fired */
-    static void fire(ServerWorld world, Supplier<ShellEvent> shot) {
+    public static void fire(ServerWorld world, Supplier<ShellEvent> shot) {
+        long tick = world.getServer().getTicks();
+        if (!Skybloom.LIMITS.world(world.getRegistryKey(), tick)) return;
         ShellEvent event;
         try {
             event = stopped(world, shot.get());
@@ -31,17 +32,19 @@ final class Shells {
         for (ServerPlayerEntity player : world.getPlayers()) {
             if ((player.squaredDistanceTo(event.fromX(), event.fromY(), event.fromZ()) <= range
                     || player.squaredDistanceTo(event.x(), event.y(), event.z()) <= range)
-                    && ServerPlayNetworking.canSend(player, ShellPayload.ID)) {
+                    && ServerPlayNetworking.canSend(player, ShellPayload.ID)
+                    && Skybloom.LIMITS.player(player.getUuid(), payload.data().length, tick)) {
                 ServerPlayNetworking.send(player, payload);
             }
         }
     }
 
     /** Bursts against a roof instead of behind it. */
+    @SuppressWarnings("deprecation")
     private static ShellEvent stopped(ServerWorld world, ShellEvent event) {
-        // A leaning shot may end outside the loaded chunks, and looking there would load them.
-        if (!world.isChunkLoaded(ChunkSectionPos.getSectionCoord(MathHelper.floor(event.x())),
-                ChunkSectionPos.getSectionCoord(MathHelper.floor(event.z())))) return event;
+        // A leaning shot may pass outside the loaded chunks, and looking there would load them.
+        if (!world.isRegionLoaded(MathHelper.floor(Math.min(event.fromX(), event.x())), MathHelper.floor(Math.min(event.fromZ(), event.z())),
+                MathHelper.floor(Math.max(event.fromX(), event.x())), MathHelper.floor(Math.max(event.fromZ(), event.z())))) return event;
         BlockHitResult hit = world.raycast(new RaycastContext(new Vec3d(event.fromX(), event.fromY(), event.fromZ()),
             new Vec3d(event.x(), event.y(), event.z()), RaycastContext.ShapeType.COLLIDER,
             RaycastContext.FluidHandling.NONE, ShapeContext.absent()));

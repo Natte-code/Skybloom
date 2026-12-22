@@ -57,7 +57,7 @@ public final class Sparks {
     private final List<Double> places = new ArrayList<>();
     /** The color of the drawing's pixel that is being thrown. */
     private int pixel;
-    /** Sparks there is room for; only a drawing asks. */
+    /** Sparks there is room for; only words and drawings ask. */
     private int most = Integer.MAX_VALUE;
 
     private Sparks(int shape, Star star, double[] basis, long seed) {
@@ -77,7 +77,7 @@ public final class Sparks {
         return of(shape, star, basis, seed, Integer.MAX_VALUE);
     }
 
-    /** @param most sparks there is room for; a drawing becomes coarser to fit, other shapes ignore it */
+    /** @param most sparks there is room for; words and drawings become coarser to fit, other shapes ignore it */
     static List<Spark> of(int shape, Star star, double[] basis, long seed, int most) {
         Sparks s = new Sparks(shape, star, Shapes.isFlat(shape) ? basis : null, seed);
         s.most = most;
@@ -253,14 +253,25 @@ public final class Sparks {
      * they open, hang still and sink; they last longer than other bursts, to be read.
      */
     private void letters() {
-        List<Letters.Dot> dots = Letters.of(star);
-        int copies = Math.max(1, Math.min(3, 300 / dots.size()));
+        List<Letters.Dot> dots = Letters.of(star, most);
+        int copies = copies(dots.size(), most);
         for (int i = 0; i < dots.size(); i++) {
             for (int k = 0; k < copies; k++) {
                 add(i, dots.size(), dots.get(i).x() / REACH + jitter(0.006), dots.get(i).y() / REACH + jitter(0.006), jitter(0.006),
                     0.03f, 84 + random.nextInt(12), false, 0);
             }
         }
+    }
+
+    /** Sparks lie on top of each other in short words, which would be thin otherwise. */
+    private static int copies(int dots, int most) {
+        return Math.max(1, Math.min(3, Math.min(300, most) / dots));
+    }
+
+    /** How many sparks {@link #of} makes of a text. */
+    static int letters(Star star, int most) {
+        int dots = Letters.of(star, most).size();
+        return dots * copies(dots, most);
     }
 
     /** The star's drawing, which moves like a word. Every spark has the color of its pixel. */

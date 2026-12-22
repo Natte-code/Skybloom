@@ -48,8 +48,12 @@ public record LaunchEvent(int effect, double x, double y, double z, long startTi
 
     public static final double MAX_HORIZONTAL = 30_000_000.0;
     public static final double MAX_VERTICAL = 4096.0;
-    /** Allow 300 ms of jitter at 20 TPS. Keep the original start for sound timing. */
-    public static final int MAX_LATE_TICKS = 6;
+    /**
+     * A client's clock runs at 20 ticks a second and is set right once every 20 ticks of the server.
+     * If the server only manages 7 ticks a second it is up to 37 ticks ahead by then, and
+     * everything the server sends seems that late.
+     */
+    public static final int MAX_LATE_TICKS = 40;
     /** Furthest a launch may be scheduled ahead of the receiver's clock. */
     public static final int MAX_DELAY_TICKS = 200;
 

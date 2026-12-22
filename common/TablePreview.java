@@ -169,9 +169,10 @@ public final class TablePreview {
         double scale = height / blocksHigh;
         if (blocksWide > 0) scale = Math.min(scale, width / blocksWide);
         double sin = Math.sin(TILT), cos = Math.cos(TILT);
+        ClientSettings settings = ClientSettings.current();
         for (Flying f : sparks) {
             if (f.delay > 0) continue;
-            if (f.spark.twinkle() && f.age >= f.lifetime / 3 && (f.age + f.lifetime) / 3 % 2 != 0) continue;
+            if (f.spark.twinkle() && !settings.reducedFlashes() && f.age >= f.lifetime / 3 && (f.age + f.lifetime) / 3 % 2 != 0) continue;
             double x = f.oldX + (f.x - f.oldX) * partial;
             double y = f.oldY + (f.y - f.oldY) * partial;
             double z = f.oldZ + (f.z - f.oldZ) * partial;
@@ -179,7 +180,7 @@ public final class TablePreview {
             int py = (int) Math.floor(height * 0.45 - (y * cos + z * sin) * scale);
             if (px < 0 || py < 0 || px >= width || py >= height) continue;
             double alpha = f.age <= f.lifetime / 2 ? 0.99 : 1 - (f.age - f.lifetime / 2) / (double) f.lifetime;
-            canvas.fill(left + px, top + py, 1, 1, (int) (alpha * 255) << 24 | f.color);
+            canvas.fill(left + px, top + py, 1, 1, (int) (alpha * 255) << 24 | settings.color(f.color));
         }
     }
 
