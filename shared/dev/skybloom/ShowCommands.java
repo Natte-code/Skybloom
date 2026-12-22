@@ -401,6 +401,6 @@ public final class ShowCommands<S> {
         ShowPlan plan = ShowCodecs.load(host.folder(), name, problems::add);
         library().put(name, plan, old == null ? here(context).squared() : old.home(), overwrite, host);
         for (String problem : problems.subList(0, Math.min(5, problems.size()))) host.reply(context.getSource(), "Skybloom: left out " + problem, true);
-        return say(context, plan.events().size(), "imported " + name + ": " + plan.events().size() + " events, " + problems.size() + " left out");
+        return say(context, plan.events().size(), "imported " + name + ": " + plan.events().size() + " events" + (problems.isEmpty() ? "" : ", " + problems.size() + (problems.size() == 1 ? " problem" : " problems")));
     }
 }

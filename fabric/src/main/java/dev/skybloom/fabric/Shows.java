@@ -160,8 +160,10 @@ public final class Shows implements ShowCommands.Host<ServerCommandSource> {
         if (velocity != null) {
             Vec3d way = new Vec3d(velocity[0], velocity[1], velocity[2]);
             rocket.setVelocity(way.x, way.y, way.z, (float) way.length(), 0);
+        } else {
+            rocket.setVelocity(0, 0.05, 0);
         }
-        // Vanilla draws its flight time at random; a show has to look the same every time.
+        // Vanilla draws its flight time and a drift to the side at random; a show has to look the same every time.
         NbtCompound nbt = new NbtCompound();
         rocket.writeCustomDataToNbt(nbt);
         nbt.putInt("LifeTime", launch.lifetime());
