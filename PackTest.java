@@ -78,7 +78,7 @@ class PackTest {
             .filter(n -> n.startsWith("data/skybloom/recipe/") && !n.endsWith("/"))
             .forEach(recipes::add);
         List<Patterns.Pattern> patterns = new ArrayList<>(Patterns.ALL);
-        patterns.addAll(Patterns.WORDS);
+        patterns.addAll(Patterns.OWN);
         assert recipes.size() == patterns.size() + 4 + 3 : recipes;
         for (Patterns.Pattern p : patterns) {
             String recipe = text(jar, "data/skybloom/recipe/" + p.key() + "_pattern.json").strip();
@@ -177,6 +177,25 @@ class PackTest {
             }
             public void wrapped(TableView.Line line, int x, int y, int width) { fits(say(texts, line), width, width == 64 ? 3 : 4); }
         };
+        // The drawing screen, at every place the mouse can be.
+        for (String drawing : List.of("", Drawing.EXAMPLES.getLast())) {
+            DrawingBoard board = new DrawingBoard(drawing);
+            board.paint(new TableView.Canvas() {
+                public void fill(int x, int y, int w, int h, int color) {
+                    assert w > 0 && h > 0 && x >= 0 && y >= 0 && x + w <= DrawingBoard.WIDTH && y + h <= DrawingBoard.HEIGHT : x + " " + y;
+                }
+                public void text(TableView.Line line, int x, int y) {
+                    int room = line.key().endsWith("title") ? 232 : line.key().endsWith("example") ? 56 : 42;
+                    assert width(line) <= room : say(texts, line) + " is wider than " + room;
+                }
+                public void wrapped(TableView.Line line, int x, int y, int width) {}
+                public int width(TableView.Line line) { return glyphs(say(texts, line)); }
+                public void ghost(String id, int x, int y) {}
+                public void batch(Runnable fills) { fills.run(); }
+            }, 10, 30, 0);
+            for (int x = 0; x < DrawingBoard.WIDTH; x += 3) for (int y = 0; y < DrawingBoard.HEIGHT; y += 3)
+                for (TableView.Line line : board.tooltip(x, y)) say(texts, line);
+        }
         for (Table.Problem problem : Table.Problem.values())
             canvas.wrapped(TableView.Line.of(problem.key(), 0), 0, 0, 64);
         Star star = new Star(Shapes.DOUBLE_RING, List.of(14), List.of(3), Distribution.CORE, EnumSet.of(Modifier.TRAIL, Modifier.TWINKLE, Modifier.AMETHYST_CHIME));
@@ -259,7 +278,7 @@ class PackTest {
             assert line.matches("\"[A-Za-z_.]+\": \"[^\"]+\"" + (i < lines.size() - 2 ? "," : "")) : line;
             assert keys.add(line.substring(1, line.indexOf("\":"))) : "duplicate " + line;
         }
-        assert keys.size() == 6 + (Patterns.COUNT + Patterns.WORDS.size()) * 2 + 2 + 52 + 4 + 6 + 2 * AdvancementResources.ALL.size()
+        assert keys.size() == 6 + (Patterns.COUNT + Patterns.OWN.size()) * 2 + 2 + Generate.DRAWING.length + 53 + 4 + 6 + 2 * AdvancementResources.ALL.size()
             + CakeResources.TEXTS.length + CakeThemes.ALL.size() : keys;
         for (var entry : AdvancementResources.ALL) {
             String prefix = "advancements.skybloom." + entry.key();

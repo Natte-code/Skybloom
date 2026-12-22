@@ -2,6 +2,8 @@ package dev.skybloom.neoforge;
 
 import dev.skybloom.DesignCodecs;
 import dev.skybloom.Distribution;
+import dev.skybloom.Drawing;
+import dev.skybloom.DrawingEdit;
 import dev.skybloom.Dyes;
 import dev.skybloom.Letters;
 import dev.skybloom.Modifier;
@@ -56,6 +58,10 @@ public final class SkybloomItems {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Rocket>> ROCKET_DESIGN =
             COMPONENTS.registerComponentType("rocket", builder -> builder.persistent(DesignCodecs.ROCKET).cacheEncoding());
 
+    /** What the player drew on a drawing pattern. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> DRAWING =
+            COMPONENTS.registerComponentType("drawing", builder -> builder.persistent(DesignCodecs.DRAWING).cacheEncoding());
+
     private static final DeferredRegister<ParticleType<?>> PARTICLES =
             DeferredRegister.create(Registries.PARTICLE_TYPE, "skybloom");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SPARK =
@@ -76,6 +82,10 @@ public final class SkybloomItems {
     public static final List<DeferredItem<Item>> LETTERS = Patterns.WORDS.stream()
             .map(words -> ITEMS.<Item>register(words.key() + "_pattern", LettersItem::new)).toList();
 
+    public static final DeferredItem<Item> DRAWING_PATTERN = ITEMS.register(Patterns.DRAWING.key() + "_pattern", DrawingItem::new);
+    /** Opens the drawing screen; set by the client, since a server has no screens. */
+    public static java.util.function.BiConsumer<String, net.minecraft.world.InteractionHand> openDrawing = (drawing, hand) -> {};
+
     private SkybloomItems() {}
 
     static void register(IEventBus modEventBus) {
@@ -86,10 +96,11 @@ public final class SkybloomItems {
                     output.accept(TABLE_ITEM);
                     PATTERNS.forEach(output::accept);
                     LETTERS.forEach(output::accept);
+                    output.accept(DRAWING_PATTERN);
                     for (int shape = 0; shape < Shapes.COUNT; shape++) output.accept(star(Showcase.star(shape)));
-                    for (Patterns.Pattern words : Patterns.WORDS) output.accept(star(Showcase.star(words.id())));
+                    for (Patterns.Pattern words : Patterns.OWN) output.accept(star(Showcase.star(words.id())));
                     for (int shape = 0; shape < Shapes.COUNT; shape++) output.accept(rocket(Showcase.rocket(shape), 1));
-                    for (Patterns.Pattern words : Patterns.WORDS) output.accept(rocket(Showcase.rocket(words.id()), 1));
+                    for (Patterns.Pattern words : Patterns.OWN) output.accept(rocket(Showcase.rocket(words.id()), 1));
                     ItemStack finale = rocket(Showcase.FINALE, 1);
                     finale.set(DataComponents.ITEM_NAME, Component.translatable("item.skybloom.rocket.finale"));
                     output.accept(finale);
@@ -163,14 +174,29 @@ public final class SkybloomItems {
         }
     }
 
-    /** The shape, and for letters what they write. */
+    /** The shape, and for letters what they write or for a drawing its size. */
     static MutableComponent shape(Star star) {
         MutableComponent shape = Component.translatable("shape.skybloom." + Shapes.key(star.shape()));
+        if (star.shape() == Shapes.DRAWING) return shape.append(" " + Drawing.size(star.text()) + " x " + Drawing.size(star.text()));
         return star.text().isEmpty() ? shape : shape.append(" \"" + star.text() + "\"");
     }
 
     static boolean isLetters(ItemStack stack) {
         return stack.getItem() instanceof LettersItem;
+    }
+
+    /** What the player put on a pattern: the text of a letters pattern or a drawing. Empty for everything else. */
+    static String own(ItemStack stack) {
+        return stack.is(DRAWING_PATTERN.get()) ? stack.getOrDefault(DRAWING.get(), "") : letters(stack);
+    }
+
+    /** Puts the drawing on the pattern in that hand, if there still is one. */
+    static void draw(net.minecraft.world.entity.player.Player player, DrawingEdit edit) {
+        ItemStack stack = player.getItemInHand(edit.offHand()
+                ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND);
+        if (!stack.is(DRAWING_PATTERN.get())) return;
+        if (edit.drawing().isEmpty()) stack.remove(DRAWING.get());
+        else stack.set(DRAWING.get(), edit.drawing());
     }
 
     /** What a letters pattern writes: its name from the anvil. Empty for everything else. */
@@ -233,6 +259,28 @@ public final class SkybloomItems {
             String text = letters(stack);
             lines.add((text.isEmpty() ? Component.translatable("tooltip.skybloom.letters.name")
                     : Component.translatable("tooltip.skybloom.letters.writes", text)).withStyle(ChatFormatting.GOLD));
+            lines.add(Component.translatable("tooltip.skybloom.reusable").withStyle(ChatFormatting.GRAY));
+        }
+    }
+
+    private static final class DrawingItem extends Item {
+        DrawingItem() {
+            super(new Item.Properties().stacksTo(1));
+        }
+
+        @Override
+        public net.minecraft.world.InteractionResultHolder<ItemStack> use(net.minecraft.world.level.Level level,
+                net.minecraft.world.entity.player.Player user, net.minecraft.world.InteractionHand hand) {
+            ItemStack stack = user.getItemInHand(hand);
+            if (level.isClientSide) openDrawing.accept(own(stack), hand);
+            return net.minecraft.world.InteractionResultHolder.success(stack);
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+            lines.add(Component.translatable("tooltip.skybloom.drawing.open").withStyle(ChatFormatting.GOLD));
+            int size = Drawing.size(own(stack));
+            if (size > 0) lines.add(Component.translatable("drawing.skybloom.size.hint", size, size).withStyle(ChatFormatting.GRAY));
             lines.add(Component.translatable("tooltip.skybloom.reusable").withStyle(ChatFormatting.GRAY));
         }
     }

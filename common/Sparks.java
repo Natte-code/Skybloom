@@ -55,6 +55,8 @@ public final class Sparks {
     private final List<Spark> sparks = new ArrayList<>();
     /** How far around or down each spark goes, for distributions that follow that. */
     private final List<Double> places = new ArrayList<>();
+    /** The color of the drawing's pixel that is being thrown. */
+    private int pixel;
 
     private Sparks(int shape, Star star, double[] basis, long seed) {
         this.shape = shape;
@@ -96,7 +98,7 @@ public final class Sparks {
     }
 
     private boolean placed() {
-        return star != null && (star.distribution() == Distribution.RADIAL || star.distribution() == Distribution.LAYERED);
+        return star != null && shape != Shapes.DRAWING && (star.distribution() == Distribution.RADIAL || star.distribution() == Distribution.LAYERED);
     }
 
     /** By order, not by angle or height, so every color shows even in a flat or lopsided shape. */
@@ -129,6 +131,7 @@ public final class Sparks {
             case Shapes.CROSSETTE -> crossette();
             case Shapes.RING -> ring();
             case Shapes.LETTERS, Shapes.OUTLINE_LETTERS -> letters();
+            case Shapes.DRAWING -> drawing();
             case Shapes.HEART -> figure(9, 5);
             case Shapes.STAR, Shapes.FLOWER, Shapes.SNOWFLAKE -> figure(8.5, 5);
             case Shapes.SPIRAL -> figure(9, 5);
@@ -252,6 +255,17 @@ public final class Sparks {
         }
     }
 
+    /** The star's drawing, which moves like a word. Every spark has the color of its pixel. */
+    private void drawing() {
+        List<Drawing.Dot> dots = Drawing.dots(star.text());
+        for (int i = 0; i < dots.size(); i++) {
+            Drawing.Dot dot = dots.get(i);
+            pixel = Dyes.glow(dot.dye());
+            add(i, dots.size(), dot.x() / REACH + jitter(0.003), dot.y() / REACH + jitter(0.003), jitter(0.006),
+                0.03f, 84 + random.nextInt(12), false, 0);
+        }
+    }
+
     /** Throws sparks so that they open into the finished figure of {@link ParticleEngine}. */
     private void figure(double radius, int copies) {
         ParticleEngine engine = Shapes.engine(shape);
@@ -322,6 +336,7 @@ public final class Sparks {
     }
 
     private int color(int index, int count, double progress) {
+        if (shape == Shapes.DRAWING && (progress == 0 || star.fades().isEmpty())) return pixel;
         return palette == null ? ClientRenderer.color(Shapes.engine(shape), index, progress)
             : palette.color(index, count, progress);
     }
@@ -354,7 +369,7 @@ public final class Sparks {
         }
         sparks.add(new Spark(x, y, z, gravity, lifetime, color(index, count, 0), color(index, count, 1),
             // A trail behind every spark of a word would fill in the letters.
-            trail || has(Modifier.TRAIL) && (!word || index % 5 == 0), has(Modifier.TWINKLE), split,
+            trail || has(Modifier.TRAIL) && (!word || index % (shape == Shapes.DRAWING ? 16 : 5) == 0), has(Modifier.TWINKLE), split,
             shape == Shapes.ECHO && index >= Echo.TIPS / 2 ? Echo.ECHO_DELAY : 0, shape == Shapes.VORTEX));
     }
 }

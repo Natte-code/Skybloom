@@ -48,8 +48,14 @@ public final class Showcase {
         return new Star(shape, List.of(YELLOW, ORANGE, PINK), List.of(WHITE), Distribution.GRADIENT, Set.of(), Letters.clean(text));
     }
 
+    /** A star of this drawing. Its pixels have their own colors; the star's are for its item. */
+    public static Star drawing(String drawing) {
+        return new Star(Shapes.DRAWING, Drawing.colors(drawing), List.of(), Distribution.MIXED, Set.of(), drawing);
+    }
+
     /** @throws IllegalArgumentException if the shape id is unknown */
     public static Star star(int shape) {
+        if (shape == Shapes.DRAWING) return drawing(Drawing.EXAMPLES.get(1));
         if (Shapes.isWord(shape)) return shape == Shapes.LETTERS ? WORD : OUTLINE_WORD;
         if (!Shapes.isKnown(shape)) throw new IllegalArgumentException("unknown shape id " + shape);
         return STARS.get(shape);

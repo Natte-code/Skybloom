@@ -6,15 +6,10 @@ import dev.skybloom.TableView;
 import dev.skybloom.neoforge.TableMenu;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
@@ -41,7 +36,7 @@ public final class TableScreen extends AbstractContainerScreen<TableMenu> {
         renderTooltip(graphics, mouseX, mouseY);
         if (!menu.getCarried().isEmpty() || hoveredSlot != null && hoveredSlot.hasItem()) return;
         List<Component> lines = TableView.tooltip(menu.state(), hoveredSlot == null ? -1 : hoveredSlot.index,
-                mouseX - leftPos, mouseY - topPos).stream().<Component>map(line -> text(line).withColor(line.color() & 0xffffff)).toList();
+                mouseX - leftPos, mouseY - topPos).stream().<Component>map(line -> Painter.text(line).withColor(line.color() & 0xffffff)).toList();
         if (!lines.isEmpty()) graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
     }
 
@@ -50,7 +45,7 @@ public final class TableScreen extends AbstractContainerScreen<TableMenu> {
         graphics.pose().pushPose();
         graphics.pose().translate(leftPos, topPos, 0);
         // The part of a game tick that has passed; the argument is the time since the last frame.
-        TableView.paint(new Painter(graphics), menu.state(), preview, mouseX - leftPos, mouseY - topPos,
+        TableView.paint(new Painter(graphics, font), menu.state(), preview, mouseX - leftPos, mouseY - topPos,
                 minecraft.getTimer().getGameTimeDeltaPartialTick(true));
         graphics.pose().popPose();
     }
@@ -69,50 +64,5 @@ public final class TableScreen extends AbstractContainerScreen<TableMenu> {
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, pressed);
         }
         return true;
-    }
-
-    /** Without the color, which only the outermost line decides. */
-    private static MutableComponent text(TableView.Line line) {
-        return Component.translatable(line.key(), line.args().stream()
-                .map(arg -> arg instanceof TableView.Line inner ? text(inner) : String.valueOf(arg)).toArray());
-    }
-
-    private final class Painter implements TableView.Canvas {
-        private final GuiGraphics graphics;
-
-        Painter(GuiGraphics graphics) {
-            this.graphics = graphics;
-        }
-
-        @Override
-        public void fill(int x, int y, int width, int height, int color) {
-            graphics.fill(x, y, x + width, y + height, color);
-        }
-
-        @Override
-        public void text(TableView.Line line, int x, int y) {
-            graphics.drawString(font, TableScreen.text(line), x, y, line.color(), false);
-        }
-
-        @Override
-        public void wrapped(TableView.Line line, int x, int y, int width) {
-            graphics.drawWordWrap(font, TableScreen.text(line), x, y, width, line.color());
-        }
-
-        @Override
-        public int width(TableView.Line line) {
-            return font.width(TableScreen.text(line));
-        }
-
-        @Override
-        public void ghost(String id, int x, int y) {
-            graphics.renderFakeItem(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id))), x, y);
-            graphics.fill(RenderType.guiGhostRecipeOverlay(), x, y, x + 16, y + 16, 0x30ffffff);
-        }
-
-        @Override
-        public void batch(Runnable fills) {
-            graphics.drawManaged(fills);
-        }
     }
 }

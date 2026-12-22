@@ -86,7 +86,7 @@ public final class Table {
      * @param star   the design in a Skybloom star or a star blueprint, or a vanilla star converted by
      *               {@link #vanillaStar}; otherwise null
      * @param rocket the design in a rocket blueprint, otherwise null
-     * @param text   what a letters pattern writes, see {@link Letters#clean}; otherwise empty
+     * @param text   what a letters pattern writes, see {@link Letters#clean}, or what is on a drawing pattern; otherwise empty
      */
     public record Item(String id, int count, Star star, Rocket rocket, String text) {
         public Item(String id, int count, Star star, Rocket rocket) {
@@ -115,7 +115,7 @@ public final class Table {
 
     /** Why the table makes nothing. The names are part of the translation keys. */
     public enum Problem {
-        NO_PATTERN, NO_TEXT, NO_COLOR, SAME_MODIFIER, NO_STAR, BAD_STAR, NO_PAPER, NO_GUNPOWDER;
+        NO_PATTERN, NO_TEXT, NO_DRAWING, NO_COLOR, SAME_MODIFIER, NO_STAR, BAD_STAR, NO_PAPER, NO_GUNPOWDER;
 
         public String key() {
             return "table.skybloom.problem." + name().toLowerCase(java.util.Locale.ROOT);
@@ -175,7 +175,10 @@ public final class Table {
         Optional<Patterns.Pattern> pattern = Patterns.byItemId(table.get(PATTERN).isEmpty() ? null : table.get(PATTERN).id());
         if (pattern.isEmpty()) return failed(null, Problem.NO_PATTERN);
         if (Patterns.WORDS.contains(pattern.get()) && table.get(PATTERN).text().isEmpty()) return failed(null, Problem.NO_TEXT);
-        List<Integer> colors = dyes(table, COLORS, Star.MAX_COLORS, cost);
+        boolean drawn = pattern.get() == Patterns.DRAWING;
+        if (drawn && table.get(PATTERN).text().isEmpty()) return failed(null, Problem.NO_DRAWING);
+        // A drawing has its own colors, so dyes for the color slots are left alone.
+        List<Integer> colors = drawn ? Drawing.colors(table.get(PATTERN).text()) : dyes(table, COLORS, Star.MAX_COLORS, cost);
         if (colors.isEmpty()) return failed(null, Problem.NO_COLOR);
         List<Integer> fades = dyes(table, FADES, Star.MAX_FADES, cost);
         Set<Modifier> modifiers = EnumSet.noneOf(Modifier.class);
@@ -272,7 +275,7 @@ public final class Table {
             int patterns = (int) available.stream().filter(item -> isPattern(item, star)).count();
             needs.add(new Need(Patterns.byId(star.shape()).itemId(), null, 1, patterns));
             need(needs, available, Crafting.GUNPOWDER, null, 1);
-            for (int dye : star.colors()) need(needs, available, Crafting.dyeItem(dye), null, 1);
+            for (int dye : dyesFor(star)) need(needs, available, Crafting.dyeItem(dye), null, 1);
             for (int dye : star.fades()) need(needs, available, Crafting.dyeItem(dye), null, 1);
             for (Modifier modifier : star.modifiers()) need(needs, available, modifierItem(modifier), null, 1);
         } else if (design instanceof Rocket rocket) {
@@ -306,7 +309,12 @@ public final class Table {
         return star == null ? item.id().equals(id) : item.isStar() && star.equals(item.star());
     }
 
-    /** Whether this is the pattern the star is made with; one for letters must have the same text. */
+    /** The dyes that go into the color slots for this star. */
+    static List<Integer> dyesFor(Star star) {
+        return star.shape() == Shapes.DRAWING ? List.of() : star.colors();
+    }
+
+    /** Whether this is the pattern the star is made with; it must have the same text or drawing. */
     static boolean isPattern(Item item, Star star) {
         return is(item, Patterns.byId(star.shape()).itemId(), null) && item.text().equals(star.text());
     }

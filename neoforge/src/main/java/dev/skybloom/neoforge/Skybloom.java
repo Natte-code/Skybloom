@@ -1,6 +1,7 @@
 package dev.skybloom.neoforge;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
+import dev.skybloom.DrawingEdit;
 import dev.skybloom.Letters;
 import dev.skybloom.Patterns;
 import dev.skybloom.Star;
@@ -123,6 +124,14 @@ public final class Skybloom {
     }
 
     private void registerPayloadHandlers(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").optional().executesOn(HandlerThread.MAIN)
+                .playToServer(DrawingPayload.TYPE, DrawingPayload.CODEC, (payload, context) -> {
+                    try {
+                        SkybloomItems.draw(context.player(), DrawingEdit.decode(payload.data()));
+                    } catch (IllegalArgumentException broken) {
+                        // Not from our screen; the pattern stays as it is.
+                    }
+                });
         if (FMLEnvironment.dist != Dist.DEDICATED_SERVER) {
             return;
         }
@@ -142,6 +151,8 @@ public final class Skybloom {
                             // The first four keep the data pack's own colors; the rest have none, so show a design.
                             effect <= Shapes.PEONY ? null : Showcase.star(effect))));
         }
+        launch.then(Commands.literal(Patterns.DRAWING.key())
+                .executes(context -> launch(context.getSource(), Shapes.DRAWING, Showcase.star(Shapes.DRAWING))));
         for (Patterns.Pattern words : Patterns.WORDS) {
             launch.then(Commands.literal(words.key()).then(Commands.argument("text", StringArgumentType.greedyString())
                     .executes(context -> launchText(context.getSource(), words.id(), StringArgumentType.getString(context, "text")))));

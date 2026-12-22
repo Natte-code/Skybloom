@@ -17,7 +17,7 @@ import java.util.function.IntFunction;
  * {@code common/} because Mojang's serialization library only exists inside the game.
  */
 public final class DesignCodecs {
-    private static final Codec<Integer> SHAPE = named("shape", Shapes.COUNT + 2, id -> Shapes.key(shape(id)))
+    private static final Codec<Integer> SHAPE = named("shape", Shapes.COUNT + 3, id -> Shapes.key(shape(id)))
         .xmap(DesignCodecs::shape, id -> Shapes.isWord(id) ? id - Shapes.LETTERS + Shapes.COUNT : id);
     private static final Codec<Integer> DYE = named("dye", Dyes.COUNT, Dyes::name);
     private static final Codec<Distribution> DISTRIBUTION = constant("distribution", Distribution.values());
@@ -37,6 +37,10 @@ public final class DesignCodecs {
         Codec.intRange(Rocket.MIN_FLIGHT, Rocket.MAX_FLIGHT).fieldOf("flight").forGetter(Rocket::flight),
         STAR.listOf(1, Rocket.MAX_STARS_PER_STAGE).listOf(0, Rocket.MAX_STAGES).fieldOf("stages").forGetter(Rocket::stages)
     ).apply(i, Rocket::new));
+
+    /** What is on a drawing pattern. */
+    public static final Codec<String> DRAWING = Codec.STRING.validate(text -> Drawing.isDrawing(text)
+        ? DataResult.success(text) : DataResult.error(() -> "Not a Skybloom drawing"));
 
     private DesignCodecs() {}
 

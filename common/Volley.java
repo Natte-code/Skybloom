@@ -13,9 +13,15 @@ public final class Volley {
 
     private Volley() {}
 
+    /** Half the height in blocks of a text or a drawing; 0 for every other star. */
+    static double half(Star star) {
+        if (star.shape() == Shapes.DRAWING) return Drawing.dots(star.text()).stream().mapToDouble(Drawing.Dot::y).max().orElse(0);
+        return Shapes.isWord(star.shape()) ? Letters.of(star).stream().mapToDouble(Letters.Dot::y).max().orElse(0) : 0;
+    }
+
     /**
-     * How far above the burst each star of the rocket belongs, in firing order. Only words are ever
-     * moved: several of them are read like lines of text, with the last one where the rocket is.
+     * How far above the burst each star of the rocket belongs, in firing order. Only words and
+     * drawings are ever moved: several of them are read like lines of text, with the last one where the rocket is.
      */
     static double[] lifts(Rocket rocket) {
         List<Star> stars = rocket.stages().stream().flatMap(List::stream).toList();
@@ -23,7 +29,7 @@ public final class Volley {
         double up = 0, below = 0;
         for (int i = stars.size() - 1; i >= 0; i--) {
             if (!Shapes.isWord(stars.get(i).shape())) continue;
-            double half = Letters.of(stars.get(i)).stream().mapToDouble(Letters.Dot::y).max().orElse(0);
+            double half = half(stars.get(i));
             if (below > 0) up += below + WORD_GAP + half;
             lifts[i] = up;
             below = half;

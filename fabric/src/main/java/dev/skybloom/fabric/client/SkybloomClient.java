@@ -44,6 +44,7 @@ public final class SkybloomClient implements ClientModInitializer {
 
     @Override public void onInitializeClient() {
         HandledScreens.register(TableMenu.TYPE, TableScreen::new);
+        SkybloomItems.openDrawing = (drawing, hand) -> MinecraftClient.getInstance().setScreen(new DrawingScreen(drawing, hand));
         ColorProviderRegistry.ITEM.register((stack, layer) -> {
             Star star = stack.get(SkybloomItems.STAR_DESIGN);
             return layer == 0 && star != null ? 0xff000000 | Dyes.mix(star.colors()) : -1;

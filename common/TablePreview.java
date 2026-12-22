@@ -71,8 +71,10 @@ public final class TablePreview {
         lifts = design instanceof Rocket rocket ? Volley.lifts(rocket) : new double[1];
         double highest = java.util.Arrays.stream(lifts).max().orElse(0);
         for (int i = 0; i < lifts.length; i++) if (highest > 0 && Shapes.isWord(stars.get(i).shape())) lifts[i] -= highest / 2;
-        blocksHigh = BLOCKS_HIGH + highest;
-        blocksWide = stars.stream().anyMatch(star -> Shapes.isWord(star.shape())) ? WORDS_WIDE : 0;
+        double tallest = stars.stream().mapToDouble(Volley::half).max().orElse(0);
+        blocksHigh = Math.max(BLOCKS_HIGH, 2 * tallest + 6) + highest;
+        blocksWide = stars.stream().mapToDouble(star -> star.shape() == Shapes.DRAWING ? Drawing.width(star.text()) + 5
+            : Shapes.isWord(star.shape()) ? WORDS_WIDE : 0).max().orElse(0);
         restart();
     }
 

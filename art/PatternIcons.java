@@ -13,6 +13,8 @@ public class PatternIcons {
     interface Shape { Point tip(int i, int t); }
     record Icon(String key, int count, int start, int end, int pitch, int roll, Shape shape) {}
 
+    /** A face: column and ten times the row. */
+    static final int[] SMILE = {12, 13, 14, 15, 16, 21, 27, 30, 38, 40, 43, 45, 48, 50, 58, 60, 62, 66, 68, 70, 73, 74, 75, 78, 81, 87, 92, 93, 94, 95, 96};
     static final java.util.List<Letters.Dot> LETTER = Letters.dots("A", 400), OUTLINE = Letters.dots("L", true, 400);
 
     static final Icon[] ICONS = {
@@ -114,7 +116,8 @@ public class PatternIcons {
             return new Point(v.x(), v.y(), v.z());
         }),
         new Icon("letters", LETTER.size(), 0, 0, 0, 0, (i,t) -> new Point(LETTER.get(i).x(), LETTER.get(i).y(), 0)),
-        new Icon("outline_letters", OUTLINE.size(), 0, 0, 0, 0, (i,t) -> new Point(OUTLINE.get(i).x(), OUTLINE.get(i).y(), 0))
+        new Icon("outline_letters", OUTLINE.size(), 0, 0, 0, 0, (i,t) -> new Point(OUTLINE.get(i).x(), OUTLINE.get(i).y(), 0)),
+        new Icon("drawing", SMILE.length, 0, 0, 0, 0, (i,t) -> new Point(SMILE[i] % 10, -SMILE[i] / 10, 0))
     };
 
     static BufferedImage paper() {

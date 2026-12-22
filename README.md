@@ -64,6 +64,16 @@ sky, readable from every side.
   hollow letters. They look best in short words.
 - They are not among the 24 patterns in the journal. Rename it to write something else.
 
+## Draw your own
+
+The **Drawing Pattern** is paper + gunpowder + a painting. Use it to open the
+drawing screen: 8, 16 or 32 pixels square, all 16 dyes, fill, mirror, undo and a live
+preview. Right-click erases and middle-click picks up a color.
+
+Craft it with gunpowder into a star; it needs no dyes, since every pixel already has
+its color. Fades and modifiers work as usual. One star holds one drawing, and
+several in one rocket stack from the top down.
+
 ## Launch challenges
 
 **Light the Fuse** goes to the player who placed a cake or mortar when redstone
@@ -160,7 +170,7 @@ measured in game yet, so larger shells wait until they have.
 
 With cheats on, `/skybloom show` plays a choreographed show in front of you and
 `/skybloom launch <shape>` shows a single one; `/skybloom launch letters <text>`
-and `outline_letters <text>` write a text. The Skybloom creative tab has a
+and `outline_letters <text>` write a text, and `drawing` shows a picture. The Skybloom creative tab has a
 finished star, rocket and shell for every shape, and every cake that can be found.
 
 The mod must be installed on both sides to see these bursts. The four effects

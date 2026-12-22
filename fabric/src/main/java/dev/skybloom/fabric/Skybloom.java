@@ -1,6 +1,7 @@
 package dev.skybloom.fabric;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
+import dev.skybloom.DrawingEdit;
 import dev.skybloom.Letters;
 import dev.skybloom.Patterns;
 import dev.skybloom.Star;
@@ -94,6 +95,14 @@ public final class Skybloom implements ModInitializer {
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> awards.disconnect(handler.player.getUuid()));
         PayloadTypeRegistry.playS2C().register(LaunchPayload.ID, LaunchPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(DrawingPayload.ID, DrawingPayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(DrawingPayload.ID, (payload, context) -> {
+            try {
+                SkybloomItems.draw(context.player(), DrawingEdit.decode(payload.data()));
+            } catch (IllegalArgumentException broken) {
+                // Not from our screen; the pattern stays as it is.
+            }
+        });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> refreshTag(handler.player));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, player, alive) -> refreshTag(player));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
@@ -118,6 +127,8 @@ public final class Skybloom implements ModInitializer {
                     // The first four keep the data pack's own colors; the rest have none, so show a design.
                     effect <= Shapes.PEONY ? null : Showcase.star(effect))));
             }
+            launch.then(CommandManager.literal(Patterns.DRAWING.key())
+                .executes(ctx -> launch(ctx.getSource(), Shapes.DRAWING, Showcase.star(Shapes.DRAWING))));
             for (Patterns.Pattern words : Patterns.WORDS) {
                 launch.then(CommandManager.literal(words.key()).then(CommandManager.argument("text", StringArgumentType.greedyString())
                     .executes(ctx -> launchText(ctx.getSource(), words.id(), StringArgumentType.getString(ctx, "text")))));

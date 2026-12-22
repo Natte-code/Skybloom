@@ -122,7 +122,7 @@ public final class TableMenu extends ScreenHandler {
             }
         }
         return new Table.Item(Registries.ITEM.getId(stack.getItem()).toString(), stack.getCount(), star, rocket,
-            SkybloomItems.letters(stack));
+            SkybloomItems.own(stack));
     }
 
     /** What the screen shows. */

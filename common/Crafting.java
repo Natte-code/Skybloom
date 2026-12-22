@@ -86,8 +86,13 @@ public final class Crafting {
             return new Slot(itemId, Letters.clean(name).getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
 
+        /** A drawing pattern with this on it. */
+        public static Slot drawing(String drawing) {
+            return new Slot(Patterns.DRAWING.itemId(), drawing.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+
         private String text() {
-            return skybloomData == null || Patterns.WORDS.stream().noneMatch(p -> p.itemId().equals(itemId)) ? ""
+            return skybloomData == null || Patterns.OWN.stream().noneMatch(p -> p.itemId().equals(itemId)) ? ""
                 : new String(skybloomData, java.nio.charset.StandardCharsets.UTF_8);
         }
 
@@ -158,7 +163,8 @@ public final class Crafting {
      * {@link Distribution#MIXED}; fades and other distributions come from the fade recipe and
      * the Pyrotechnic Table. The pattern stays in the grid, see {@link #remainders}.
      *
-     * <p>Also empty for a letters pattern that nobody has named.
+     * <p>Also empty for a letters pattern that nobody has named. A drawing pattern takes no dyes,
+     * since the drawing has its own colors, and gives nothing while it is empty.
      */
     public static Optional<Star> star(List<Slot> grid) {
         return matchStar(grid).map(StarMatch::star);
@@ -219,7 +225,15 @@ public final class Crafting {
                 return Optional.empty();
             }
         }
-        if (pattern == null || gunpowder != 1 || colors.isEmpty()) {
+        if (pattern == null || gunpowder != 1) {
+            return Optional.empty();
+        }
+        if (pattern == Patterns.DRAWING) {
+            // It has its own colors; a dye would be used up for nothing.
+            if (!colors.isEmpty()) return Optional.empty();
+            colors = Drawing.colors(grid.get(patternSlot).text());
+        }
+        if (colors.isEmpty()) {
             return Optional.empty();
         }
         try {

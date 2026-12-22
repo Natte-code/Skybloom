@@ -46,6 +46,8 @@ public final class Shapes {
     public static final int LETTERS = 64;
     /** Words in thick letters of which only the edge is drawn. */
     public static final int OUTLINE_LETTERS = 65;
+    /** A picture, see {@link Drawing}. */
+    public static final int DRAWING = 66;
 
     /** Number of ordinary shapes; their ids are {@code 0..COUNT-1}. */
     public static final int COUNT = 24;
@@ -65,9 +67,9 @@ public final class Shapes {
         }
     }
 
-    /** Whether stars of this shape write a text. */
+    /** Whether stars of this shape carry something of the player's own: a text or a drawing. */
     public static boolean isWord(int id) {
-        return id == LETTERS || id == OUTLINE_LETTERS;
+        return id == LETTERS || id == OUTLINE_LETTERS || id == DRAWING;
     }
 
     /** Whether {@code id} is one of the {@value #COUNT} shape ids or {@linkplain #isWord words}. */
@@ -93,7 +95,7 @@ public final class Shapes {
      */
     public static String key(int id) {
         requireKnown(id);
-        return id == LETTERS ? "letters" : id == OUTLINE_LETTERS ? "outline_letters" : KEYS[id];
+        return id == LETTERS ? "letters" : id == OUTLINE_LETTERS ? "outline_letters" : id == DRAWING ? "drawing" : KEYS[id];
     }
 
     /**

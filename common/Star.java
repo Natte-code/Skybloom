@@ -17,7 +17,8 @@ import java.util.Set;
  * <p>Wire format, big-endian, {@link #encodedSize()} bytes, at most {@value #MAX_ENCODED_SIZE}:
  * shape (1), color count (1), colors (1 each), fade count (1), fades (1 each), distribution id
  * (1), modifier count (1), modifier ids (1 each, strictly ascending). A star that
- * {@linkplain Shapes#isWord writes} then has its text: length (1), characters (1 each). Every byte is unsigned.
+ * {@linkplain Shapes#isWord writes} then has its text: length (1), characters (1 each). One of the
+ * shape {@link Shapes#DRAWING} has its {@link Drawing} there instead. Every byte is unsigned.
  * Ascending modifier ids make the encoding canonical: one star has exactly one byte form.
  *
  * <p>Nulls: a null distribution, list, set or element throws {@link NullPointerException}. Every
@@ -31,7 +32,7 @@ import java.util.Set;
  *                     repeats are allowed
  * @param distribution how the base colors spread over the particles
  * @param modifiers    0 to {@value #MAX_MODIFIERS} distinct modifiers; iterates in id order
- * @param text         what a star of a {@linkplain Shapes#isWord word shape} writes, see {@link Letters#clean}; empty for
+ * @param text         what a star of a {@linkplain Shapes#isWord word shape} writes, see {@link Letters#clean}, or its {@link Drawing}; empty for
  *                     every other shape
  */
 public record Star(int shape, List<Integer> colors, List<Integer> fades, Distribution distribution,
@@ -43,7 +44,7 @@ public record Star(int shape, List<Integer> colors, List<Integer> fades, Distrib
     public static final int DYES = 16;
     /** Largest possible {@link #encodedSize()}. */
     public static final int MAX_ENCODED_SIZE = 1 + 1 + MAX_COLORS + 1 + MAX_FADES + 1 + 1 + MAX_MODIFIERS
-        + 1 + Letters.MAX_LENGTH;
+        + Math.max(1 + Letters.MAX_LENGTH, Drawing.MAX_ENCODED_SIZE);
 
     public Star {
         if (!isKnownShape(shape)) {
@@ -68,7 +69,7 @@ public record Star(int shape, List<Integer> colors, List<Integer> fades, Distrib
             throw new IllegalArgumentException("at most " + MAX_MODIFIERS + " modifiers but got " + copy.size());
         }
         modifiers = Collections.unmodifiableSet(copy);
-        if (Shapes.isWord(shape) ? !Letters.isText(text) : !text.isEmpty()) {
+        if (shape == Shapes.DRAWING ? !Drawing.isDrawing(text) : Shapes.isWord(shape) ? !Letters.isText(text) : !text.isEmpty()) {
             throw new IllegalArgumentException("shape " + shape + " cannot write \"" + text + "\"");
         }
     }
@@ -80,10 +81,13 @@ public record Star(int shape, List<Integer> colors, List<Integer> fades, Distrib
 
     /**
      * For designs written by hand, which must never fail to load: letters without a text write a
-     * question mark, and other shapes ignore the text.
+     * question mark, a broken drawing becomes a heart, and other shapes ignore the text.
      */
     public static Star lenient(int shape, List<Integer> colors, List<Integer> fades, Distribution distribution,
                                Set<Modifier> modifiers, String text) {
+        if (shape == Shapes.DRAWING) {
+            return new Star(shape, colors, fades, distribution, modifiers, Drawing.isDrawing(text) ? text : Drawing.EXAMPLES.getFirst());
+        }
         String clean = Shapes.isWord(shape) ? Letters.clean(text) : "";
         return new Star(shape, colors, fades, distribution, modifiers, Shapes.isWord(shape) && clean.isEmpty() ? "?" : clean);
     }
@@ -100,7 +104,7 @@ public record Star(int shape, List<Integer> colors, List<Integer> fades, Distrib
     /** Number of bytes {@link #encode} writes. */
     public int encodedSize() {
         return 1 + 1 + colors.size() + 1 + fades.size() + 1 + 1 + modifiers.size()
-            + (Shapes.isWord(shape) ? 1 + text.length() : 0);
+            + (shape == Shapes.DRAWING ? Drawing.encodedSize(text) : Shapes.isWord(shape) ? 1 + text.length() : 0);
     }
 
     /**
@@ -119,7 +123,8 @@ public record Star(int shape, List<Integer> colors, List<Integer> fades, Distrib
         // Encode in ascending id order regardless of enum declaration order, so decode can
         // demand a canonical form.
         modifiers.stream().mapToInt(Modifier::id).sorted().forEach(id -> out.put((byte) id));
-        if (Shapes.isWord(shape)) Letters.encode(text, out);
+        if (shape == Shapes.DRAWING) Drawing.encode(text, out);
+        else if (Shapes.isWord(shape)) Letters.encode(text, out);
     }
 
     /**
@@ -150,7 +155,8 @@ public record Star(int shape, List<Integer> colors, List<Integer> fades, Distrib
                 previous = id;
                 modifiers.add(Modifier.byId(id));
             }
-            return new Star(shape, colors, fades, distribution, modifiers, Shapes.isWord(shape) ? Letters.decode(in) : "");
+            return new Star(shape, colors, fades, distribution, modifiers, 
+                shape == Shapes.DRAWING ? Drawing.decode(in) : Shapes.isWord(shape) ? Letters.decode(in) : "");
         } catch (BufferUnderflowException e) {
             throw new IllegalArgumentException("truncated star", e);
         }

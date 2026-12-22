@@ -51,6 +51,7 @@ public final class ClientRendererEvents {
 
     public ClientRendererEvents(IEventBus modEventBus) {
         modEventBus.addListener(this::registerPayloadHandlers);
+        SkybloomItems.openDrawing = (drawing, hand) -> Minecraft.getInstance().setScreen(new DrawingScreen(drawing, hand));
         modEventBus.addListener(RegisterColorHandlersEvent.Item.class, event -> event.register((stack, layer) -> {
             Star star = stack.get(SkybloomItems.STAR_DESIGN.get());
             return layer == 0 && star != null ? 0xff000000 | Dyes.mix(star.colors()) : -1;

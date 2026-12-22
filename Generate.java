@@ -46,7 +46,7 @@ class Generate {
         AdvancementResources.write(root);
         StringJoiner unlocked = new StringJoiner(",");
         List<Patterns.Pattern> patterns = new ArrayList<>(Patterns.ALL);
-        patterns.addAll(Patterns.WORDS);
+        patterns.addAll(Patterns.OWN);
         for (Patterns.Pattern p : patterns) {
             write(root, "data/skybloom/recipe/" + p.key() + "_pattern.json",
                 "{\"type\":\"minecraft:crafting_shapeless\",\"category\":\"misc\",\"ingredients\":["
@@ -122,6 +122,7 @@ class Generate {
         {"table.skybloom.blueprint.missing", "Items missing: point at Fill", "Peka p\u00e5 Fyll: n\u00e5got saknas"},
         {"table.skybloom.problem.no_pattern", "Add a pattern", "L\u00e4gg i ett m\u00f6nster"},
         {"table.skybloom.problem.no_text", "Name the pattern in an anvil", "D\u00f6p m\u00f6nstret i ett st\u00e4d"},
+        {"table.skybloom.problem.no_drawing", "Draw on the pattern first", "Rita p\u00e5 m\u00f6nstret f\u00f6rst"},
         {"table.skybloom.problem.no_color", "Add a dye", "L\u00e4gg i ett f\u00e4rg\u00e4mne"},
         {"table.skybloom.problem.same_modifier", "Modifiers clash", "Effekter krockar"},
         {"table.skybloom.problem.no_star", "Add a star", "L\u00e4gg i en stj\u00e4rna"},
@@ -153,6 +154,25 @@ class Generate {
         {"distribution.skybloom.core.hint", "The first color bursts inside the others", "F\u00f6rsta f\u00e4rgen sm\u00e4ller inuti de andra"},
     };
 
+    /** The drawing screen. PackTest measures what is on its buttons. */
+    static final String[][] DRAWING = {
+        {"drawing.skybloom.title", "Draw your firework", "Rita ditt fyrverkeri"},
+        {"drawing.skybloom.example", "Example", "Exempel"},
+        {"drawing.skybloom.clear", "Clear", "Rensa"},
+        {"drawing.skybloom.done", "Done", "Klar"},
+        {"drawing.skybloom.pencil.hint", "Pencil (right-click erases, middle-click picks a color)", "Penna (h\u00f6gerklick suddar, mittenklick v\u00e4ljer f\u00e4rg)"},
+        {"drawing.skybloom.eraser.hint", "Eraser", "Suddgummi"},
+        {"drawing.skybloom.fill.hint", "Fill an area", "Fyll en yta"},
+        {"drawing.skybloom.mirror.hint", "Mirror: draw both halves at once", "Spegla: rita b\u00e5da halvorna samtidigt"},
+        {"drawing.skybloom.undo.hint", "Undo (Ctrl+Z)", "\u00c5ngra (Ctrl+Z)"},
+        {"drawing.skybloom.redo.hint", "Redo (Ctrl+Y)", "G\u00f6r om (Ctrl+Y)"},
+        {"drawing.skybloom.size.hint", "%s x %s pixels", "%s x %s rutor"},
+        {"drawing.skybloom.example.hint", "Start from a finished picture", "B\u00f6rja fr\u00e5n en f\u00e4rdig bild"},
+        {"drawing.skybloom.clear.hint", "Start over with nothing", "B\u00f6rja om fr\u00e5n tomt"},
+        {"drawing.skybloom.done.hint", "Save and close", "Spara och st\u00e4ng"},
+        {"tooltip.skybloom.drawing.open", "Use to draw your own firework", "Anv\u00e4nd f\u00f6r att rita ett eget fyrverkeri"},
+    };
+
     static final List<String> ENGLISH = Patterns.ALL.stream()
         .map(p -> p.displayName().replace(" Pattern", "")).toList();
     static final List<String> SWEDISH = List.of("T\u00e5rpil", "Ring", "Palm", "Pion", "Spiral", "Saturnus",
@@ -167,8 +187,8 @@ class Generate {
             lang.add("  " + quote(p.translationKey()) + ": " + quote(pattern.formatted(shape)));
             lang.add("  " + quote("shape.skybloom." + p.key()) + ": " + quote(shape));
         }
-        for (Patterns.Pattern p : Patterns.WORDS) {
-            String letters = p == Patterns.LETTERS ? shapes == SWEDISH ? "Bokst\u00e4ver" : "Letters"
+        for (Patterns.Pattern p : Patterns.OWN) {
+            String letters = p == Patterns.DRAWING ? shapes == SWEDISH ? "Teckning" : "Drawing" : p == Patterns.LETTERS ? shapes == SWEDISH ? "Bokst\u00e4ver" : "Letters"
                 : shapes == SWEDISH ? "Konturbokst\u00e4ver" : "Outline Letters";
             lang.add("  " + quote(p.translationKey()) + ": " + quote(pattern.formatted(letters)));
             lang.add("  " + quote("shape.skybloom." + p.key()) + ": " + quote(letters));
@@ -176,6 +196,7 @@ class Generate {
         lang.add("  " + quote("tooltip.skybloom.letters.name") + ": " + quote(shapes == SWEDISH
             ? "Skriv ett namn i ett st\u00e4d: det blir texten p\u00e5 himlen" : "Name it in an anvil: that is what it writes in the sky"));
         lang.add("  " + quote("tooltip.skybloom.letters.writes") + ": " + quote(shapes == SWEDISH ? "Skriver: %s" : "Writes: %s"));
+        for (String[] text : DRAWING) lang.add("  " + quote(text[0]) + ": " + quote(text[shapes == ENGLISH ? 1 : 2]));
         for (String[] text : TABLE) lang.add("  " + quote(text[0]) + ": " + quote(text[shapes == ENGLISH ? 1 : 2]));
         CakeResources.texts(lang, shapes == ENGLISH);
         lang.add("  \"item.skybloom.star\": " + quote(star));

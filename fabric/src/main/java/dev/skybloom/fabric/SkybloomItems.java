@@ -2,6 +2,8 @@ package dev.skybloom.fabric;
 
 import dev.skybloom.DesignCodecs;
 import dev.skybloom.Distribution;
+import dev.skybloom.Drawing;
+import dev.skybloom.DrawingEdit;
 import dev.skybloom.Dyes;
 import dev.skybloom.Letters;
 import dev.skybloom.Modifier;
@@ -46,6 +48,10 @@ public final class SkybloomItems {
     public static final ComponentType<Rocket> ROCKET_DESIGN = Registry.register(Registries.DATA_COMPONENT_TYPE,
         id("rocket"), ComponentType.<Rocket>builder().codec(DesignCodecs.ROCKET).cache().build());
 
+    /** What the player drew on a drawing pattern. */
+    public static final ComponentType<String> DRAWING = Registry.register(Registries.DATA_COMPONENT_TYPE,
+        id("drawing"), ComponentType.<String>builder().codec(DesignCodecs.DRAWING).cache().build());
+
     public static final SimpleParticleType SPARK = Registry.register(Registries.PARTICLE_TYPE, id("spark"),
         FabricParticleTypes.simple());
 
@@ -65,6 +71,10 @@ public final class SkybloomItems {
     public static final List<Item> LETTERS = Patterns.WORDS.stream()
         .<Item>map(words -> Registry.register(Registries.ITEM, id(words.key() + "_pattern"), new LettersItem())).toList();
 
+    public static final Item DRAWING_PATTERN = Registry.register(Registries.ITEM, id(Patterns.DRAWING.key() + "_pattern"), new DrawingItem());
+    /** Opens the drawing screen; set by the client, since a server has no screens. */
+    public static java.util.function.BiConsumer<String, net.minecraft.util.Hand> openDrawing = (drawing, hand) -> {};
+
     private SkybloomItems() {}
 
     static Identifier id(String path) {
@@ -80,10 +90,11 @@ public final class SkybloomItems {
                 entries.add(TABLE_ITEM);
                 PATTERNS.forEach(entries::add);
                 LETTERS.forEach(entries::add);
+                entries.add(DRAWING_PATTERN);
                 for (int shape = 0; shape < Shapes.COUNT; shape++) entries.add(star(Showcase.star(shape)));
-                for (Patterns.Pattern words : Patterns.WORDS) entries.add(star(Showcase.star(words.id())));
+                for (Patterns.Pattern words : Patterns.OWN) entries.add(star(Showcase.star(words.id())));
                 for (int shape = 0; shape < Shapes.COUNT; shape++) entries.add(rocket(Showcase.rocket(shape), 1));
-                for (Patterns.Pattern words : Patterns.WORDS) entries.add(rocket(Showcase.rocket(words.id()), 1));
+                for (Patterns.Pattern words : Patterns.OWN) entries.add(rocket(Showcase.rocket(words.id()), 1));
                 ItemStack finale = rocket(Showcase.FINALE, 1);
                 finale.set(DataComponentTypes.ITEM_NAME, Text.translatable("item.skybloom.rocket.finale"));
                 entries.add(finale);
@@ -146,14 +157,28 @@ public final class SkybloomItems {
         }
     }
 
-    /** The shape, and for letters what they write. */
+    /** The shape, and for letters what they write or for a drawing its size. */
     private static MutableText shape(Star star) {
         MutableText shape = Text.translatable("shape.skybloom." + Shapes.key(star.shape()));
+        if (star.shape() == Shapes.DRAWING) return shape.append(" " + Drawing.size(star.text()) + " x " + Drawing.size(star.text()));
         return star.text().isEmpty() ? shape : shape.append(" \"" + star.text() + "\"");
     }
 
     static boolean isLetters(ItemStack stack) {
         return stack.getItem() instanceof LettersItem;
+    }
+
+    /** What the player put on a pattern: the text of a letters pattern or a drawing. Empty for everything else. */
+    static String own(ItemStack stack) {
+        return stack.isOf(DRAWING_PATTERN) ? stack.getOrDefault(DRAWING, "") : letters(stack);
+    }
+
+    /** Puts the drawing on the pattern in that hand, if there still is one. */
+    static void draw(net.minecraft.entity.player.PlayerEntity player, DrawingEdit edit) {
+        ItemStack stack = player.getStackInHand(edit.offHand() ? net.minecraft.util.Hand.OFF_HAND : net.minecraft.util.Hand.MAIN_HAND);
+        if (!stack.isOf(DRAWING_PATTERN)) return;
+        if (edit.drawing().isEmpty()) stack.remove(DRAWING);
+        else stack.set(DRAWING, edit.drawing());
     }
 
     /** What a letters pattern writes: its name from the anvil. Empty for everything else. */
@@ -219,6 +244,26 @@ public final class SkybloomItems {
             String text = letters(stack);
             lines.add((text.isEmpty() ? Text.translatable("tooltip.skybloom.letters.name")
                 : Text.translatable("tooltip.skybloom.letters.writes", text)).formatted(Formatting.GOLD));
+            lines.add(Text.translatable("tooltip.skybloom.reusable").formatted(Formatting.GRAY));
+        }
+    }
+
+    private static final class DrawingItem extends Item {
+        DrawingItem() {
+            super(new Item.Settings().maxCount(1));
+        }
+
+        @Override public net.minecraft.util.TypedActionResult<ItemStack> use(net.minecraft.world.World world,
+                net.minecraft.entity.player.PlayerEntity user, net.minecraft.util.Hand hand) {
+            ItemStack stack = user.getStackInHand(hand);
+            if (world.isClient) openDrawing.accept(own(stack), hand);
+            return net.minecraft.util.TypedActionResult.success(stack);
+        }
+
+        @Override public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> lines, TooltipType type) {
+            lines.add(Text.translatable("tooltip.skybloom.drawing.open").formatted(Formatting.GOLD));
+            int size = Drawing.size(own(stack));
+            if (size > 0) lines.add(Text.translatable("drawing.skybloom.size.hint", size, size).formatted(Formatting.GRAY));
             lines.add(Text.translatable("tooltip.skybloom.reusable").formatted(Formatting.GRAY));
         }
     }

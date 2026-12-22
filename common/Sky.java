@@ -22,7 +22,7 @@ public final class Sky {
     private static final int MEMORY = 512;
     /** Blocks within which a rocket-sized burst has every spark; bigger ones keep them longer. */
     private static final double FULL_DETAIL = 64;
-    private static final float WORD_SPARKS = 1.6f;
+    private static final float WORD_SPARKS = 1.6f, DRAWING_SPARKS = 2.6f;
     private static final int TAIL = 0xFFD9A0, TAIL_FADE = 0xB3541E;
     private static final BurstSound LIFT = new BurstSound("minecraft:entity.firework_rocket.launch", 2, 1.25f);
     /** Under the blast of a big shell: deep, and at full strength for whoever stands by the mortar. */
@@ -119,8 +119,8 @@ public final class Sky {
         double detail = Math.min(1, FULL_DETAIL * Math.max(1, caliber.spread) / Math.max(1, eye.distance(x, y, z)));
         List<Sparks.Spark> kept = thin(all, detail, word);
         float size = caliber.sparkSize * (float) Math.min(1.6, Math.sqrt(word ? 1 / detail : (double) all.size() / Math.max(1, kept.size())));
-        // Larger sparks turn the dots of a letter into strokes.
-        if (word) size *= WORD_SPARKS;
+        // Larger sparks turn the dots of a letter into strokes, and those of a drawing into areas.
+        if (word) size *= shape == Shapes.DRAWING ? DRAWING_SPARKS : WORD_SPARKS;
         for (int part = 0; part < caliber.openTicks; part++) {
             List<Sparks.Spark> sparks = new ArrayList<>();
             for (int i = part; i < kept.size(); i += caliber.openTicks) sparks.add(kept.get(i));

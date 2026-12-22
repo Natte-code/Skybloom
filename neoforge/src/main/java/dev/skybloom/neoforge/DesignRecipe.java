@@ -85,6 +85,7 @@ public final class DesignRecipe extends CustomRecipe {
                     ? Crafting.Slot.star(star)
                     : SkybloomItems.isLetters(stack)
                     ? Crafting.Slot.letters(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), SkybloomItems.letters(stack))
+                    : stack.is(SkybloomItems.DRAWING_PATTERN.get()) ? Crafting.Slot.drawing(SkybloomItems.own(stack))
                     : Crafting.Slot.of(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()));
         }
         return grid;
