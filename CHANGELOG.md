@@ -1,0 +1,40 @@
+# Changelog
+
+## 1.0.0 (not released yet)
+
+The first full version. Everything can be crafted in Survival.
+
+### Fireworks
+- 24 shapes, each with its own pattern, sound and way of moving, made of real particles that fly, fall and fade like
+  vanilla's firework sparks. Flat shapes turn towards whoever is watching.
+- Stars with one to four dyes, fades, six ways to spread the colors and up to three of six modifiers: trail,
+  twinkle, amethyst chime, gold glitter, honey and phantom membrane.
+- Rockets for hand, dispenser and elytra, with up to three stages of three stars. They hurt as much as a
+  vanilla rocket with one star, whatever is in them.
+- Letters and outlined letters that write a text from an anvil in the sky.
+- Drawings: your own pixel art on 8, 16 or 32 squares, drawn in the game and shown in the sky.
+
+### The Pyrotechnic Table
+- Stars, multi-stage rockets and blueprints with a free, moving preview.
+
+### Cakes and mortars
+- Cakes in four sizes that play a whole show, with aims and finales. Themed ones are found in chests, from common to
+  legendary, as often as the server's settings say.
+- A mortar that fires eight-inch shells, loaded by hand or hopper and lit by hand, fire or redstone.
+
+### Progress
+- An advancement tab, a pattern journal with ranks, and patterns to find in structures and buy from cartographers.
+
+### Commands
+- `/skybloom launch` for any shape, text or drawing, and `/skybloom show` for a choreographed show.
+
+### Settings, servers and other mods
+- Client settings: Reduced Flashes, amount of particles, drawing distance, volume and sound delay.
+- Bursts are no longer lost when a server runs slowly, down to about 7 ticks a second.
+- Limits on how many bursts a server sends to a player and handles for a world.
+- Far less work for the computer when words and drawings are shown, and for sparks in open air.
+- An API for other mods and a documented item format for data packs, see [docs/API.md](docs/API.md).
+
+### Changed since the alphas
+- The license is now the Skybloom License: give credit, and keep it free.
+- All text is in English.
