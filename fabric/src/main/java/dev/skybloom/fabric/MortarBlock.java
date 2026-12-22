@@ -30,7 +30,7 @@ import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 
-/** A steel tube for one eight-inch shell at a time. Unlike a cake it is loaded again and again. */
+/** A steel tube for one shell at a time, of any size. Unlike a cake it is loaded again and again. */
 final class MortarBlock extends BlockWithEntity {
     private static final MapCodec<MortarBlock> CODEC = createCodec(MortarBlock::new);
     private static final VoxelShape SHAPE = createCuboidShape(3, 0, 3, 13, 14, 13);

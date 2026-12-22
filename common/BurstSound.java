@@ -153,7 +153,7 @@ public record BurstSound(String sound, float volume, float pitch) {
             Ear ear = new Ear(x, y, z, lx, ly, lz);
             long start = tick + Effects.wait(star);
             double wide = Effects.size(star);
-            boolean shell = caliber == Caliber.EIGHT_INCH, big = shell || wide > 1;
+            boolean shell = caliber.isShell(), big = shell || wide > 1;
             // What is wider is louder and deeper.
             double level = caliber.volume * (0.4 + 0.6 * wide), pitch = caliber.pitch * Math.pow(wide, -0.3) * (0.97 + 0.06 * share(seed ^ start, x));
 
@@ -163,7 +163,7 @@ public record BurstSound(String sound, float volume, float pitch) {
             if (!blasts) hear(big ? LARGE_BLAST : BLAST, 0.6 * level, pitch, start, ear);
             // The last places are for the blasts of other bursts.
             if (pending.size() >= capacity - capacity / 4) return added;
-            if (shell) hear(EXPLODE, 1.6, 0.6, start, ear);
+            if (caliber.bang > 0) hear(EXPLODE, caliber.bang, 0.86 * caliber.pitch, start, ear);
             else if (wide == 2) hear(EXPLODE, 0.7, 0.8, start, ear);
             // It comes back from the hills, the later the further away it is. A cake has too many shots for that.
             if (caliber != Caliber.CAKE && wide >= 1) {
@@ -195,10 +195,11 @@ public record BurstSound(String sound, float volume, float pitch) {
         }
 
         /** What is heard where a cake or a mortar throws its shot. */
-        void lift(boolean mortar, double x, double y, double z, long tick, double lx, double ly, double lz) {
+        void lift(Caliber caliber, double x, double y, double z, long tick, double lx, double ly, double lz) {
             Ear ear = new Ear(x, y, z, lx, ly, lz);
             double vary = 0.95 + 0.1 * share(tick, x);
-            if (mortar) hear(EXPLODE, 1, 0.55, tick, ear);
+            boolean mortar = caliber.isShell();
+            if (mortar) hear(EXPLODE, caliber.volume / Caliber.EIGHT_INCH.volume, 0.79 * caliber.pitch, tick, ear);
             hear("minecraft:entity.firework_rocket.launch", mortar ? 0.8 : 0.45, (mortar ? 0.7 : 1.25) * vary, tick, ear);
         }
 

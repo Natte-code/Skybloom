@@ -208,10 +208,16 @@ loot tables `skybloom:cakes/<rarity>`.
 
 ## The mortar
 
-The mortar fires an eight-inch shell, almost three times as wide as a rocket, and can be loaded again.
+The mortar fires shells of three sizes and can be loaded again.
+
+| Shell | Thrown by | Width against a rocket | Height |
+|---|---|---|---|
+| Three-inch | 1 gunpowder | 1.4 times | 38 blocks |
+| Five-inch | 3 gunpowder | 2 times | 49 blocks |
+| Eight-inch | 1 TNT | 2.8 times | 60 blocks |
 
 - **Mortar**: four copper ingots and two iron ingots around smooth stone, see the recipe book.
-- **Shell**: paper + string + TNT + one to three stars. Makes two.
+- **Shell**: paper + string + one to three stars + the gunpowder or TNT above. Makes two.
 
 Use a shell on the mortar or let a hopper load it, then light it like a cake. Redstone
 fires once each time the signal turns on. A comparator shows whether it is loaded.
@@ -223,7 +229,7 @@ measured in game yet, so larger shells wait until they have.
 With cheats on, `/skybloom show` plays a choreographed show in front of you and
 `/skybloom launch <shape>` shows a single one; `/skybloom launch letters <text>`
 and `outline_letters <text>` write a text, and `drawing` shows a picture. The Skybloom creative tab has a
-finished star, rocket and shell for every shape, and every cake that can be found.
+finished star, rocket and shell of each size for every shape, and every cake that can be found.
 
 ## Conduct a show
 

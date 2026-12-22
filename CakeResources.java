@@ -10,6 +10,8 @@ class CakeResources {
         {"block.skybloom.large_cake", "Large Firework Cake"},
         {"block.skybloom.grand_cake", "Grand Firework Cake"},
         {"block.skybloom.mortar", "Firework Mortar"},
+        {"item.skybloom.three_inch_shell", "Three-Inch Shell"},
+        {"item.skybloom.five_inch_shell", "Five-Inch Shell"},
         {"item.skybloom.eight_inch_shell", "Eight-Inch Shell"},
         {"cake.skybloom.named", "%s (%s)"},
         {"tooltip.skybloom.cake.shots", "%s shots"},

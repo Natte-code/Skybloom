@@ -4,6 +4,7 @@ import dev.skybloom.Cake;
 import dev.skybloom.CakeCodecs;
 import dev.skybloom.CakeLoot;
 import dev.skybloom.CakeThemes;
+import dev.skybloom.Caliber;
 import dev.skybloom.Rocket;
 import dev.skybloom.Shapes;
 import dev.skybloom.Showcase;
@@ -51,8 +52,9 @@ public final class SkybloomCakes {
         new MortarBlock(AbstractBlock.Settings.create().strength(3).sounds(BlockSoundGroup.COPPER).nonOpaque()));
     private static final Item MORTAR_ITEM = Registry.register(Registries.ITEM, SkybloomItems.id("mortar"),
         new BlockItem(MORTAR, new Item.Settings()));
-    /** Carries the same data as a rocket. */
-    static final Item SHELL = Registry.register(Registries.ITEM, SkybloomItems.id("eight_inch_shell"), new ShellItem());
+    /** In the order of {@link Caliber#SHELLS}. Each carries the same data as a rocket. */
+    static final List<ShellItem> SHELLS = Caliber.SHELLS.stream().map(caliber ->
+        Registry.register(Registries.ITEM, SkybloomItems.id(caliber.item), new ShellItem(caliber))).toList();
 
     static final BlockEntityType<CakeBlockEntity> CAKE_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE,
         SkybloomItems.id("cake"), BlockEntityType.Builder.create(CakeBlockEntity::new, CAKES.toArray(Block[]::new)).build(null));
@@ -83,8 +85,8 @@ public final class SkybloomCakes {
         return stack;
     }
 
-    public static ItemStack shell(Rocket design, int count) {
-        ItemStack stack = new ItemStack(SHELL, count);
+    public static ItemStack shell(Caliber caliber, Rocket design, int count) {
+        ItemStack stack = new ItemStack(SHELLS.get(Caliber.SHELLS.indexOf(caliber)), count);
         stack.set(SkybloomItems.ROCKET_DESIGN, design);
         return stack;
     }
@@ -100,7 +102,7 @@ public final class SkybloomCakes {
         }
         entries.add(MORTAR_ITEM);
         for (int shape = 0; shape < Shapes.COUNT; shape++) {
-            entries.add(shell(Rocket.single(Rocket.MAX_FLIGHT, List.of(Showcase.star(shape))), 1));
+            for (Caliber caliber : Caliber.SHELLS) entries.add(shell(caliber, Rocket.single(Rocket.MAX_FLIGHT, List.of(Showcase.star(shape))), 1));
         }
     }
 
@@ -143,9 +145,12 @@ public final class SkybloomCakes {
         }
     }
 
-    private static final class ShellItem extends Item {
-        ShellItem() {
+    static final class ShellItem extends Item {
+        final Caliber caliber;
+
+        ShellItem(Caliber caliber) {
             super(new Item.Settings());
+            this.caliber = caliber;
         }
 
         @Override public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> lines, TooltipType type) {

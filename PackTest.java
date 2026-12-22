@@ -156,8 +156,10 @@ class PackTest {
             }
             assert found == (block.equals("mortar") ? 2 : 4) : block;
         }
-        item(jar, "eight_inch_shell", "eight_inch_shell");
-        assert keys.contains("item.skybloom.eight_inch_shell");
+        for (Caliber caliber : Caliber.SHELLS) {
+            item(jar, caliber.item, caliber.item);
+            assert keys.contains("item.skybloom." + caliber.item) : caliber;
+        }
         for (Enum<?>[] parts : List.<Enum<?>[]>of(Cake.Rarity.values(), Cake.Aim.values(), Cake.Finale.values()))
             for (Enum<?> part : parts) assert keys.contains(Cake.key(part)) : part;
         for (CakeThemes.Theme theme : CakeThemes.ALL) {

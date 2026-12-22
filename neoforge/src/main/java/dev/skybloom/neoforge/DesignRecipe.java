@@ -64,7 +64,7 @@ public final class DesignRecipe extends CustomRecipe {
                     .map(rocket -> SkybloomItems.rocket(rocket, Crafting.ROCKETS_PER_CRAFT)).orElse(ItemStack.EMPTY);
             case CAKE -> CakeCrafting.cake(grid).map(made -> SkybloomCakes.cake(made.size(), made.cake())).orElse(ItemStack.EMPTY);
             case SHELL -> CakeCrafting.shell(grid)
-                    .map(shell -> SkybloomCakes.shell(shell, CakeCrafting.SHELLS_PER_CRAFT)).orElse(ItemStack.EMPTY);
+                    .map(made -> SkybloomCakes.shell(made.caliber(), made.design(), CakeCrafting.SHELLS_PER_CRAFT)).orElse(ItemStack.EMPTY);
         };
     }
 

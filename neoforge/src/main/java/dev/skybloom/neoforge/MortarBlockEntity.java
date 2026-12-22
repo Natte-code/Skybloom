@@ -36,7 +36,7 @@ final class MortarBlockEntity extends FuseBlockEntity implements WorldlyContaine
     }
 
     static boolean isShell(ItemStack stack) {
-        return stack.is(SkybloomCakes.SHELL.get()) && stars(stack) > 0;
+        return stack.getItem() instanceof SkybloomCakes.ShellItem && stars(stack) > 0;
     }
 
     private static int stars(ItemStack stack) {
@@ -61,6 +61,7 @@ final class MortarBlockEntity extends FuseBlockEntity implements WorldlyContaine
         }
         // Empty before anything is fired or anyone is told, so the shell can never be both used and kept.
         Rocket design = isShell(shell) ? shell.get(SkybloomItems.ROCKET_DESIGN.get()) : null;
+        Caliber caliber = design == null ? null : ((SkybloomCakes.ShellItem) shell.getItem()).caliber;
         shell = ItemStack.EMPTY;
         fuse = 0;
         level.setBlock(worldPosition, getBlockState().setValue(FuseBlock.LIT, false).setValue(MortarBlock.LOADED, false), Block.UPDATE_ALL);
@@ -68,9 +69,9 @@ final class MortarBlockEntity extends FuseBlockEntity implements WorldlyContaine
         if (design == null) return;
         long now = Math.max(0L, level.getGameTime());
         for (int s = 0; s < design.stages().size(); s++) {
-            int height = 60 + 6 * s, rise = 48 + s * Rocket.STAGE_GAP_TICKS;
+            int height = caliber.height + 6 * s, rise = caliber.rise + s * Rocket.STAGE_GAP_TICKS;
             for (Star star : design.stages().get(s)) {
-                Shells.fire(level, () -> ShellEvent.fire(Caliber.EIGHT_INCH, star, x, y, z, 0, 0, height, now, rise));
+                Shells.fire(level, () -> ShellEvent.fire(caliber, star, x, y, z, 0, 0, height, now, rise));
             }
         }
         smoke(level, x, y, z, 12);

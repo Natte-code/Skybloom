@@ -54,14 +54,21 @@ final class CakeTextures {
         model("block/mortar_loaded", textures + tube + ",{\"from\":[5,2,5],\"to\":[11,10,11],\"faces\":{\"up\":{\"uv\":[2,2,14,14],\"texture\":\"#shell\"}}}]}");
         model("item/mortar", "{\"parent\":\"skybloom:block/mortar\"}");
 
+        shell("three_inch_shell", 3.7);
+        shell("five_inch_shell", 4.9);
+        shell("eight_inch_shell", 6.2);
+    }
+
+    private static void shell(String name, double radius) throws Exception {
+        int middle = (int) Math.round(15.2 - radius);
         BufferedImage shell = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
-            double d = Math.hypot(x - 7.5, y - 9);
-            if (d < 6.2) shell.setRGB(x, y, d > 5.2 ? 0xFF39383A : y == 9 || x == 7 ? GOLD : x + y < 13 ? 0xFFA9825A : x + y > 20 ? 0xFF5E4329 : 0xFF7A5A3A);
+            double d = Math.hypot(x - 7.5, y - middle);
+            if (d < radius) shell.setRGB(x, y, d > radius - 1 ? 0xFF39383A : y == middle || x == 7 ? GOLD : x + y < middle + 4 ? 0xFFA9825A : x + y > middle + 11 ? 0xFF5E4329 : 0xFF7A5A3A);
         }
-        for (int i = 0; i < 4; i++) shell.setRGB(8 + i, 3 - i, i == 3 ? GOLD : 0xFFB9B2A4);
-        write("item/eight_inch_shell", shell);
-        model("item/eight_inch_shell", "{\"parent\":\"minecraft:item/generated\",\"textures\":{\"layer0\":\"skybloom:item/eight_inch_shell\"}}");
+        for (int i = 0; i < 4; i++) shell.setRGB(8 + i, (int) Math.round(middle - radius) - i, i == 3 ? GOLD : 0xFFB9B2A4);
+        write("item/" + name, shell);
+        model("item/" + name, "{\"parent\":\"minecraft:item/generated\",\"textures\":{\"layer0\":\"skybloom:item/" + name + "\"}}");
     }
 
     private static BufferedImage top(Box box) {

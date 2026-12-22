@@ -131,7 +131,15 @@ public final class CakeTest {
                 grid(string, "minecraft:paper", Crafting.STAR_ITEM)))
             assert CakeCrafting.cake(bad).isEmpty() && CakeCrafting.shell(bad).isEmpty() : bad;
         List<Crafting.Slot> shell = grid("minecraft:paper", string, CakeCrafting.CHARGE, a, b);
-        assert CakeCrafting.shell(shell).orElseThrow().equals(Rocket.single(3, List.of(a, b)));
+        assert CakeCrafting.shell(shell).orElseThrow().equals(new CakeCrafting.Shell(Caliber.EIGHT_INCH, Rocket.single(3, List.of(a, b))));
+        String gun = Crafting.GUNPOWDER;
+        assert CakeCrafting.shell(grid("minecraft:paper", string, gun, a)).orElseThrow().caliber() == Caliber.THREE_INCH;
+        assert CakeCrafting.shell(grid("minecraft:paper", string, gun, gun, gun, a, b, c)).orElseThrow().caliber() == Caliber.FIVE_INCH;
+        for (List<Crafting.Slot> bad : List.of(grid("minecraft:paper", string, a), grid("minecraft:paper", string, gun, gun, a),
+                grid("minecraft:paper", string, gun, gun, gun, gun, a), grid("minecraft:paper", string, gun, CakeCrafting.CHARGE, a),
+                grid("minecraft:paper", string, CakeCrafting.CHARGE, CakeCrafting.CHARGE, a), grid("minecraft:paper", string, gun), grid(string, gun, a)))
+            assert CakeCrafting.shell(bad).isEmpty() : bad;
+        assert Caliber.SHELLS.equals(List.of(Caliber.THREE_INCH, Caliber.FIVE_INCH, Caliber.EIGHT_INCH));
         assert CakeCrafting.shell(grid("minecraft:paper", string, CakeCrafting.CHARGE, a, a, a, a)).isEmpty();
         // No grid may match two of our recipes: which one wins would be chance.
         List<Object> pool = new ArrayList<>(List.of(string, powder, CakeCrafting.CHARGE, Crafting.GUNPOWDER, "minecraft:red_dye", "skybloom:ring_pattern", a, b));
@@ -302,7 +310,7 @@ public final class CakeTest {
             assert one.sparks == Sparks.of(shape, star, Facing.basis(0, 100, 30, 0, 65, 0, 0), 1).size() && one.flashes == 1 : Shapes.key(shape) + " " + one.sparks;
         }
 
-        for (var caliber : List.of(Caliber.CAKE, Caliber.EIGHT_INCH)) {
+        for (var caliber : List.of(Caliber.CAKE, Caliber.THREE_INCH, Caliber.FIVE_INCH, Caliber.EIGHT_INCH)) {
             for (int shape = 0; shape < Shapes.COUNT; shape++) {
                 var demo = new Sky(17);
                 var seen = new Counter();
@@ -347,6 +355,20 @@ public final class CakeTest {
         System.out.printf("Worst case: %d bursts, %d particles alive at most, %d new in one tick, slowest tick %.1f ms%n",
             bursts, most, counter.worstTick, slowest / 1e6);
 
+        // Every larger size is wider, higher and drawn with at least as many sparks than the one before.
+        double width = 0;
+        int sparks = 0, height = 0;
+        for (Caliber caliber : Caliber.SHELLS) {
+            Counter seen = new Counter();
+            Sky one = new Sky(3);
+            one.burst(Shapes.PEONY, star(Shapes.PEONY, 1), caliber, 0, 110, 30, 10, near, seen);
+            for (int t = 11; t < 15; t++) one.tick(t, near, seen);
+            assert seen.farthest > 1.2 * width && seen.sparks >= sparks && caliber.height > height : caliber;
+            width = seen.farthest;
+            sparks = seen.sparks;
+            height = caliber.height;
+        }
+
         // An eight-inch shell opens wider than a rocket, over several ticks, and thins out far away.
         Counter big = new Counter(), far = new Counter(), small = new Counter();
         new Sky(3).burst(Shapes.PEONY, star(Shapes.PEONY, 1), Caliber.ROCKET, 0, 100, 30, 10, near, small);
@@ -361,7 +383,7 @@ public final class CakeTest {
         assert far.sparks < big.sparks * 0.8 && far.sparks > 100 : far.sparks + " of " + big.sparks;
 
         // Its explosion is heard with the burst, not with the launch, and only big shells have one.
-        for (Caliber caliber : List.of(Caliber.CAKE, Caliber.EIGHT_INCH)) {
+        for (Caliber caliber : List.of(Caliber.CAKE, Caliber.THREE_INCH, Caliber.FIVE_INCH, Caliber.EIGHT_INCH)) {
             Sky loud = new Sky(5);
             List<String> heard = new ArrayList<>();
             Counter listen = new Counter() {
@@ -374,7 +396,7 @@ public final class CakeTest {
             for (long t = 100; t < 148; t++) loud.tick(t, near, listen);
             assert heard.isEmpty() : heard;
             for (long t = 148; t < 160; t++) loud.tick(t, near, listen);
-            assert heard.contains("minecraft:entity.generic.explode") == (caliber == Caliber.EIGHT_INCH) && heard.stream().anyMatch(s -> s.contains("blast")) : heard;
+            assert heard.contains("minecraft:entity.generic.explode") == (caliber == Caliber.FIVE_INCH || caliber == Caliber.EIGHT_INCH) && heard.stream().anyMatch(s -> s.contains("blast")) : heard;
         }
 
         // Late, early and too many shots are dropped; a new world starts empty.

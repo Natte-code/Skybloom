@@ -3,6 +3,7 @@ package dev.skybloom.neoforge;
 import dev.skybloom.Cake;
 import dev.skybloom.CakeCodecs;
 import dev.skybloom.CakeThemes;
+import dev.skybloom.Caliber;
 import dev.skybloom.Rocket;
 import dev.skybloom.Shapes;
 import dev.skybloom.Showcase;
@@ -58,8 +59,9 @@ public final class SkybloomCakes {
     static final DeferredBlock<MortarBlock> MORTAR_BLOCK = BLOCKS.register("mortar", () -> new MortarBlock(
             BlockBehaviour.Properties.of().strength(3).sound(SoundType.COPPER).noOcclusion()));
     public static final DeferredItem<BlockItem> MORTAR = ITEMS.registerSimpleBlockItem(MORTAR_BLOCK);
-    /** Carries the same data as a rocket. */
-    public static final DeferredItem<Item> SHELL = ITEMS.register("eight_inch_shell", ShellItem::new);
+    /** In the order of {@link Caliber#SHELLS}. Each carries the same data as a rocket. */
+    static final List<DeferredItem<ShellItem>> SHELLS = Caliber.SHELLS.stream()
+            .map(caliber -> ITEMS.register(caliber.item, () -> new ShellItem(caliber))).toList();
 
     static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CakeBlockEntity>> CAKE_ENTITY = ENTITIES.register("cake",
             () -> BlockEntityType.Builder.of(CakeBlockEntity::new, CAKE_BLOCKS.stream().map(DeferredBlock::get).toArray(Block[]::new)).build(null));
@@ -89,8 +91,8 @@ public final class SkybloomCakes {
         return stack;
     }
 
-    public static ItemStack shell(Rocket design, int count) {
-        ItemStack stack = new ItemStack(SHELL.get(), count);
+    public static ItemStack shell(Caliber caliber, Rocket design, int count) {
+        ItemStack stack = new ItemStack(SHELLS.get(Caliber.SHELLS.indexOf(caliber)).get(), count);
         stack.set(SkybloomItems.ROCKET_DESIGN.get(), design);
         return stack;
     }
@@ -106,7 +108,7 @@ public final class SkybloomCakes {
         }
         output.accept(MORTAR);
         for (int shape = 0; shape < Shapes.COUNT; shape++) {
-            output.accept(shell(Rocket.single(Rocket.MAX_FLIGHT, List.of(Showcase.star(shape))), 1));
+            for (Caliber caliber : Caliber.SHELLS) output.accept(shell(caliber, Rocket.single(Rocket.MAX_FLIGHT, List.of(Showcase.star(shape))), 1));
         }
     }
 
@@ -154,9 +156,12 @@ public final class SkybloomCakes {
         }
     }
 
-    private static final class ShellItem extends Item {
-        ShellItem() {
+    static final class ShellItem extends Item {
+        final Caliber caliber;
+
+        ShellItem(Caliber caliber) {
             super(new Item.Properties());
+            this.caliber = caliber;
         }
 
         @Override

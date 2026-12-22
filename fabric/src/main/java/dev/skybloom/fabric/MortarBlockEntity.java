@@ -37,7 +37,7 @@ final class MortarBlockEntity extends BlockEntity
     }
 
     static boolean isShell(ItemStack stack) {
-        if (!stack.isOf(SkybloomCakes.SHELL)) return false;
+        if (!(stack.getItem() instanceof SkybloomCakes.ShellItem)) return false;
         Rocket rocket = stack.get(SkybloomItems.ROCKET_DESIGN);
         return rocket != null && rocket.totalStars() > 0;
     }
@@ -88,11 +88,12 @@ final class MortarBlockEntity extends BlockEntity
         Rocket rocket = isShell(fired) ? fired.get(SkybloomItems.ROCKET_DESIGN) : null;
         if (rocket == null) return;
         long now = server.getTime();
+        Caliber caliber = ((SkybloomCakes.ShellItem) fired.getItem()).caliber;
         for (int s = 0; s < rocket.stages().size(); s++) {
             int stage = s;
             for (Star star : rocket.stages().get(s)) {
-                Shells.fire(server, () -> ShellEvent.fire(Caliber.EIGHT_INCH, star, pos.getX() + 0.5, pos.getY() + top,
-                    pos.getZ() + 0.5, 0, 0, 60 + 6 * stage, now, 48 + stage * Rocket.STAGE_GAP_TICKS));
+                Shells.fire(server, () -> ShellEvent.fire(caliber, star, pos.getX() + 0.5, pos.getY() + top,
+                    pos.getZ() + 0.5, 0, 0, caliber.height + 6 * stage, now, caliber.rise + stage * Rocket.STAGE_GAP_TICKS));
             }
         }
     }

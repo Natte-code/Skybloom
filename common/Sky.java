@@ -119,8 +119,7 @@ public final class Sky {
             event.x(), event.y(), event.z(), clock + event.launchTick() - now, event.rise());
         flying.add(shell);
         sounds.delayed = ClientSettings.current().soundDelay();
-        boolean mortar = shell.caliber() == Caliber.EIGHT_INCH;
-        sounds.lift(mortar, shell.fromX(), shell.fromY(), shell.fromZ(), shell.launchTick(), eye.x, eye.y, eye.z);
+        sounds.lift(shell.caliber(), shell.fromX(), shell.fromY(), shell.fromZ(), shell.launchTick(), eye.x, eye.y, eye.z);
         sounds.addBurst(shell.caliber(), shell.star().shape(), shell.star(), event.launchTick(), shell.x(), shell.y(), shell.z(),
             shell.burstTick(), eye.x, eye.y, eye.z);
         return true;
@@ -337,11 +336,11 @@ public final class Sky {
 
     private void tail(ShellEvent shell, Eye eye, Stage stage) {
         ClientSettings settings = ClientSettings.current();
-        boolean big = shell.caliber() == Caliber.EIGHT_INCH;
+        boolean big = shell.caliber().isShell();
         double middle = ShellEvent.progress(clock - shell.launchTick(), shell.rise());
         double far = eye.distance(shell.x(), shell.y(), shell.z()), share = settings.particles().share(stage.particles());
         if (far > settings.distance()) return;
-        int count = far > 2 * FULL_DETAIL ? 1 : (int) Math.ceil(share * (big ? 5 : 2));
+        int count = far > 2 * FULL_DETAIL ? 1 : (int) Math.ceil(share * (big ? 2 + shell.caliber().layers : 2));
         for (int i = 0; i < count && live < MAX_LIVE * share; i++) {
             double at = Math.max(0, middle - random.nextDouble() * 0.05);
             Sparks.Spark ember = new Sparks.Spark(random.nextGaussian() * 0.015, -0.03, random.nextGaussian() * 0.015,

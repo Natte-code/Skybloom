@@ -11,7 +11,7 @@ A design is ordinary item data, so commands, loot tables and recipes can make Sk
 | Component | On | Holds |
 | --- | --- | --- |
 | `skybloom:star` | `skybloom:star`, `skybloom:blueprint` | one star |
-| `skybloom:rocket` | `skybloom:rocket`, `skybloom:eight_inch_shell`, `skybloom:blueprint` | a rocket |
+| `skybloom:rocket` | `skybloom:rocket`, `skybloom:three_inch_shell`, `skybloom:five_inch_shell`, `skybloom:eight_inch_shell`, `skybloom:blueprint` | a rocket |
 | `skybloom:cake` | the four cakes, such as `skybloom:small_cake` | a cake |
 | `skybloom:drawing` | `skybloom:drawing_pattern` | the pixels as text |
 

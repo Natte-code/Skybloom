@@ -264,7 +264,7 @@ class SkyTest {
                 Sky sky = new Sky(1);
                 sky.burst(shape, star(shape, twice), caliber, 0, 90, far, 10, EYE, seen);
                 for (int t = 11; t < 40; t++) sky.tick(t, EYE, seen);
-                assert seen.sparks.size() == (shape == Shapes.CLUSTER ? 8 : 20) * (caliber == Caliber.EIGHT_INCH ? 3 : 1) * (twice == Modifier.SILENT ? 1 : 2) : caliber + " at " + far + ": " + seen.sparks.size();
+                assert seen.sparks.size() == (shape == Shapes.CLUSTER ? 8 : 20) * (caliber == Caliber.EIGHT_INCH ? 3 : caliber == Caliber.FIVE_INCH ? 2 : 1) * (twice == Modifier.SILENT ? 1 : 2) : caliber + " at " + far + ": " + seen.sparks.size();
                 for (Sparks.Spark s : seen.sparks) {
                     // Still a ball as wide as it is fast, or the loose arms of a crossette.
                     double speed = Math.sqrt(s.vx() * s.vx() + s.vy() * s.vy() + s.vz() * s.vz());

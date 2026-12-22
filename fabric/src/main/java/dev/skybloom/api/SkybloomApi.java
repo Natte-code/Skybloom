@@ -46,7 +46,7 @@ public final class SkybloomApi {
     /**
      * A shot that climbs from a tube with a glowing tail and bursts, or bursts early against a roof.
      *
-     * @param caliber {@link Caliber#CAKE} for a small burst, {@link Caliber#EIGHT_INCH} for a very large one
+     * @param caliber {@link Caliber#CAKE} for a small burst, up to {@link Caliber#EIGHT_INCH} for a very large one
      * @param height  blocks it climbs, at most 256
      * @param ticks   how long that takes, 1 to {@value ShellEvent#MAX_RISE}
      * @throws IllegalArgumentException if height or ticks are out of range or it would leave the world

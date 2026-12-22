@@ -113,7 +113,7 @@ class VillagerTest {
                 grid.add(Crafting.Slot.star(star));
                 addStar(cost, star, part);
             }
-            assert CakeCrafting.shell(grid).orElseThrow().equals(shell) : shell;
+            assert CakeCrafting.shell(grid).orElseThrow().equals(new CakeCrafting.Shell(Caliber.EIGHT_INCH, shell)) : shell;
         } else if (goods.design() instanceof Cake cake) {
             List<String> parts = new ArrayList<>(List.of(CakeCrafting.FUSE));
             CakeCrafting.BOXES.forEach((box, size) -> { if (item.equals("skybloom:" + size.id())) parts.add(box); });
