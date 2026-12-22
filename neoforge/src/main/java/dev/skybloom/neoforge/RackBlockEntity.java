@@ -34,12 +34,15 @@ import java.util.stream.IntStream;
 /** The rockets in one Launch Rack, its settings and, while it is lit, how far it has come. */
 final class RackBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer, FuseBlock.Lightable {
     private static final int[] SLOTS = IntStream.range(0, Rack.TUBES).toArray();
-    private static final String MODE = "mode", FUSE = "fuse", ANGLE = "angle", RUN = "run", SIGNAL = "signal";
+    private static final String MODE = "mode", FUSE = "fuse", ANGLE = "angle", RUN = "run", IGNITER = "igniter", SIGNAL = "signal";
 
     private NonNullList<ItemStack> rockets = NonNullList.withSize(Rack.TUBES, ItemStack.EMPTY);
     private Rack.Settings settings = Rack.Settings.DEFAULT;
     @Nullable
     private UUID owner;
+    /** Who lit it; with redstone that is the owner. */
+    @Nullable
+    private UUID igniter;
     /** What is left to fire. */
     @Nullable
     private RackRun run;
@@ -110,6 +113,7 @@ final class RackBlockEntity extends BaseContainerBlockEntity implements WorldlyC
         if (RackBlock.wet(level, worldPosition, level.getBlockState(worldPosition))) {
             level.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5f, 1.5f);
         } else {
+            igniter = player;
             run = RackRun.start(settings, loaded(), strength, level.random.nextLong());
         }
         setLit(run != null);
@@ -152,7 +156,7 @@ final class RackBlockEntity extends BaseContainerBlockEntity implements WorldlyC
         Direction front = getBlockState().getValue(RackBlock.FACING);
         double[] at = Rack.tube(tube, front.getStepX(), front.getStepZ());
         double x = worldPosition.getX() + 0.5 + at[0], y = worldPosition.getY() + RackBlock.HEIGHT, z = worldPosition.getZ() + 0.5 + at[1];
-        Entity shooter = owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
+        Entity shooter = igniter == null ? null : level.getServer().getPlayerList().getPlayer(igniter);
         FireworkRocketEntity firework;
         if (settings.angle() == Rack.Angle.STRAIGHT) {
             firework = new FireworkRocketEntity(level, shooter, x, y, z, rocket);
@@ -253,6 +257,7 @@ final class RackBlockEntity extends BaseContainerBlockEntity implements WorldlyC
         settings = Rack.Settings.named(tag.getString(MODE), tag.getString(FUSE), tag.getString(ANGLE));
         owner = tag.hasUUID(FuseBlockEntity.OWNER) ? tag.getUUID(FuseBlockEntity.OWNER) : null;
         run = RackRun.load(tag.getIntArray(RUN));
+        igniter = tag.hasUUID(IGNITER) ? tag.getUUID(IGNITER) : owner;
         signal = Math.clamp(tag.getInt(SIGNAL), 0, 15);
     }
 
@@ -265,6 +270,7 @@ final class RackBlockEntity extends BaseContainerBlockEntity implements WorldlyC
         tag.putString(ANGLE, Rack.name(settings.angle()));
         if (owner != null) tag.putUUID(FuseBlockEntity.OWNER, owner);
         if (run != null) tag.putIntArray(RUN, run.save());
+        if (run != null && igniter != null) tag.putUUID(IGNITER, igniter);
         if (signal > 0) tag.putInt(SIGNAL, signal);
     }
 }

@@ -48,7 +48,7 @@ final class RackBlock extends BlockWithEntity {
     private static final MapCodec<RackBlock> CODEC = createCodec(RackBlock::new);
     private static final VoxelShape SHAPE = createCuboidShape(0, 0, 0, 16, 11, 16);
     /** Where rockets leave. Low enough that a block on top does not swallow them. */
-    static final double HEIGHT = 11.5 / 16;
+    static final double HEIGHT = 12.0 / 16;
 
     static final DirectionProperty FACING = HorizontalFacingBlock.FACING;
     static final BooleanProperty LIT = Properties.LIT;

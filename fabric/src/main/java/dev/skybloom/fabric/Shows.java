@@ -73,7 +73,10 @@ public final class Shows implements ShowCommands.Host<ServerCommandSource> {
                 // Not from our screen; the show stays as it is.
             }
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> library().left(handler.player.getUuid()));
+    }
+
+    void left(java.util.UUID player) {
+        if (server != null) library().left(player);
     }
 
     /** @param running the server, or null when it has stopped */

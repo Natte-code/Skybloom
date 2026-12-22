@@ -12,12 +12,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** A rocket with vanilla stars bursts when it hits a block. So does one with ours. */
 @Mixin(FireworkRocketEntity.class)
 abstract class FireworkMixin implements BoostingRocket {
+    @Shadow private int life;
+
     @Shadow private boolean wasShotByEntity() {
         throw new AssertionError();
     }
 
     @Override public boolean skybloom$boosting() {
         return wasShotByEntity();
+    }
+
+    @Override public int skybloom$life() {
+        return life;
     }
 
     /** Not while it pushes someone gliding, who would lose the rest of the boost by brushing the ground. */

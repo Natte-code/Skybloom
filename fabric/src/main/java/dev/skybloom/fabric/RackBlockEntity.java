@@ -39,6 +39,8 @@ final class RackBlockEntity extends LockableContainerBlockEntity implements Side
     private DefaultedList<ItemStack> rockets = DefaultedList.ofSize(Rack.TUBES, ItemStack.EMPTY);
     private Rack.Settings settings = Rack.Settings.DEFAULT;
     private UUID owner;
+    /** Who lit it; with redstone that is the owner. */
+    private UUID igniter;
     /** What is left to fire, or null. */
     private RackRun run;
     /** Redstone strength that has just arrived and is acted on in the next tick; 0 for none. */
@@ -102,6 +104,7 @@ final class RackBlockEntity extends LockableContainerBlockEntity implements Side
         if (RackBlock.wet(server, pos, state)) {
             fizzle(server, pos);
         } else {
+            igniter = player;
             run = RackRun.start(settings, loaded(), strength, server.random.nextLong());
         }
         setLit(run != null);
@@ -144,7 +147,7 @@ final class RackBlockEntity extends LockableContainerBlockEntity implements Side
         Direction front = getCachedState().get(RackBlock.FACING);
         double[] at = Rack.tube(tube, front.getOffsetX(), front.getOffsetZ());
         double x = pos.getX() + 0.5 + at[0], y = pos.getY() + RackBlock.HEIGHT, z = pos.getZ() + 0.5 + at[1];
-        Entity shooter = owner == null ? null : server.getServer().getPlayerManager().getPlayer(owner);
+        Entity shooter = igniter == null ? null : server.getServer().getPlayerManager().getPlayer(igniter);
         FireworkRocketEntity firework;
         if (settings.angle() == Rack.Angle.STRAIGHT) {
             firework = new FireworkRocketEntity(server, shooter, x, y, z, rocket);
@@ -235,6 +238,7 @@ final class RackBlockEntity extends LockableContainerBlockEntity implements Side
         nbt.putString("angle", Rack.name(settings.angle()));
         if (owner != null) nbt.putUuid("owner", owner);
         if (run != null) nbt.putIntArray("run", run.save());
+        if (run != null && igniter != null) nbt.putUuid("igniter", igniter);
         if (signal > 0) nbt.putInt("signal", signal);
     }
 
@@ -245,6 +249,7 @@ final class RackBlockEntity extends LockableContainerBlockEntity implements Side
         settings = Rack.Settings.named(nbt.getString("mode"), nbt.getString("fuse"), nbt.getString("angle"));
         owner = nbt.containsUuid("owner") ? nbt.getUuid("owner") : null;
         run = RackRun.load(nbt.getIntArray("run"));
+        igniter = nbt.containsUuid("igniter") ? nbt.getUuid("igniter") : owner;
         signal = Math.clamp(nbt.getInt("signal"), 0, 15);
     }
 }

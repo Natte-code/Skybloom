@@ -190,7 +190,7 @@ public final class Skybloom {
                 Math.max(0L, level.getGameTime()) + 1)) {
             send(level, at, launch);
         }
-        if (LaunchAwards.swedishBonus(rocket, Instant.now(), ZoneId.systemDefault())) {
+        if (!Shows.isHarmless(firework) && LaunchAwards.swedishBonus(rocket, Instant.now(), ZoneId.systemDefault())) {
             for (var bonus : Volley.of(LaunchAwards.swedishStar(), at.x, at.y, at.z, 0, 0, 0, Math.max(0L, level.getGameTime()) + 1)) {
                 send(level, at, bonus);
             }

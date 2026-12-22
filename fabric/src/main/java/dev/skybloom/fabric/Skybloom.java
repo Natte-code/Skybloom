@@ -67,6 +67,11 @@ public final class Skybloom implements ModInitializer {
     private final LaunchLimiter limiter = new LaunchLimiter(8, 20);
     private MinecraftServer activeServer;
     private final LaunchAwards awards = new LaunchAwards();
+    /**
+     * Called on the server thread for a player who leaves, before they are saved. Fabric's own
+     * event for it comes on the network's thread, where nothing of the world may be touched.
+     */
+    public static java.util.function.Consumer<ServerPlayerEntity> leaving = player -> {};
     private final Shows shows = new Shows();
     private static final double BLAST_RADIUS = 5;
     private record Blast(ServerWorld world, FireworkRocketEntity firework, Vec3d at, float damage) {}
@@ -91,14 +96,13 @@ public final class Skybloom implements ModInitializer {
         TableMenu.register();
         ServerEntityEvents.ENTITY_UNLOAD.register(this::burst);
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
-            if (!(entity instanceof FireworkRocketEntity rocket) || rocket.age != 0
+            if (!(entity instanceof FireworkRocketEntity rocket) || rocket.age != 0 || ((BoostingRocket) rocket).skybloom$life() != 0
                     || !(rocket.getOwner() instanceof ServerPlayerEntity player)) return;
             Rocket design = rocket.getStack().get(SkybloomItems.ROCKET_DESIGN);
             if (design == null) return;
             var server = world.getServer();
             awards.launch(player.getUuid(), design, server.getTicks(), Instant.now(), ZoneId.systemDefault(), key -> grant(server, player, key));
         });
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> awards.disconnect(handler.player.getUuid()));
         PayloadTypeRegistry.playS2C().register(LaunchPayload.ID, LaunchPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(DrawingPayload.ID, DrawingPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(DrawingPayload.ID, (payload, context) -> {
@@ -110,11 +114,13 @@ public final class Skybloom implements ModInitializer {
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> refreshTag(handler.player));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, player, alive) -> refreshTag(player));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-            LIMITS.forget(handler.player.getUuid());
-            handler.player.removeCommandTag(CLIENT_TAG);
-            if (handler.player.currentScreenHandler instanceof TableMenu menu) menu.giveBack(handler.player);
-        });
+        leaving = player -> {
+            awards.disconnect(player.getUuid());
+            shows.left(player.getUuid());
+            LIMITS.forget(player.getUuid());
+            player.removeCommandTag(CLIENT_TAG);
+            if (player.currentScreenHandler instanceof TableMenu menu) menu.giveBack(player);
+        };
         ServerTickEvents.END_SERVER_TICK.register(this::endTick);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             forwarded.clear();
@@ -176,7 +182,7 @@ public final class Skybloom implements ModInitializer {
                 world.getTime() + START_DELAY)) {
             send(world, at, event);
         }
-        if (LaunchAwards.swedishBonus(rocket, Instant.now(), ZoneId.systemDefault())) {
+        if (!Shows.isHarmless(firework) && LaunchAwards.swedishBonus(rocket, Instant.now(), ZoneId.systemDefault())) {
             for (var bonus : Volley.of(LaunchAwards.swedishStar(), at.x, at.y, at.z, 0, 0, 0, world.getTime() + START_DELAY)) {
                 send(world, at, bonus);
             }
