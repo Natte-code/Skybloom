@@ -13,6 +13,8 @@ class CakeResources {
         {"item.skybloom.three_inch_shell", "Three-Inch Shell"},
         {"item.skybloom.five_inch_shell", "Five-Inch Shell"},
         {"item.skybloom.eight_inch_shell", "Eight-Inch Shell"},
+        {"item.skybloom.sixteen_inch_shell", "Sixteen-Inch Shell"},
+        {"item.skybloom.thirty_two_inch_shell", "Thirty-Two-Inch Shell"},
         {"cake.skybloom.named", "%s (%s)"},
         {"tooltip.skybloom.cake.shots", "%s shots"},
         {"cake.skybloom.rarity.common", "Common"},

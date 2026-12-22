@@ -13,7 +13,10 @@ public enum Caliber {
     CAKE(0.7, 0.85, 0.9f, 1, 1, 160, 0.85f, 1.12f),
     EIGHT_INCH(2.8, 1.5, 2.1f, 3, 4, 256, 1.8f, 0.7f, "eight_inch_shell", 60, 48, 1.6),
     THREE_INCH(1.4, 1.1, 1.3f, 1, 1, 192, 1.3f, 0.9f, "three_inch_shell", 38, 38, 0),
-    FIVE_INCH(2, 1.3, 1.7f, 2, 3, 224, 1.55f, 0.8f, "five_inch_shell", 49, 43, 1);
+    FIVE_INCH(2, 1.3, 1.7f, 2, 3, 224, 1.55f, 0.8f, "five_inch_shell", 49, 43, 1),
+    SIXTEEN_INCH(4.2, 1.8, 3, 4, 5, 384, 2.1f, 0.62f, "sixteen_inch_shell", 80, 60, 2),
+    /** Fills the sky. */
+    THIRTY_TWO_INCH(6.5, 2.3, 4.6f, 5, 6, 512, 2.5f, 0.55f, "thirty_two_inch_shell", 110, 78, 2.6);
 
     /** What a mortar takes, smallest first. */
     public static final List<Caliber> SHELLS = Arrays.stream(values()).filter(Caliber::isShell)

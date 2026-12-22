@@ -164,7 +164,9 @@ public record BurstSound(String sound, float volume, float pitch) {
             // The last places are for the blasts of other bursts.
             if (pending.size() >= capacity - capacity / 4) return added;
             if (caliber.bang > 0) hear(EXPLODE, caliber.bang, 0.86 * caliber.pitch, start, ear);
-            else if (wide == 2) hear(EXPLODE, 0.7, 0.8, start, ear);
+            // The very largest roll on over the land.
+            if (caliber.bang >= 2) hear("minecraft:entity.lightning_bolt.thunder", 0.5 * caliber.bang, 0.5, start + 4, ear);
+            if (caliber.bang == 0 && wide == 2) hear(EXPLODE, 0.7, 0.8, start, ear);
             // It comes back from the hills, the later the further away it is. A cake has too many shots for that.
             if (caliber != Caliber.CAKE && wide >= 1) {
                 int echo = 7 + (int) Math.min(8, ear.distance() / 24);
@@ -200,6 +202,8 @@ public record BurstSound(String sound, float volume, float pitch) {
             double vary = 0.95 + 0.1 * share(tick, x);
             boolean mortar = caliber.isShell();
             if (mortar) hear(EXPLODE, caliber.volume / Caliber.EIGHT_INCH.volume, 0.79 * caliber.pitch, tick, ear);
+            // A thud, and then nothing until it bursts.
+            if (caliber == Caliber.THIRTY_TWO_INCH) return;
             hear("minecraft:entity.firework_rocket.launch", mortar ? 0.8 : 0.45, (mortar ? 0.7 : 1.25) * vary, tick, ear);
         }
 

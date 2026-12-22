@@ -208,23 +208,24 @@ loot tables `skybloom:cakes/<rarity>`.
 
 ## The mortar
 
-The mortar fires shells of three sizes and can be loaded again.
+The mortar fires shells of five sizes and can be loaded again.
 
 | Shell | Thrown by | Width against a rocket | Height |
 |---|---|---|---|
 | Three-inch | 1 gunpowder | 1.4 times | 38 blocks |
 | Five-inch | 3 gunpowder | 2 times | 49 blocks |
 | Eight-inch | 1 TNT | 2.8 times | 60 blocks |
+| Sixteen-inch | 3 TNT | 4.2 times | 80 blocks |
+| Thirty-two-inch | 3 TNT + 1 diamond | 6.5 times | 110 blocks |
 
 - **Mortar**: four copper ingots and two iron ingots around smooth stone, see the recipe book.
-- **Shell**: paper + string + one to three stars + the gunpowder or TNT above. Makes two.
+- **Shell**: paper + string + one to three stars + what throws it, above. Makes two, or one of the two largest.
 
 Use a shell on the mortar or let a hopper load it, then light it like a cake. Redstone
 fires once each time the signal turns on. A comparator shows whether it is loaded.
 
 Cakes and shells hurt nobody and break nothing. All bursts share one limit on how many
-sparks burn at once, so big shows get thinner instead of slower. Frame rates have not been
-measured in game yet, so larger shells wait until they have.
+sparks burn at once, so big shows get thinner instead of slower.
 
 With cheats on, `/skybloom show` plays a choreographed show in front of you and
 `/skybloom launch <shape>` shows a single one; `/skybloom launch letters <text>`
@@ -301,7 +302,7 @@ NeoForge use the Config button in the list of mods. They are kept in
 ## Playing together
 
 The server and everyone who joins need the mod, in the same version. Bursts are seen within 160 blocks, those
-of big shells within 256, and still arrive when the server runs as slowly as 7 ticks a second.
+of big shells within 256 to 512, and still arrive when the server runs as slowly as 7 ticks a second.
 A server passes on at most 1000 bursts a second for each world and 400 to each player, far more
 than the largest shows use. None of this has been tried on a real server with many players yet.
 

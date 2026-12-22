@@ -57,16 +57,22 @@ final class CakeTextures {
         shell("three_inch_shell", 3.7);
         shell("five_inch_shell", 4.9);
         shell("eight_inch_shell", 6.2);
+        shell("sixteen_inch_shell", 6.8, 0xFFD96A5A, 0xFFB03A34, 0xFF74242A);
+        shell("thirty_two_inch_shell", 7.4, 0xFF6E63B8, 0xFF433A86, 0xFF2A2458);
     }
 
     private static void shell(String name, double radius) throws Exception {
-        int middle = (int) Math.round(15.2 - radius);
+        shell(name, radius, 0xFFA9825A, 0xFF7A5A3A, 0xFF5E4329);
+    }
+
+    private static void shell(String name, double radius, int light, int color, int dark) throws Exception {
+        int middle = Math.max(9, (int) Math.round(15.2 - radius));
         BufferedImage shell = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
             double d = Math.hypot(x - 7.5, y - middle);
-            if (d < radius) shell.setRGB(x, y, d > radius - 1 ? 0xFF39383A : y == middle || x == 7 ? GOLD : x + y < middle + 4 ? 0xFFA9825A : x + y > middle + 11 ? 0xFF5E4329 : 0xFF7A5A3A);
+            if (d < radius) shell.setRGB(x, y, d > radius - 1 ? 0xFF39383A : y == middle || x == 7 ? GOLD : x + y < middle + 4 ? light : x + y > middle + 11 ? dark : color);
         }
-        for (int i = 0; i < 4; i++) shell.setRGB(8 + i, (int) Math.round(middle - radius) - i, i == 3 ? GOLD : 0xFFB9B2A4);
+        for (int i = 0; i < 4; i++) if ((int) Math.round(middle - radius) >= i) shell.setRGB(8 + i, (int) Math.round(middle - radius) - i, i == 3 ? GOLD : 0xFFB9B2A4);
         write("item/" + name, shell);
         model("item/" + name, "{\"parent\":\"minecraft:item/generated\",\"textures\":{\"layer0\":\"skybloom:item/" + name + "\"}}");
     }

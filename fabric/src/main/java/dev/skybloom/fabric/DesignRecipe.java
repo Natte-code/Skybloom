@@ -59,7 +59,7 @@ public final class DesignRecipe extends SpecialCraftingRecipe {
             case CAKE -> CakeCrafting.cake(grid)
                 .map(made -> SkybloomCakes.cake(made.size(), made.cake())).orElse(ItemStack.EMPTY);
             case SHELL -> CakeCrafting.shell(grid)
-                .map(made -> SkybloomCakes.shell(made.caliber(), made.design(), CakeCrafting.SHELLS_PER_CRAFT)).orElse(ItemStack.EMPTY);
+                .map(made -> SkybloomCakes.shell(made.caliber(), made.design(), made.count())).orElse(ItemStack.EMPTY);
         };
     }
 

@@ -10,9 +10,12 @@ public final class CakeCrafting {
     public static final String FUSE = "minecraft:string";
     public static final String POWDER = "minecraft:blaze_powder";
     public static final String CHARGE = "minecraft:tnt";
+    /** Of the sizes up to eight inches; of larger ones a single shell. */
     public static final int SHELLS_PER_CRAFT = 2;
+    /** Makes the largest shell out of what would be the second largest. */
+    public static final String CORE = "minecraft:diamond";
 
-    /** Gunpowder that lifts a shell of this size; the largest takes a {@link #CHARGE} instead. */
+    /** Gunpowder that lifts a shell of this size; larger ones take a {@link #CHARGE} or several instead. */
     public static final Map<Integer, Caliber> LIFTS = Map.of(1, Caliber.THREE_INCH, 3, Caliber.FIVE_INCH);
 
     /** What the box is made of decides how many tubes it has. */
@@ -26,7 +29,11 @@ public final class CakeCrafting {
 
     public record Made(Cake.Size size, Cake cake) {}
 
-    public record Shell(Caliber caliber, Rocket design) {}
+    public record Shell(Caliber caliber, Rocket design) {
+        public int count() {
+            return caliber.spread > Caliber.EIGHT_INCH.spread ? 1 : SHELLS_PER_CRAFT;
+        }
+    }
 
     private CakeCrafting() {}
 
@@ -66,11 +73,11 @@ public final class CakeCrafting {
 
     /**
      * One paper, one string, 1 to {@value Rocket#MAX_STARS_PER_STAGE} Skybloom stars and what
-     * throws it make {@value #SHELLS_PER_CRAFT} shells: one gunpowder for three inches, three for
-     * five, one TNT for eight. A shell carries the same data as a rocket.
+     * throws it: one gunpowder for three inches, three for five, one TNT for eight, three for
+     * sixteen, and three with a diamond for thirty-two. A shell carries the same data as a rocket.
      */
     public static Optional<Shell> shell(List<Crafting.Slot> grid) {
-        int paper = 0, fuses = 0, powder = 0, charges = 0;
+        int paper = 0, fuses = 0, powder = 0, charges = 0, cores = 0;
         List<Star> stars = new ArrayList<>();
         for (Crafting.Slot slot : grid) {
             if (slot == null || slot.isEmpty()) continue;
@@ -79,12 +86,16 @@ public final class CakeCrafting {
                 case FUSE -> fuses++;
                 case Crafting.GUNPOWDER -> powder++;
                 case CHARGE -> charges++;
+                case CORE -> cores++;
                 default -> {
                     if (!addStar(slot, stars, Rocket.MAX_STARS_PER_STAGE)) return Optional.empty();
                 }
             }
         }
-        Caliber caliber = charges == 0 ? LIFTS.get(powder) : charges == 1 && powder == 0 ? Caliber.EIGHT_INCH : null;
+        Caliber caliber = null;
+        if (charges == 0 && cores == 0) caliber = LIFTS.get(powder);
+        else if (powder == 0 && charges == 1 && cores == 0) caliber = Caliber.EIGHT_INCH;
+        else if (powder == 0 && charges == 3 && cores <= 1) caliber = cores == 0 ? Caliber.SIXTEEN_INCH : Caliber.THIRTY_TWO_INCH;
         return paper == 1 && fuses == 1 && caliber != null && !stars.isEmpty()
             ? Optional.of(new Shell(caliber, Rocket.single(Rocket.MAX_FLIGHT, stars))) : Optional.empty();
     }

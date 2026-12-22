@@ -29,10 +29,10 @@ public final class Sky {
     static final int MAX_WITH_WORDS = 14_000;
     /** With room for fewer sparks than this a burst only flashes. */
     private static final int FEWEST = 8;
-    private static final int MEMORY = 512;
+    private static final int MEMORY = 1024;
     /** Blocks within which a rocket-sized burst has every spark; bigger ones keep them longer. */
     private static final double FULL_DETAIL = 64;
-    /** No burst is this many times as wide as a rocket's or wider, whatever its star and its shell add up to. */
+    /** No star makes a burst wider than this many times a rocket's, or than its shell alone is. */
     private static final double WIDEST = 4;
     private static final float WORD_SPARKS = 1.6f, DRAWING_SPARKS = 2.6f;
     /** A drawing takes at most this part of the sparks that are left; the next one needs some too. */
@@ -154,7 +154,7 @@ public final class Sky {
             later.remove(i--);
             ClientSettings settings = ClientSettings.current();
             if (late.part > 0) open(late.shape, late.star, late.caliber, late.x, late.y, late.z, late.part, eye, stage);
-            else if (!settings.reducedFlashes() && eye.distance(late.x, late.y, late.z) <= settings.distance()) stage.flash(late.x, late.y, late.z, 0xffffff);
+            else if (!settings.reducedFlashes() && eye.distance(late.x, late.y, late.z) <= reach(settings, late.caliber)) stage.flash(late.x, late.y, late.z, 0xffffff);
         }
         List<BurstSound.Pending> due = sounds.poll(clock);
         // What there are no voices for is what is missed the least.
@@ -183,7 +183,7 @@ public final class Sky {
     private void open(int shape, Star star, Caliber caliber, double x, double y, double z, double part, Eye eye, Stage stage) {
         ClientSettings settings = ClientSettings.current();
         double far = eye.distance(x, y, z);
-        if (far > settings.distance()) return;
+        if (far > reach(settings, caliber)) return;
         double share = settings.particles().share(stage.particles());
         int limit = (int) (MAX_LIVE * share);
         int room = Math.max(0, limit - live);
@@ -197,7 +197,7 @@ public final class Sky {
             return;
         }
         for (int layer = 0; layer < (word ? 1 : caliber.layers); layer++) {
-            double size = Math.min(caliber.spread, WIDEST / Effects.size(star)) * (1 - 0.25 * layer) * part;
+            double size = Math.min(caliber.spread, Math.max(WIDEST, caliber.spread) / Effects.size(star)) * (1 - Math.min(0.25, 0.9 / caliber.layers) * layer) * part;
             for (Sparks.Spark s : Sparks.of(shape, star, basis, random.nextLong(), most)) all.add(scale(s, size, caliber));
         }
         int color = all.getFirst().color();
@@ -218,6 +218,11 @@ public final class Sky {
             else opening.add(piece);
         }
         if (!settings.reducedFlashes()) stage.flash(x, y, z, color);
+    }
+
+    /** How far away a burst is drawn: the player's setting, and further for the shells made to be seen from further away. */
+    private static double reach(ClientSettings settings, Caliber caliber) {
+        return settings.distance() * Math.max(1, caliber.range / Caliber.EIGHT_INCH.range);
     }
 
     /** Sparks at the end, when some have broken up. */
@@ -339,7 +344,7 @@ public final class Sky {
         boolean big = shell.caliber().isShell();
         double middle = ShellEvent.progress(clock - shell.launchTick(), shell.rise());
         double far = eye.distance(shell.x(), shell.y(), shell.z()), share = settings.particles().share(stage.particles());
-        if (far > settings.distance()) return;
+        if (far > reach(settings, shell.caliber())) return;
         int count = far > 2 * FULL_DETAIL ? 1 : (int) Math.ceil(share * (big ? 2 + shell.caliber().layers : 2));
         for (int i = 0; i < count && live < MAX_LIVE * share; i++) {
             double at = Math.max(0, middle - random.nextDouble() * 0.05);
