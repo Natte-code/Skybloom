@@ -13,6 +13,7 @@ class EffectsTest {
         timing();
         looks();
         flights();
+        breaking();
         words();
         layouts();
         crafting();
@@ -246,6 +247,61 @@ class EffectsTest {
         }
     }
 
+    /** Shapes whose sparks are more than one spark each: rows of bees, and balls that open on the way. */
+    private static void breaking() {
+        // A bee stays a row, whatever steers it: each spark is where the first one was.
+        for (Set<Modifier> set : threes(Shapes.BEES)) {
+            if (set.contains(Modifier.GOLD_GLITTER)) continue;
+            var bees = sparks(star(Shapes.BEES, set.toArray(new Modifier[0])));
+            for (int bee = 0; bee < bees.size(); bee += 77) for (int i = 1; i < 7; i++) {
+                At head = fly(bees.subList(bee, bee + 1), 34 - i).getFirst(), tail = fly(bees.subList(bee + i, bee + i + 1), 34).getFirst();
+                assert Math.abs(head.x - tail.x) + Math.abs(head.y - tail.y) + Math.abs(head.z - tail.z) < 1e-9 : set + " " + i;
+            }
+        }
+        // Piece by piece goes on after the sparks have broken up, and all of it is seen.
+        for (int shape : new int[] {Shapes.CLUSTER, Shapes.CROSSETTE}) for (Caliber caliber : Caliber.values()) {
+            Watch watch = new Watch();
+            run(star(shape, Modifier.PIECE_BY_PIECE, Modifier.CRACKLE), caliber, watch, 6);
+            Set<Integer> turns = new TreeSet<>();
+            for (Sparks.Spark s : watch.sparks) {
+                Sparks.Spark piece = Sparks.piece(s, new Random(1));
+                int lit = Sparks.SPLIT_AGE + piece.style().lit();
+                assert lit == Math.max(Sparks.SPLIT_AGE, s.style().lit()) && piece.style().pop() > piece.style().lit() + 5 && piece.style().pop() < piece.lifetime() : s + " " + piece;
+                turns.add(lit);
+            }
+            assert turns.size() >= 4 : Shapes.key(shape) + " " + turns;
+        }
+        // The balls of one layer of a mortar's cluster open together and equally wide.
+        Watch balls = new Watch();
+        run(star(Shapes.CLUSTER), Caliber.EIGHT_INCH, balls, 6);
+        double[] speeds = balls.sparks.stream().mapToDouble(s -> Math.sqrt(s.vx() * s.vx() + s.vy() * s.vy() + s.vz() * s.vz())).sorted().toArray();
+        assert speeds.length == 24 && Set.copyOf(balls.thrown).size() == 1 && speeds[23] / speeds[16] < 1.25 : Arrays.toString(speeds);
+
+        // Crackling is heard while it is seen, also where sparks start late or break up first.
+        for (int shape : new int[] {Shapes.PEONY, Shapes.CROSSETTE, Shapes.CLUSTER, Shapes.VOLCANO, Shapes.BEES, Shapes.ECHO}) for (Caliber caliber : Caliber.values()) {
+            Star star = star(shape, Modifier.CRACKLE);
+            Watch watch = new Watch();
+            run(star, caliber, watch, 6);
+            List<Integer> pops = new ArrayList<>();
+            for (int i = 0; i < watch.sparks.size(); i++) {
+                Sparks.Spark s = watch.sparks.get(i);
+                int start = watch.thrown.get(i) + s.delay() - s.style().began();
+                pops.add(start + (s.split() > 0 ? Sparks.SPLIT_AGE + Sparks.piece(s, new Random(i)).style().pop() : s.style().pop()));
+            }
+            Collections.sort(pops);
+            var queue = new BurstSound.Queue(64);
+            queue.addBurst(caliber, shape, star, 1, 0, 5, 0, 0, 0, 0, 0);
+            var heard = queue.poll(500).stream().filter(s -> s.sound().sound().endsWith("crackle")).mapToLong(BurstSound.Pending::tick).sorted().toArray();
+            assert heard.length == (caliber == Caliber.CAKE ? 3 : 6) && heard[0] >= pops.getFirst() - 3 && heard[heard.length - 1] <= pops.getLast() + 3
+                && Math.abs(Arrays.stream(heard).average().orElseThrow() - pops.stream().mapToInt(p -> p).average().orElseThrow()) < 6 : Shapes.key(shape) + " " + caliber + Arrays.toString(heard) + pops;
+        }
+        // The second of a double burst is whole in the table too.
+        TablePreview preview = new TablePreview();
+        preview.show(star(Shapes.CLUSTER, Modifier.DOUBLE_BURST));
+        preview.tick();
+        assert preview.count() == 16 : preview.count();
+    }
+
     /** Where the text or drawing has a spark, with the letter or, for a drawing, the pixel column it is in. */
     private static List<double[]> dots(Star star) {
         if (star.shape() == Shapes.DRAWING) {
@@ -437,7 +493,7 @@ class EffectsTest {
                     && s.style().scatter() < s.lifetime() + s.style().began() && Math.abs(s.gravity()) < 4 : three + " " + s;
             }
             // Everything is over at last, and nothing stays booked.
-            sky.tick(1400, eye, watch);
+            for (int t = 45; t < 460; t++) sky.tick(1000 + t, eye, watch);
             assert sky.live() == 0 : three + " leaves " + sky.live();
         }
         assert n > 20_000 : n;

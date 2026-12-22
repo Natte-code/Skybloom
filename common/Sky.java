@@ -67,14 +67,17 @@ public final class Sky {
     private final List<Opening> opening = new ArrayList<>();
     private final List<Late> later = new ArrayList<>();
     private final BurstSound.Queue sounds = new BurstSound.Queue(1024);
-    /** What stops burning at each coming tick. */
+    /** What stops burning at each coming tick of {@link #burnt}. */
     private final int[] ending = new int[MEMORY];
     private int live;
+    /** Ticks that sparks have burnt. They know no clock: when the world's jumps ahead they still burn as long as before. */
+    private long burnt;
     /**
      * Ticks this sky has lived. The world's clock jumps back whenever a slow server sets it right,
-     * but sparks keep burning, so everything here is timed by this one instead.
+     * so everything still to come is timed by this one instead.
+     * Far enough from 0 for a shell that is heard of late.
      */
-    private long clock = MEMORY;
+    private long clock = 1000;
     /** The world's clock when last seen. */
     private long last = -1;
 
@@ -126,6 +129,9 @@ public final class Sky {
     /** Call once per client tick, but not while the game is paused or frozen. */
     public void tick(long now, Eye eye, Stage stage) {
         look(now);
+        int out = (int) (++burnt % MEMORY);
+        live -= ending[out];
+        ending[out] = 0;
         for (LaunchEvent event : waiting.poll(clock)) {
             burst(event.effect(), event.star(), Caliber.ROCKET, event.x(), event.y(), event.z(), now, eye, stage);
         }
@@ -152,6 +158,9 @@ public final class Sky {
             else if (!settings.reducedFlashes() && eye.distance(late.x, late.y, late.z) <= settings.distance()) stage.flash(late.x, late.y, late.z, 0xffffff);
         }
         List<BurstSound.Pending> due = sounds.poll(clock);
+        // What there are no voices for is what is missed the least.
+        if (due.size() > MAX_SOUNDS_A_TICK) due.sort(java.util.Comparator.comparing((BurstSound.Pending s) -> !s.sound().sound().contains("blast"))
+            .thenComparing(s -> -s.sound().loudness(eye.distance(s.x(), s.y(), s.z()))));
         for (BurstSound.Pending sound : due.subList(0, Math.min(due.size(), MAX_SOUNDS_A_TICK))) {
             stage.sound(sound.sound(), sound.x(), sound.y(), sound.z());
         }
@@ -196,18 +205,25 @@ public final class Sky {
         double near = Math.min(1, FULL_DETAIL * Math.max(1, caliber.spread * Effects.size(star)) / Math.max(1, far)) * (part < 1 ? Effects.SECOND_SHARE : 1);
         // Half a word says nothing, so without room for all of it there is only the flash.
         List<Sparks.Spark> kept = word && all.size() > MAX_WITH_WORDS - live ? List.of() : thin(all, share * near, room / 2, word);
-        float size = caliber.sparkSize * (float) Math.min(1.6, Math.sqrt(word ? 1 / near : (double) all.size() / Math.max(1, kept.size())));
+        float size = caliber.sparkSize * (float) Math.min(1.6, Math.sqrt(word ? 1 / near : ends(all) / Math.max(1, ends(kept))));
         // Larger sparks turn the dots of a letter into strokes, and those of a drawing into areas.
         if (word) size *= (shape == Shapes.DRAWING ? DRAWING_SPARKS : WORD_SPARKS) * (float) Math.sqrt(Math.max(1, full(star) / (double) all.size()));
-        for (int late = 0; late < caliber.openTicks; late++) {
+        // Those that break up are few, and do it all at once and equally wide.
+        int parts = all.getFirst().split() > 0 ? 1 : caliber.openTicks;
+        for (int late = 0; late < parts; late++) {
             List<Sparks.Spark> sparks = new ArrayList<>();
-            for (int i = late; i < kept.size(); i += caliber.openTicks) sparks.add(settings.reducedFlashes() ? kept.get(i).calm(settings) : kept.get(i));
+            for (int i = late; i < kept.size(); i += parts) sparks.add(settings.reducedFlashes() ? kept.get(i).calm(settings) : kept.get(i));
             Opening piece = new Opening(clock + late, x, y, z, sparks, size, late);
             // Later parts start where they would have been by then, so the burst still opens as one.
             if (late == 0) show(piece, stage);
             else opening.add(piece);
         }
         if (!settings.reducedFlashes()) stage.flash(x, y, z, color);
+    }
+
+    /** Sparks at the end, when some have broken up. */
+    private static double ends(List<Sparks.Spark> sparks) {
+        return sparks.stream().mapToInt(s -> Math.max(1, s.split())).sum();
     }
 
     /** Sparks of a word or drawing with room for all of them. */
@@ -229,14 +245,15 @@ public final class Sky {
 
     /**
      * As many of these as distance and the shared limit allow, spread over the whole burst, and
-     * books them. A word would lose parts of its letters, so it only ever loses trails.
+     * books them. A word would lose parts of its letters, so it only ever loses trails; where sparks
+     * break up each of them is a part of the shape, so they break into fewer pieces instead.
      *
      * @param order all sparks of the burst, in an order of their own; gets shuffled
      * @param room  half of what is left, so the next burst also gets something
      */
     private List<Sparks.Spark> thin(List<Sparks.Spark> order, double detail, int room, boolean word) {
         Collections.shuffle(order, random);
-        int most = word ? order.size() : (int) Math.ceil(order.size() * detail);
+        int most = word || order.getFirst().split() > 0 ? order.size() : (int) Math.ceil(order.size() * detail);
         List<Sparks.Spark> kept = new ArrayList<>();
         int whole = 0;
         for (int i = 0; i < most; i++) whole += cost(order.get(i));
@@ -244,9 +261,10 @@ public final class Sky {
         double trails = Math.min(detail, whole <= room ? 1 : (double) room / whole);
         for (int i = 0; i < most; i++) {
             Sparks.Spark s = order.get(i);
-            if (s.trail() && s.split() == 0 && (random.nextDouble() > trails || word && cost(s) > room)) {
+            if (s.trail() && (random.nextDouble() > trails || word && cost(s) > room)) {
                 s = s.withoutTrail();
             }
+            if (s.split() > 0) s = s.intoFewer(trails);
             int cost = cost(s);
             if (cost > room && !word) continue;
             room -= cost;
@@ -265,24 +283,14 @@ public final class Sky {
 
     private void book(int cost, int ticks) {
         live += cost;
-        ending[(int) ((clock + Math.min(MEMORY - 1, ticks)) % MEMORY)] += cost;
+        ending[(int) ((burnt + Math.min(MEMORY - 1, ticks)) % MEMORY)] += cost;
     }
 
     /** Moves on as far as the world has, or one tick if its clock was set back. */
     private void look(long now) {
         long passed = last < 0 || now == last ? 0 : now < last ? 1 : now - last;
         last = now;
-        if (passed >= MEMORY) {
-            java.util.Arrays.fill(ending, 0);
-            live = 0;
-            clock += passed;
-            return;
-        }
-        for (; passed > 0; passed--) {
-            int slot = (int) (++clock % MEMORY);
-            live -= ending[slot];
-            ending[slot] = 0;
-        }
+        clock += passed;
     }
 
     private static void show(Opening part, Stage stage) {

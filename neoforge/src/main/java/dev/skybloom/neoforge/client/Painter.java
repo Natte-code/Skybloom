@@ -52,9 +52,9 @@ final class Painter implements TableView.Canvas {
         graphics.drawManaged(fills);
     }
 
-    /** Without the color, which only the outermost line decides. */
+    /** Without the color of the outermost line, which is up to whoever draws it. */
     static MutableComponent text(TableView.Line line) {
         return Component.translatable(line.key(), line.args().stream()
-                .map(arg -> arg instanceof TableView.Line inner ? text(inner) : String.valueOf(arg)).toArray());
+                .map(arg -> arg instanceof TableView.Line inner ? text(inner).withColor(inner.color() & 0xffffff) : String.valueOf(arg)).toArray());
     }
 }

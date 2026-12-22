@@ -137,10 +137,6 @@ public final class SkybloomClient implements ClientModInitializer {
         @Override public void sound(BurstSound sound, double x, double y, double z) {
             SoundEvent event = Registries.SOUND_EVENT.get(Identifier.of(sound.sound()));
             if (event == null) return;
-            if (ClientSettings.current().volume() == 100) {
-                current.playSound(x, y, z, event, SoundCategory.AMBIENT, sound.volume(), sound.pitch(), false);
-                return;
-            }
             var client = MinecraftClient.getInstance();
             float gain = ClientSettings.current().gain(sound, client.gameRenderer.getCamera().getPos().distanceTo(new Vec3d(x, y, z)));
             if (gain > 0) client.getSoundManager().play(new PositionedSoundInstance(event.getId(), SoundCategory.AMBIENT, gain, sound.pitch(),

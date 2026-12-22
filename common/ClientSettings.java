@@ -71,11 +71,11 @@ public record ClientSettings(boolean reducedFlashes, ParticleBudget.Amount parti
 
     /**
      * How loud the game must play a sound without its own falloff to get this player's share of the
-     * usual volume. Turning down the volume itself would instead make it silent a few blocks away.
+     * usual volume. With the game's falloff a volume means reach, so that neither this setting nor the
+     * game's sliders would make a distant burst any softer.
      */
     public float gain(BurstSound sound, double blocks) {
-        double reach = 16 * Math.max(1, sound.volume());
-        return (float) (Math.clamp(1 - blocks / reach, 0, 1) * Math.min(1, sound.volume()) * volume / 100);
+        return (float) (sound.loudness(blocks) * volume / 100 / sound.recorded());
     }
 
     /**

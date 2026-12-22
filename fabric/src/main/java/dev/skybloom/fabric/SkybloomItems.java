@@ -44,9 +44,9 @@ import java.util.function.Consumer;
 /** The table, pattern, star, rocket and blueprint items and the design data they carry. */
 public final class SkybloomItems {
     public static final ComponentType<Star> STAR_DESIGN = Registry.register(Registries.DATA_COMPONENT_TYPE,
-        id("star"), ComponentType.<Star>builder().codec(DesignCodecs.STAR).cache().build());
+        id("star"), ComponentType.<Star>builder().codec(DesignCodecs.ITEM_STAR).cache().build());
     public static final ComponentType<Rocket> ROCKET_DESIGN = Registry.register(Registries.DATA_COMPONENT_TYPE,
-        id("rocket"), ComponentType.<Rocket>builder().codec(DesignCodecs.ROCKET).cache().build());
+        id("rocket"), ComponentType.<Rocket>builder().codec(DesignCodecs.ITEM_ROCKET).cache().build());
 
     /** What the player drew on a drawing pattern. */
     public static final ComponentType<String> DRAWING = Registry.register(Registries.DATA_COMPONENT_TYPE,

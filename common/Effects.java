@@ -58,6 +58,8 @@ final class Effects {
         int longest = sparks.stream().mapToInt(Sparks.Spark::lifetime).max().orElse(1)
             + (has(star, Modifier.HOLD) ? 60 : 0) + (has(star, Modifier.HEAVY) ? 12 : 0) + (turns ? 34 : 0);
         for (int i = 0; i < sparks.size(); i++) {
+            // One bee stays one bee: the same for all of its sparks.
+            if (star.shape() == Shapes.BEES) random = new Random((seed ^ 0x5DEECE66DL) + i / Bees.LENGTH);
             Sparks.Spark s = sparks.get(i);
             double vx = s.vx() * size, vy = s.vy() * size, vz = s.vz() * size;
             double gravity = s.gravity() * (word ? 1 : Math.sqrt(size));

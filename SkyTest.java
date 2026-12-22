@@ -47,6 +47,9 @@ class SkyTest {
             amounts();
             distance();
             crowd();
+            breaking();
+            voices();
+            jump();
         } finally {
             ClientSettings.use(ClientSettings.DEFAULT);
         }
@@ -156,10 +159,15 @@ class SkyTest {
         ClientSettings.use(ClientSettings.DEFAULT);
     }
 
+    /** What is seen in the end, when some have broken up. */
+    private static int ends(Seen seen) {
+        return seen.sparks.stream().mapToInt(s -> Math.max(1, s.split())).sum();
+    }
+
     /** Fewer sparks, but every letter and picture still whole. */
     private static void amounts() {
         for (int shape = 0; shape < Shapes.COUNT; shape++) {
-            int all = burst(star(shape), 30, 0).sparks.size(), some = burst(star(shape), 30, 1).sparks.size(), few = burst(star(shape), 30, 2).sparks.size();
+            int all = ends(burst(star(shape), 30, 0)), some = ends(burst(star(shape), 30, 1)), few = ends(burst(star(shape), 30, 2));
             assert few > 0 && few < some && some < all && few <= all * 0.3 + 1 : Shapes.key(shape) + " " + few + " " + some + " " + all;
         }
         ClientSettings.use(ClientSettings.DEFAULT.withParticles(ParticleBudget.Amount.HIGH));
@@ -245,6 +253,56 @@ class SkyTest {
         assert room == 512 : room;
         sky.clear();
         assert sky.add(at(heavy, 30, 3), 1, EYE) : "a new world starts empty";
+    }
+
+    /** A cluster keeps all its balls and a crossette all its arms, however far away and however few sparks are wanted. */
+    private static void breaking() {
+        for (int shape : new int[] {Shapes.CLUSTER, Shapes.CROSSETTE}) for (Caliber caliber : Caliber.values()) for (Modifier twice : new Modifier[] {Modifier.SILENT, Modifier.DOUBLE_BURST})
+            for (double far : new double[] {30, 130, 250}) for (int game = 0; game < 3; game++) {
+                Seen seen = new Seen();
+                seen.game = game;
+                Sky sky = new Sky(1);
+                sky.burst(shape, star(shape, twice), caliber, 0, 90, far, 10, EYE, seen);
+                for (int t = 11; t < 40; t++) sky.tick(t, EYE, seen);
+                assert seen.sparks.size() == (shape == Shapes.CLUSTER ? 8 : 20) * (caliber == Caliber.EIGHT_INCH ? 3 : 1) * (twice == Modifier.SILENT ? 1 : 2) : caliber + " at " + far + ": " + seen.sparks.size();
+                for (Sparks.Spark s : seen.sparks) {
+                    // Still a ball as wide as it is fast, or the loose arms of a crossette.
+                    double speed = Math.sqrt(s.vx() * s.vx() + s.vy() * s.vy() + s.vz() * s.vz());
+                    Sparks.Spark piece = Sparks.piece(s, new Random(3));
+                    double v = Math.sqrt(piece.vx() * piece.vx() + piece.vy() * piece.vy() + piece.vz() * piece.vz());
+                    assert shape == Shapes.CLUSTER ? s.split() >= 12 && v > 0.25 * speed && v < 0.45 * speed : s.split() >= 2 && s.split() <= 9 : s;
+                }
+            }
+    }
+
+    /** More sounds than voices: whistles make way for blasts. */
+    private static void voices() {
+        Sky sky = new Sky(1);
+        for (int i = 0; i < 30; i++) sky.add(new LaunchEvent(Shapes.PEONY, 20 * Math.cos(i), 125, 20 * Math.sin(i), 1001, 0, star(Shapes.PEONY, Modifier.WHISTLE)), 1000, EYE);
+        for (int i = 0; i < 10; i++) sky.add(new LaunchEvent(Shapes.PEONY, 20 * Math.cos(i + 0.5), 125, 20 * Math.sin(i + 0.5), 1006, 0, star(Shapes.PEONY)), 1000, EYE);
+        for (int t = 1; t < 40; t++) {
+            Seen seen = new Seen();
+            sky.tick(1000 + t, EYE, seen);
+            assert seen.soundsNow <= 24;
+            if (t == 5) assert seen.sounds.stream().filter(s -> s.endsWith(".blast_far")).count() == 24 : seen.sounds;
+            if (t == 10) assert seen.sounds.stream().filter(s -> s.endsWith(".blast_far")).count() == 10 : seen.sounds;
+        }
+    }
+
+    /** The game stood still and the server sets its clock ahead: what burns still burns. */
+    private static void jump() {
+        for (int ahead : new int[] {60, 5000}) {
+            Sky sky = new Sky(1);
+            Seen seen = new Seen();
+            for (int i = 0; i < 40; i++) sky.burst(Shapes.PEONY, star(Shapes.PEONY, Modifier.TRAIL), Caliber.ROCKET, i, 90, 30, 1000, EYE, seen);
+            int live = sky.live();
+            sky.tick(1000 + ahead, EYE, seen);
+            assert live > 5000 && sky.live() == live : live + " and then " + sky.live();
+            for (int t = 1; t < 200; t++) sky.tick(1000 + ahead + t, EYE, seen);
+            assert sky.live() == 0;
+        }
+        // A shell that is heard of just before it bursts, as the first thing in a world.
+        assert new Sky(1).add(ShellEvent.fire(Caliber.CAKE, star(Shapes.PEONY), 0, 64, 40, 0, 0, 60, 10, 100), 145, EYE);
     }
 
     /** Fewest sparks the text can be read with. */

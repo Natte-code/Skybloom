@@ -54,9 +54,9 @@ public final class SkybloomItems {
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, "skybloom");
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Star>> STAR_DESIGN =
-            COMPONENTS.registerComponentType("star", builder -> builder.persistent(DesignCodecs.STAR).cacheEncoding());
+            COMPONENTS.registerComponentType("star", builder -> builder.persistent(DesignCodecs.ITEM_STAR).cacheEncoding());
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Rocket>> ROCKET_DESIGN =
-            COMPONENTS.registerComponentType("rocket", builder -> builder.persistent(DesignCodecs.ROCKET).cacheEncoding());
+            COMPONENTS.registerComponentType("rocket", builder -> builder.persistent(DesignCodecs.ITEM_ROCKET).cacheEncoding());
 
     /** What the player drew on a drawing pattern. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> DRAWING =
