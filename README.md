@@ -244,7 +244,8 @@ command blocks, functions and `execute`.
 
 Four finished shows come with the mod: `skybloom:opening_night` (28 s), `skybloom:winter_sky`
 (34 s), `skybloom:grand_finale` (22 s, with a sixteen-inch shell at the end) and `skybloom:gallery`, every shape once. Try
-`/skybloom show play skybloom:opening_night`; it plays in front of you, the way you look.
+`/skybloom show play skybloom:opening_night`; it plays in front of you, the way you look. Where a
+hill, trees or a house are in the way, rockets start above them and shells still burst where they were meant to.
 
 **Your first show**: stand where the audience will be, look at the sky they will see and type
 `/skybloom show create party`. Then `/skybloom show edit party` in Creative opens the editor.

@@ -355,7 +355,8 @@ public final class ShowCommands<S> {
     }
 
     private int list(CommandContext<S> context) {
-        List<String> names = library().names();
+        List<String> names = new ArrayList<>(library().names());
+        library().playing().keySet().stream().filter(name -> !names.contains(name)).forEach(names::add);
         StringBuilder lines = new StringBuilder(names.isEmpty() ? "there are no shows" : "shows");
         for (String name : names) {
             ShowPlan plan = library().plan(name);

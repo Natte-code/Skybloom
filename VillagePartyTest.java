@@ -38,11 +38,14 @@ class VillagePartyTest {
         w.library.player("skybloom:village_party_3").pause(false);
         check(w.library.celebrating().size() == 1, "and then it goes on");
         expect(ring(w, 20, DUSK + 10, 3), VillageParty.Answer.SILENT, 0, "another bell of the same village, meanwhile");
-        // A village far away has the same pyrotechnician's level, and later another one.
-        expect(ring(w, 500, DUSK, 3), VillageParty.Answer.BUSY, 0, "the same show elsewhere");
-        expect(ring(w, 500, DUSK, 4), VillageParty.Answer.STARTED, 0, "another show elsewhere");
+        // A village far away has a pyrotechnician of the same level.
+        expect(ring(w, 500, DUSK, 3), VillageParty.Answer.STARTED, 0, "the same show elsewhere");
+        check(w.library.playing().size() == 2 && w.library.celebrating().size() == 2, "side by side: " + w.library.playing().keySet());
+        w.library.stop("skybloom:village_party_3");
+        check(w.library.celebrating().size() == 1 && w.library.celebrating().get(0).x() == 500, "each ends by itself");
+        expect(ring(w, 1000, DUSK, 3), VillageParty.Answer.STARTED, 0, "in the place of the first");
         w.run(2000);
-        check(w.library.playing().isEmpty() && w.library.celebrating().isEmpty() && w.library.bells().size() == 2, "over");
+        check(w.library.playing().isEmpty() && w.library.celebrating().isEmpty() && w.library.bells().size() == 3, "over");
         expect(ring(w, 0, DUSK + 2000, 3), VillageParty.Answer.RESTING, 3, "again the same evening");
         expect(ring(w, 48, DUSK + 2 * DAY, 5), VillageParty.Answer.RESTING, 1, "two days later, by another bell");
         expect(ring(w, 0, 3 * DAY, 3), VillageParty.Answer.TOO_EARLY, 0, "in the morning of the third day");
@@ -51,6 +54,15 @@ class VillagePartyTest {
         w.library.stopAll();
         check(w.library.celebrating().isEmpty(), "stopped by command");
         expect(ring(w, 0, DUSK, 1), VillageParty.Answer.STARTED, 0, "after the time was turned back");
+
+        // Four villages of one level see everything, at the same time.
+        ShowTest.World four = world();
+        for (int i = 0; i < 4; i++) expect(ring(four, 5000 * i, DUSK, 5), VillageParty.Answer.STARTED, 0, "village " + i);
+        expect(ring(four, 20_000, DUSK, 5), VillageParty.Answer.BUSY, 0, "a fifth");
+        four.run(2000);
+        int events = ShowResources.SHOWS.get("village_party_5").events().size();
+        check(four.bursts.size() + four.launches.size() + four.shells.size() == 4 * events, "all of all four");
+        check(!four.library.names().contains("skybloom:village_party_5/2"), "not a show of its own");
 
         ShowTest.World without = new ShowTest.World();
         expect(ring(without, 0, DUSK, 1), VillageParty.Answer.SILENT, 0, "a data pack took the show away");

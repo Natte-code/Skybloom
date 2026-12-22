@@ -90,6 +90,19 @@ class ShowTest {
     }
 
     /** Every size flies as high as from a mortar, leans to the audience's right and has time to burn out. */
+    static void climbing() {
+        Rocket rocket = Rocket.single(1, List.of(Showcase.star(Shapes.PEONY)));
+        for (int lean : new int[] {-30, 0, 30}) {
+            ShowPlan.Launch launch = ShowPlan.Launch.leaning(rocket, lean);
+            check(launch.start(64.5, 70) == 70, "above a hill, leaning " + lean);
+            check(launch.start(64.5, 64) == 64.5 && launch.start(90, 64) == 90, "over open ground or in the air");
+            check(launch.start(64, 128) == 64, "under the roof of the Nether");
+        }
+        check(new ShowPlan.Launch(rocket, 1, 0.2, 0).start(64, 70) == 64 && new ShowPlan.Launch(rocket, 0, -1, 0).start(64, 70) == 64, "aimed to the side or down");
+        ShowResources.SHOWS.forEach((name, plan) -> plan.events().forEach(event ->
+            check(!(event.act() instanceof ShowPlan.Launch launch) || launch.start(64, 70) == 70, "a rocket of " + name)));
+    }
+
     static void shells() {
         Rocket two = Rocket.single(3, List.of(Showcase.star(Shapes.HEART), Showcase.star(Shapes.PEONY)));
         refused(() -> new ShowPlan.Shell(Caliber.CAKE, two, 0), "a cake is no shell");
@@ -589,6 +602,7 @@ class ShowTest {
     public static void main(String[] args) {
         planAndLimits();
         shells();
+        climbing();
         places();
         names();
         playing();

@@ -94,6 +94,7 @@ final class MortarBlockEntity extends BlockEntity
         for (ShellEvent shot : ShellEvent.salvo(caliber, rocket, pos.getX() + 0.5, pos.getY() + top, pos.getZ() + 0.5, 0, 0, server.getTime())) {
             Shells.fire(server, () -> shot);
         }
+        Fuse.smoke(server, pos, top, 12);
     }
 
     @Override public ItemStack getStack() {

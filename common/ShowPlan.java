@@ -65,6 +65,8 @@ public record ShowPlan(List<Event> events) {
      * climbs like one lit by hand.
      */
     public record Launch(Rocket rocket, double right, double up, double forward) implements Act {
+        static final int HIGHEST = 24;
+
         public Launch {
             if (rocket.stages().isEmpty()) throw new IllegalArgumentException("a rocket without stars");
             rocket.stages().forEach(stage -> stage.forEach(Burst::new));
@@ -86,6 +88,19 @@ public record ShowPlan(List<Event> events) {
 
         public boolean straightUp() {
             return right == 0 && up == 0 && forward == 0;
+        }
+
+        /**
+         * Shows are made on flat ground. On a hill or among trees a rocket would burst where it starts,
+         * so one that goes up rather than to the side starts above them. Under anything higher than
+         * {@value #HIGHEST}, such as the roof of the Nether, it stays where it is.
+         *
+         * @param y   where it was planned
+         * @param top the first free block under the sky there
+         */
+        public double start(double y, int top) {
+            boolean climbs = straightUp() || up > Math.hypot(right, forward);
+            return climbs && top > y && top - y <= HIGHEST ? top : y;
         }
 
         public int lean() {

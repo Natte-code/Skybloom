@@ -28,6 +28,16 @@ public final class Shells {
         } catch (IllegalArgumentException e) {
             return;
         }
+        send(world, event, tick);
+    }
+
+    /** A shot of a show. Like its other bursts it opens where it was planned, whatever stands in between. */
+    static void show(ServerWorld world, ShellEvent event) {
+        long tick = world.getServer().getTicks();
+        if (Skybloom.LIMITS.world(world.getRegistryKey(), event.fromX(), event.fromZ(), tick)) send(world, event, tick);
+    }
+
+    private static void send(ServerWorld world, ShellEvent event, long tick) {
         ShellPayload payload = new ShellPayload(event.encode());
         double range = event.caliber().range * event.caliber().range;
         for (ServerPlayerEntity player : world.getPlayers()) {

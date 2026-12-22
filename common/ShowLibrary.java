@@ -127,7 +127,9 @@ public final class ShowLibrary {
     /** The show of that name, or null. */
     private ShowPlan find(String name) {
         Entry own = shows.get(name);
-        return own == null ? packs.get().get(name) : own.draft().plan();
+        if (own != null) return own.draft().plan();
+        ShowPlan pack = packs.get().get(name);
+        return pack != null ? pack : packs.get().get(VillageParty.show(name));
     }
 
     public ShowPlan plan(String name) {

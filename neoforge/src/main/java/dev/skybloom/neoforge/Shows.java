@@ -29,9 +29,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.Vec3;
@@ -165,7 +167,8 @@ public final class Shows implements ShowCommands.Host<CommandSourceStack> {
         ServerLevel level = level(dimension);
         // Where nothing moves it would hang in the air until someone comes by.
         if (level == null || !level.isPositionEntityTicking(BlockPos.containing(at[0], at[1], at[2]))) return;
-        FireworkRocketEntity rocket = new FireworkRocketEntity(level, SkybloomItems.rocket(launch.rocket(), 1), at[0], at[1], at[2], velocity != null);
+        double y = launch.start(at[1], level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(at[0]), Mth.floor(at[2])));
+        FireworkRocketEntity rocket = new FireworkRocketEntity(level, SkybloomItems.rocket(launch.rocket(), 1), at[0], y, at[2], velocity != null);
         if (velocity != null) {
             Vec3 way = new Vec3(velocity[0], velocity[1], velocity[2]);
             rocket.shoot(way.x, way.y, way.z, (float) way.length(), 0);
@@ -184,7 +187,7 @@ public final class Shows implements ShowCommands.Host<CommandSourceStack> {
     @Override
     public void shell(String dimension, ShellEvent event) {
         ServerLevel level = level(dimension);
-        if (level != null) Shells.fire(level, () -> event);
+        if (level != null) Shells.show(level, event);
     }
 
     @Override

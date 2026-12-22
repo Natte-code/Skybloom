@@ -28,6 +28,16 @@ public final class Shells {
         } catch (IllegalArgumentException outOfRange) {
             return;
         }
+        send(level, event, tick);
+    }
+
+    /** A shot of a show. Like its other bursts it opens where it was planned, whatever stands in between. */
+    static void show(ServerLevel level, ShellEvent event) {
+        long tick = level.getServer().getTickCount();
+        if (Skybloom.LIMITS.world(level.dimension(), event.fromX(), event.fromZ(), tick)) send(level, event, tick);
+    }
+
+    private static void send(ServerLevel level, ShellEvent event, long tick) {
         ShellPayload payload = new ShellPayload(event.encode());
         double range = event.caliber().range * event.caliber().range;
         for (ServerPlayer player : level.players()) {

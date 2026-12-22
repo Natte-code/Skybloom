@@ -11,6 +11,8 @@ import java.util.function.IntUnaryOperator;
  */
 public final class VillageParty {
     public static final String SHOW = "skybloom:village_party_";
+    /** Between the name of a show and a number, when several villages watch the same one. */
+    private static final String COPY = "/";
     /** Blocks around the bell that belong to the village; as far as vanilla's bell is heard. */
     public static final int RANGE = 48;
     /** Blocks around the bell, along each axis, from which the show sends up its rockets. */
@@ -48,6 +50,12 @@ public final class VillageParty {
 
     private VillageParty() {}
 
+    /** The show that plays under this name: the same, unless it is one more party with the same show. */
+    static String show(String name) {
+        int copy = name.lastIndexOf(COPY);
+        return copy >= 0 && name.startsWith(SHOW) ? name.substring(0, copy) : name;
+    }
+
     /** @param timeOfDay the world's own, which goes on counting past the first day */
     static boolean isEvening(long timeOfDay) {
         long time = Math.floorMod(timeOfDay, (long) DAY);
@@ -71,8 +79,11 @@ public final class VillageParty {
         if (!isEvening(timeOfDay)) return new Reply(Answer.TOO_EARLY, 0);
         String show = SHOW + Math.min(level, Pyrotechnician.LEVELS);
         if (!library.names().contains(show)) return new Reply(Answer.SILENT, 0);
-        if (library.playing().containsKey(show) || library.playing().size() >= ShowLibrary.MAX_PLAYING) return new Reply(Answer.BUSY, 0);
-        library.play(show, new ShowPlace(dimension, x + 0.5, roof, z + 0.5, yaw).squared(), 0);
+        if (library.playing().size() >= ShowLibrary.MAX_PLAYING) return new Reply(Answer.BUSY, 0);
+        // Another village may be watching the same show.
+        String own = show;
+        for (int other = 2; library.playing().containsKey(own); other++) own = show + COPY + other;
+        library.play(own, new ShowPlace(dimension, x + 0.5, roof, z + 0.5, yaw).squared(), 0);
         bells.removeIf(before -> before.dimension.equals(dimension) && before.rest(bell.day) == 0 || bell.sameVillage(before));
         bells.add(bell);
         return new Reply(Answer.STARTED, 0);
