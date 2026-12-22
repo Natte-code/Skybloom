@@ -8,11 +8,11 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Loader-neutral handoff data for four planned vanilla-item modifiers.
+ * Loader-neutral data for the four modifiers made from other vanilla items.
  *
- * <p>These string keys are catalog keys, not serialized ids. Claude must assign new wire ids
- * when integrating them while keeping the existing {@link Modifier#TRAIL} id 0 and
- * {@link Modifier#TWINKLE} id 1 unchanged.
+ * <p>These string keys are catalog keys, not serialized ids. The ids saved in worlds and sent
+ * over the network are in {@link Modifier}, where {@link Modifier#TRAIL} stays 0 and
+ * {@link Modifier#TWINKLE} stays 1.
  */
 public final class ModifierCatalog {
     public static final String TRAIL_KEY = "trail";
