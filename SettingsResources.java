@@ -4,7 +4,7 @@ class SettingsResources {
         {"settings.skybloom.title", "Skybloom Settings"},
         {"settings.skybloom.flashes", "Reduced Flashes"},
         {"settings.skybloom.flashes.hint", "For players who are sensitive to light: no flash when a firework bursts, no blinking sparks and gentler colors."},
-        {"settings.skybloom.particles", "Firework Particles"},
+        {"settings.skybloom.particles", "Particles"},
         {"settings.skybloom.particles.hint", "How many sparks fireworks have. Words and drawings always stay whole."},
         {"settings.skybloom.particles.minecraft", "Video Settings"},
         {"settings.skybloom.particles.low", "Low"},

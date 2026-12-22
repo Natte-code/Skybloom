@@ -5,7 +5,7 @@ Craft your own fireworks in Survival: 32 shapes, words and your own drawings, in
 dye, from rockets, cakes and a mortar. The Pyrotechnic Table adds multi-stage rockets,
 more ways to spread the colors and blueprints. Launch racks and redstone fire whole rows,
 and operators can [conduct shows](#conduct-a-show) with commands or on a timeline. This is an
-alpha; the textures are placeholders.
+alpha.
 
 [Install](docs/INSTALL.md) · [Changes](CHANGELOG.md) · [For mods and data packs](docs/API.md) · [Design](DESIGN.md)
 
@@ -302,7 +302,7 @@ NeoForge use the Config button in the list of mods. They are kept in
 
 - **Reduced Flashes**, off by default, for players who are sensitive to light: no flash when
   something bursts, no blinking sparks and gentler colors.
-- **Firework Particles**: as in Video Settings, or low, medium or high. With fewer sparks words and
+- **Particles**: as in Video Settings, or low, medium or high. With fewer sparks words and
   drawings get coarser and lose their trails, but never a part.
 - **Burst Distance**, **Burst Volume** and **Sound Delay**, which lets you hear distant bursts late.
 
@@ -436,7 +436,7 @@ published on any of them yet; this repository is the only official source for no
 **Skybloom is created by Natte-code**: idea, creative direction, design decisions and releases.
 
 Built with AI tools as assistants: Claude, Codex and the AI in VS Code wrote most of
-the code and made the placeholder textures under Natte-code's direction.
+the code and made the textures under Natte-code's direction.
 
 ## Contribute
 
@@ -444,7 +444,8 @@ Fork the repo, run the build and include your loader, game version and test
 results in a pull request. Keep common math independent of the loader.
 Generate.java translates that math into game functions during the build.
 Code in shared/ needs the game's libraries but is the same for both loaders.
-art/ holds the item and block textures and models and the programs that drew them.
+art/ holds the item and block textures and models. The programs beside them write the models
+and the first, simpler textures to build/art.
 The loader projects in fabric/ and neoforge/ compile common/ alongside a small
 entry point and package the generated data pack.
 See [design and test plan](DESIGN.md). Contributions are shared under the same license as Skybloom.
