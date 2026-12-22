@@ -6,38 +6,38 @@ import java.util.StringJoiner;
 /** Mod-only resources. The standalone data pack has no Skybloom items. */
 final class AdvancementResources {
     record Entry(String key, String parent, String icon, String frame,
-                 String title, String detail, String svTitle, String svDetail) {}
+                 String title, String detail) {}
 
     static final List<Entry> ALL = List.of(
         new Entry("first_light", "", "skybloom:rocket", "task",
-            "First Light", "Launch a Skybloom rocket", "Första ljuset", "Skjut upp en Skybloom-raket"),
+            "First Light", "Launch a Skybloom rocket"),
         new Entry("the_pyrotechnician", "first_light", "minecraft:crafting_table", "task",
-            "The Pyrotechnician", "Craft a Pyrotechnic Table", "Pyroteknikern", "Tillverka ett pyroteknikbord"),
+            "The Pyrotechnician", "Craft a Pyrotechnic Table"),
         new Entry("true_colors", "first_light", "minecraft:cyan_dye", "task",
-            "True Colors", "Launch a star with four different colors", "Färgprakt", "Skjut upp en stjärna med fyra olika färger"),
+            "True Colors", "Launch a star with four different colors"),
         new Entry("a_little_extra", "true_colors", "minecraft:glowstone_dust", "task",
-            "A Little Extra", "Launch one star with three modifiers", "Det lilla extra", "Skjut upp en stjärna med tre modifierare"),
+            "A Little Extra", "Launch one star with three modifiers"),
         new Entry("weeping_willow", "first_light", "skybloom:willow_pattern", "task",
-            "Weeping Willow", "Launch a Willow burst", "Tårpil", "Skjut upp en raket med pilmönster"),
+            "Weeping Willow", "Launch a Willow burst"),
         new Entry("written_in_the_sky", "weeping_willow", "minecraft:feather", "task",
-            "Written in the Sky", "Write a word in the sky", "Skrivet i skyn", "Skriv ett ord på himlen"),
+            "Written in the Sky", "Write a word in the sky"),
         new Entry("going_up", "first_light", "minecraft:firework_rocket", "task",
-            "Going Up!", "Launch a multi-stage rocket", "Mot skyarna!", "Skjut upp en flerstegsraket"),
+            "Going Up!", "Launch a multi-stage rocket"),
         new Entry("light_the_fuse", "going_up", "minecraft:dispenser", "goal",
-            "Light the Fuse", "Light a cake or a mortar with redstone", "Tänd stubinen", "Tänd en tårta eller mortel med redstone"),
+            "Light the Fuse", "Light a cake or a mortar with redstone"),
         new Entry("grand_finale", "going_up", "minecraft:fire_charge", "goal",
-            "Grand Finale", "Launch 25 rockets in ten seconds", "Grand final", "Skjut upp 25 raketer på tio sekunder"),
+            "Grand Finale", "Launch 25 rockets in ten seconds"),
         new Entry("master_of_the_skies", "weeping_willow", "skybloom:star_pattern", "challenge",
-            "Master of the Skies", "Collect all 24 core patterns", "Himlens mästare", "Samla alla 24 grundmönster"),
+            "Master of the Skies", "Collect all 24 core patterns"),
         new Entry("a_reason_to_celebrate", "first_light", "minecraft:gold_ingot", "task",
-            "A Reason to Celebrate", "Launch a rocket within 12 hours of a celebration", "En anledning att fira", "Skjut upp en raket inom tolv timmar från en högtid")
+            "A Reason to Celebrate", "Launch a rocket within 12 hours of a celebration")
     );
 
-    static void translations(StringJoiner lang, boolean sv) {
+    static void translations(StringJoiner lang) {
         for (Entry e : ALL) {
             String prefix = "advancements.skybloom." + e.key;
-            lang.add(Generate.quote(prefix + ".title") + ": " + Generate.quote(sv ? e.svTitle : e.title));
-            lang.add(Generate.quote(prefix + ".description") + ": " + Generate.quote(sv ? e.svDetail : e.detail));
+            lang.add(Generate.quote(prefix + ".title") + ": " + Generate.quote(e.title));
+            lang.add(Generate.quote(prefix + ".description") + ": " + Generate.quote(e.detail));
         }
     }
 

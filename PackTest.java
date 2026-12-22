@@ -90,8 +90,8 @@ class PackTest {
             assert text(jar, "data/skybloom/recipe/" + kind + ".json").strip()
                 .equals("{\"type\":\"skybloom:" + kind + "\",\"category\":\"misc\"}") : kind;
         String unlock = text(jar, "data/skybloom/advancement/recipes/patterns.json");
-        Set<String> english = lang(jar, "en_us"), swedish = lang(jar, "sv_se");
-        assert english.equals(swedish) : "the languages name different things";
+        Set<String> english = lang(jar, "en_us");
+        assert jar.stream().filter(e -> e.getName().startsWith("assets/skybloom/lang/") && !e.isDirectory()).count() == 1 : "English only";
         for (Patterns.Pattern p : patterns) {
             assert unlock.contains("\"" + p.itemId() + "\"") : p;
             assert english.contains("item.skybloom." + p.key() + "_pattern") && english.contains("shape.skybloom." + p.key()) : p;
@@ -125,7 +125,7 @@ class PackTest {
         }
         item(jar, "blueprint", "blueprint");
         assert keys.containsAll(List.of("block.skybloom.pyrotechnic_table", "container.skybloom.pyrotechnic_table"));
-        for (String code : List.of("en_us", "sv_se")) screen(texts(jar, code));
+        screen(texts(jar, "en_us"));
     }
 
     /** Cakes and the mortar: every file a block needs, names for everything, and tables with all finished shows. */

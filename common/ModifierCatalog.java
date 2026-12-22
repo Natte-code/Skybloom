@@ -23,36 +23,28 @@ public final class ModifierCatalog {
         "amethyst_chime",
         "minecraft:amethyst_shard",
         "Amethyst Chime",
-        "Ametistklang",
         "Adds one soft amethyst chime near the burst start.",
-        "Lägger till en mjuk ametistklang nära krevadens början.",
         "minecraft:block.amethyst_block.chime",
         Set.of());
     private static final ModifierSpec GOLD_GLITTER = new ModifierSpec(
         "gold_glitter",
         "minecraft:gold_nugget",
         "Gold Glitter",
-        "Guldglitter",
         "Adds a few small golden spark specks.",
-        "Lägger till några små gyllene gnistor.",
         "",
         Set.of("honeycomb_persistence", TRAIL_KEY));
     private static final ModifierSpec HONEYCOMB_PERSISTENCE = new ModifierSpec(
         "honeycomb_persistence",
         "minecraft:honeycomb",
         "Honeycomb",
-        "Bikaka",
         "Extends the faint spark tail by a short, capped duration.",
-        "Förlänger den svaga gnistans svans en kort, begränsad tid.",
         "",
         Set.of("gold_glitter", TRAIL_KEY));
     private static final ModifierSpec PHANTOM_SLOW_FALL = new ModifierSpec(
         "phantom_slow_fall",
         "minecraft:phantom_membrane",
         "Phantom Slow-Fall",
-        "Fantomfall",
         "Reduces downward acceleration without changing the burst origin.",
-        "Minskar fallaccelerationen utan att flytta krevadens startpunkt.",
         "",
         Set.of());
 
@@ -196,23 +188,19 @@ public final class ModifierCatalog {
     public record ModifierSpec(
         String key,
         String ingredient,
-        String labelEnglish,
-        String labelSwedish,
-        String effectEnglish,
-        String effectSwedish,
+        String label,
+        String effect,
         String soundId,
         Set<String> incompatibleKeys
     ) {
         public ModifierSpec {
             Objects.requireNonNull(key, "key");
             Objects.requireNonNull(ingredient, "ingredient");
-            Objects.requireNonNull(labelEnglish, "labelEnglish");
-            Objects.requireNonNull(labelSwedish, "labelSwedish");
-            Objects.requireNonNull(effectEnglish, "effectEnglish");
-            Objects.requireNonNull(effectSwedish, "effectSwedish");
+            Objects.requireNonNull(label, "label");
+            Objects.requireNonNull(effect, "effect");
             Objects.requireNonNull(soundId, "soundId");
             incompatibleKeys = Set.copyOf(incompatibleKeys);
-            if (key.isBlank() || ingredient.isBlank() || labelEnglish.isBlank() || labelSwedish.isBlank()) {
+            if (key.isBlank() || ingredient.isBlank() || label.isBlank()) {
                 throw new IllegalArgumentException("modifier key, ingredient and labels must not be blank");
             }
         }

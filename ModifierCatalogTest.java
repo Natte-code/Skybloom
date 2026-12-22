@@ -72,18 +72,17 @@ public final class ModifierCatalogTest {
             require(keys.add(spec.key()), "duplicate key " + spec.key());
             require(ingredients.add(spec.ingredient()), "duplicate ingredient " + spec.ingredient());
             require(spec.ingredient().startsWith("minecraft:"), "non-vanilla ingredient " + spec.ingredient());
-            require(!spec.labelEnglish().isBlank(), "missing English label for " + spec.key());
-            require(!spec.labelSwedish().isBlank(), "missing Swedish label for " + spec.key());
+            require(!spec.label().isBlank(), "missing label for " + spec.key());
             require(ModifierCatalog.find(spec.key()).orElseThrow().equals(spec),
                 "key lookup failed for " + spec.key());
         }
         require(keys.equals(Set.of(
             "amethyst_chime", "gold_glitter", "honeycomb_persistence", "phantom_slow_fall")),
             "catalog keys changed: " + keys);
-        checkDefinition("amethyst_chime", "minecraft:amethyst_shard", "Amethyst Chime", "Ametistklang");
-        checkDefinition("gold_glitter", "minecraft:gold_nugget", "Gold Glitter", "Guldglitter");
-        checkDefinition("honeycomb_persistence", "minecraft:honeycomb", "Honeycomb", "Bikaka");
-        checkDefinition("phantom_slow_fall", "minecraft:phantom_membrane", "Phantom Slow-Fall", "Fantomfall");
+        checkDefinition("amethyst_chime", "minecraft:amethyst_shard", "Amethyst Chime");
+        checkDefinition("gold_glitter", "minecraft:gold_nugget", "Gold Glitter");
+        checkDefinition("honeycomb_persistence", "minecraft:honeycomb", "Honeycomb");
+        checkDefinition("phantom_slow_fall", "minecraft:phantom_membrane", "Phantom Slow-Fall");
         require(ModifierCatalog.find("amethyst_chime").orElseThrow().soundId()
                 .equals("minecraft:block.amethyst_block.chime"),
             "amethyst modifier sound id changed");
@@ -91,11 +90,10 @@ public final class ModifierCatalogTest {
         require(ModifierCatalog.find("trail").isEmpty(), "existing modifiers must not become new entries");
     }
 
-    private static void checkDefinition(String key, String ingredient, String english, String swedish) {
+    private static void checkDefinition(String key, String ingredient, String label) {
         ModifierSpec spec = ModifierCatalog.find(key).orElseThrow();
         require(spec.ingredient().equals(ingredient), key + " ingredient changed");
-        require(spec.labelEnglish().equals(english), key + " English label changed");
-        require(spec.labelSwedish().equals(swedish), key + " Swedish label changed");
+        require(spec.label().equals(label), key + " label changed");
     }
 
     private static void immutableMetadata() {

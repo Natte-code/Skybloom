@@ -5,26 +5,26 @@ import java.util.*;
 /** Files for cakes, shells and the mortar. Only the mod jars carry them, see {@link Generate#modResources}. */
 class CakeResources {
     static final String[][] TEXTS = {
-        {"block.skybloom.small_cake", "Small Firework Cake", "Liten fyrverkerit\u00e5rta"},
-        {"block.skybloom.medium_cake", "Medium Firework Cake", "Mellanstor fyrverkerit\u00e5rta"},
-        {"block.skybloom.large_cake", "Large Firework Cake", "Stor fyrverkerit\u00e5rta"},
-        {"block.skybloom.grand_cake", "Grand Firework Cake", "J\u00e4ttestor fyrverkerit\u00e5rta"},
-        {"block.skybloom.mortar", "Firework Mortar", "Fyrverkerimortel"},
-        {"item.skybloom.eight_inch_shell", "Eight-Inch Shell", "\u00c5ttatumsbomb"},
-        {"cake.skybloom.named", "%s (%s)", "%s (%s)"},
-        {"tooltip.skybloom.cake.shots", "%s shots", "%s skott"},
-        {"cake.skybloom.rarity.common", "Common", "Vanlig"},
-        {"cake.skybloom.rarity.uncommon", "Uncommon", "Ovanlig"},
-        {"cake.skybloom.rarity.rare", "Rare", "S\u00e4llsynt"},
-        {"cake.skybloom.rarity.epic", "Epic", "Episk"},
-        {"cake.skybloom.rarity.legendary", "Legendary", "Legendarisk"},
-        {"cake.skybloom.aim.up", "Straight up", "Rakt upp"},
-        {"cake.skybloom.aim.fan", "Fan", "Solfj\u00e4der"},
-        {"cake.skybloom.aim.zigzag", "Zigzag", "Sicksack"},
-        {"cake.skybloom.aim.v", "V shape", "V-form"},
-        {"cake.skybloom.finale.none", "No finale", "Ingen final"},
-        {"cake.skybloom.finale.burst", "Finale", "Final"},
-        {"cake.skybloom.finale.grand", "Grand finale", "Stor final"},
+        {"block.skybloom.small_cake", "Small Firework Cake"},
+        {"block.skybloom.medium_cake", "Medium Firework Cake"},
+        {"block.skybloom.large_cake", "Large Firework Cake"},
+        {"block.skybloom.grand_cake", "Grand Firework Cake"},
+        {"block.skybloom.mortar", "Firework Mortar"},
+        {"item.skybloom.eight_inch_shell", "Eight-Inch Shell"},
+        {"cake.skybloom.named", "%s (%s)"},
+        {"tooltip.skybloom.cake.shots", "%s shots"},
+        {"cake.skybloom.rarity.common", "Common"},
+        {"cake.skybloom.rarity.uncommon", "Uncommon"},
+        {"cake.skybloom.rarity.rare", "Rare"},
+        {"cake.skybloom.rarity.epic", "Epic"},
+        {"cake.skybloom.rarity.legendary", "Legendary"},
+        {"cake.skybloom.aim.up", "Straight up"},
+        {"cake.skybloom.aim.fan", "Fan"},
+        {"cake.skybloom.aim.zigzag", "Zigzag"},
+        {"cake.skybloom.aim.v", "V shape"},
+        {"cake.skybloom.finale.none", "No finale"},
+        {"cake.skybloom.finale.burst", "Finale"},
+        {"cake.skybloom.finale.grand", "Grand finale"},
     };
 
     static void write(Path root) throws Exception {
@@ -89,9 +89,9 @@ class CakeResources {
         return value.name().toLowerCase(Locale.ROOT);
     }
 
-    static void texts(StringJoiner lang, boolean english) {
-        for (String[] text : TEXTS) lang.add("  " + Generate.quote(text[0]) + ": " + Generate.quote(text[english ? 1 : 2]));
+    static void texts(StringJoiner lang) {
+        for (String[] text : TEXTS) lang.add("  " + Generate.quote(text[0]) + ": " + Generate.quote(text[1]));
         for (CakeThemes.Theme theme : CakeThemes.ALL)
-            lang.add("  " + Generate.quote(theme.cake().themeKey()) + ": " + Generate.quote(english ? theme.english() : theme.swedish()));
+            lang.add("  " + Generate.quote(theme.cake().themeKey()) + ": " + Generate.quote(theme.title()));
     }
 }

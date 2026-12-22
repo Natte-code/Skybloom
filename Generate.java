@@ -72,9 +72,6 @@ class Generate {
         CakeResources.write(root);
         write(root, "assets/skybloom/lang/en_us.json", lang(ENGLISH, "%s Pattern", "Skybloom Star",
             "Skybloom Rocket", "Finale Rocket", "Reusable: you keep it when you craft a star", "Stage %s"));
-        write(root, "assets/skybloom/lang/sv_se.json", lang(SWEDISH, "M\u00f6nster: %s", "Skybloom-stj\u00e4rna",
-            "Skybloom-raket", "Finalraket", "\u00c5teranv\u00e4ndbart: du beh\u00e5ller det n\u00e4r du g\u00f6r en stj\u00e4rna",
-            "Steg %s"));
     }
 
     /** The Pyrotechnic Table's recipe, drop, tool and block state. */
@@ -97,87 +94,84 @@ class Generate {
             "{\"variants\":{\"\":{\"model\":\"skybloom:block/pyrotechnic_table\"}}}");
     }
 
-    /** Key, English and Swedish. The screen is small; PackTest measures these. */
+    /** Key and text. The screen is small; PackTest measures these. */
     static final String[][] TABLE = {
-        {"block.skybloom.pyrotechnic_table", "Pyrotechnic Table", "Pyroteknikbord"},
-        {"container.skybloom.pyrotechnic_table", "Pyrotechnic Table", "Pyroteknikbord"},
-        {"item.skybloom.blueprint", "Firework Blueprint", "Fyrverkeriritning"},
-        {"table.skybloom.tab.stars", "Stars", "Stj\u00e4rnor"},
-        {"table.skybloom.tab.rockets", "Rockets", "Raketer"},
-        {"table.skybloom.colors", "Colors", "F\u00e4rger"},
-        {"table.skybloom.fades", "Fades to", "Tonar till"},
-        {"table.skybloom.modifiers", "Modifiers", "Effekter"},
-        {"table.skybloom.distribution", "Color layout", "F\u00f6rdelning"},
-        {"table.skybloom.stages", "Stages", "Steg"},
-        {"table.skybloom.stages.hint", "The rows burst one after another", "Raderna sm\u00e4ller en i taget"},
-        {"table.skybloom.flight", "Flight", "Flygtid"},
-        {"table.skybloom.flight.hint", "Flight time %s: uses as much gunpowder", "Flygtid %s: drar lika mycket krut"},
-        {"table.skybloom.number", "%s", "%s"},
-        {"table.skybloom.fill", "Fill", "Fyll"},
-        {"table.skybloom.fill.hint", "Lay out the blueprint from your items", "L\u00e4gg ut ritningen med dina f\u00f6rem\u00e5l"},
-        {"table.skybloom.need", "%s: %s of %s", "%s: %s av %s"},
-        {"table.skybloom.star_of", "%s star", "Stj\u00e4rna: %s"},
-        {"table.skybloom.item", "- %s", "- %s"},
-        {"table.skybloom.blueprint.ready", "Press Fill to use the blueprint", "Tryck p\u00e5 Fyll"},
-        {"table.skybloom.blueprint.missing", "Items missing: point at Fill", "Peka p\u00e5 Fyll: n\u00e5got saknas"},
-        {"table.skybloom.problem.no_pattern", "Add a pattern", "L\u00e4gg i ett m\u00f6nster"},
-        {"table.skybloom.problem.no_text", "Name the pattern in an anvil", "D\u00f6p m\u00f6nstret i ett st\u00e4d"},
-        {"table.skybloom.problem.no_drawing", "Draw on the pattern first", "Rita p\u00e5 m\u00f6nstret f\u00f6rst"},
-        {"table.skybloom.problem.no_color", "Add a dye", "L\u00e4gg i ett f\u00e4rg\u00e4mne"},
-        {"table.skybloom.problem.same_modifier", "Modifiers clash", "Effekter krockar"},
-        {"table.skybloom.problem.no_star", "Add a star", "L\u00e4gg i en stj\u00e4rna"},
-        {"table.skybloom.problem.bad_star", "Take out the star that won't work", "Ta bort fel stj\u00e4rna"},
-        {"table.skybloom.problem.no_paper", "Add paper", "L\u00e4gg i papper"},
-        {"table.skybloom.problem.no_gunpowder", "Add more gunpowder", "L\u00e4gg i mer krut"},
-        {"table.skybloom.slot.pattern", "Pattern: the shape, you keep it", "M\u00f6nster: formen, du beh\u00e5ller det"},
-        {"table.skybloom.slot.gunpowder", "Gunpowder: one per star, one to three per batch of rockets", "Krut: ett per stj\u00e4rna, ett till tre per omg\u00e5ng raketer"},
-        {"table.skybloom.slot.color", "Dye: one to four colors", "F\u00e4rg\u00e4mne: en till fyra f\u00e4rger"},
-        {"table.skybloom.slot.fade", "Dye: a color to fade to (optional)", "F\u00e4rg\u00e4mne: f\u00e4rg att tona till (valfritt)"},
-        {"table.skybloom.slot.modifier", "Modifier: up to three different ones", "Effekt: upp till tre olika"},
-        {"table.skybloom.slot.paper", "Paper: for rockets and blueprints", "Papper: f\u00f6r raketer och ritningar"},
-        {"table.skybloom.slot.ink", "Ink sac: draws a blueprint on paper", "Bl\u00e4cks\u00e4ck: ritar en ritning p\u00e5 papper"},
-        {"table.skybloom.slot.blueprint", "Blueprint to follow or copy", "Ritning att f\u00f6lja eller kopiera"},
-        {"table.skybloom.slot.copy", "New blueprint: one paper and one ink sac", "Ny ritning: ett papper och en bl\u00e4cks\u00e4ck"},
-        {"table.skybloom.slot.star", "Star: each row is one stage", "Stj\u00e4rna: varje rad \u00e4r ett steg"},
-        {"table.skybloom.slot.result", "Finished fireworks", "F\u00e4rdigt fyrverkeri"},
-        {"distribution.skybloom.mixed", "Mixed", "Blandad"},
-        {"distribution.skybloom.mixed.hint", "Every spark picks a color", "Varje gnista f\u00e5r en egen f\u00e4rg"},
-        {"distribution.skybloom.alternating", "Alternating", "V\u00e4xlande"},
-        {"distribution.skybloom.alternating.hint", "The colors take turns", "F\u00e4rgerna turas om"},
-        {"distribution.skybloom.gradient", "Gradient", "\u00d6verg\u00e5ng"},
-        {"distribution.skybloom.gradient.hint", "The colors blend into each other", "F\u00e4rgerna glider \u00f6ver i varandra"},
-        {"distribution.skybloom.radial", "Radial", "Sektorer"},
-        {"distribution.skybloom.radial.hint", "Each color fills its own slice", "Varje f\u00e4rg f\u00e5r en egen t\u00e5rtbit"},
-        {"distribution.skybloom.layered", "Layered", "Lager"},
-        {"distribution.skybloom.layered.hint", "The colors lie on top of each other", "F\u00e4rgerna ligger ovanp\u00e5 varandra"},
-        {"distribution.skybloom.core", "Core", "K\u00e4rna"},
-        {"distribution.skybloom.core.hint", "The first color bursts inside the others", "F\u00f6rsta f\u00e4rgen sm\u00e4ller inuti de andra"},
+        {"block.skybloom.pyrotechnic_table", "Pyrotechnic Table"},
+        {"container.skybloom.pyrotechnic_table", "Pyrotechnic Table"},
+        {"item.skybloom.blueprint", "Firework Blueprint"},
+        {"table.skybloom.tab.stars", "Stars"},
+        {"table.skybloom.tab.rockets", "Rockets"},
+        {"table.skybloom.colors", "Colors"},
+        {"table.skybloom.fades", "Fades to"},
+        {"table.skybloom.modifiers", "Modifiers"},
+        {"table.skybloom.distribution", "Color layout"},
+        {"table.skybloom.stages", "Stages"},
+        {"table.skybloom.stages.hint", "The rows burst one after another"},
+        {"table.skybloom.flight", "Flight"},
+        {"table.skybloom.flight.hint", "Flight time %s: uses as much gunpowder"},
+        {"table.skybloom.number", "%s"},
+        {"table.skybloom.fill", "Fill"},
+        {"table.skybloom.fill.hint", "Lay out the blueprint from your items"},
+        {"table.skybloom.need", "%s: %s of %s"},
+        {"table.skybloom.star_of", "%s star"},
+        {"table.skybloom.item", "- %s"},
+        {"table.skybloom.blueprint.ready", "Press Fill to use the blueprint"},
+        {"table.skybloom.blueprint.missing", "Items missing: point at Fill"},
+        {"table.skybloom.problem.no_pattern", "Add a pattern"},
+        {"table.skybloom.problem.no_text", "Name the pattern in an anvil"},
+        {"table.skybloom.problem.no_drawing", "Draw on the pattern first"},
+        {"table.skybloom.problem.no_color", "Add a dye"},
+        {"table.skybloom.problem.same_modifier", "Modifiers clash"},
+        {"table.skybloom.problem.no_star", "Add a star"},
+        {"table.skybloom.problem.bad_star", "Take out the star that won't work"},
+        {"table.skybloom.problem.no_paper", "Add paper"},
+        {"table.skybloom.problem.no_gunpowder", "Add more gunpowder"},
+        {"table.skybloom.slot.pattern", "Pattern: the shape, you keep it"},
+        {"table.skybloom.slot.gunpowder", "Gunpowder: one per star, one to three per batch of rockets"},
+        {"table.skybloom.slot.color", "Dye: one to four colors"},
+        {"table.skybloom.slot.fade", "Dye: a color to fade to (optional)"},
+        {"table.skybloom.slot.modifier", "Modifier: up to three different ones"},
+        {"table.skybloom.slot.paper", "Paper: for rockets and blueprints"},
+        {"table.skybloom.slot.ink", "Ink sac: draws a blueprint on paper"},
+        {"table.skybloom.slot.blueprint", "Blueprint to follow or copy"},
+        {"table.skybloom.slot.copy", "New blueprint: one paper and one ink sac"},
+        {"table.skybloom.slot.star", "Star: each row is one stage"},
+        {"table.skybloom.slot.result", "Finished fireworks"},
+        {"distribution.skybloom.mixed", "Mixed"},
+        {"distribution.skybloom.mixed.hint", "Every spark picks a color"},
+        {"distribution.skybloom.alternating", "Alternating"},
+        {"distribution.skybloom.alternating.hint", "The colors take turns"},
+        {"distribution.skybloom.gradient", "Gradient"},
+        {"distribution.skybloom.gradient.hint", "The colors blend into each other"},
+        {"distribution.skybloom.radial", "Radial"},
+        {"distribution.skybloom.radial.hint", "Each color fills its own slice"},
+        {"distribution.skybloom.layered", "Layered"},
+        {"distribution.skybloom.layered.hint", "The colors lie on top of each other"},
+        {"distribution.skybloom.core", "Core"},
+        {"distribution.skybloom.core.hint", "The first color bursts inside the others"},
     };
 
     /** The drawing screen. PackTest measures what is on its buttons. */
     static final String[][] DRAWING = {
-        {"drawing.skybloom.title", "Draw your firework", "Rita ditt fyrverkeri"},
-        {"drawing.skybloom.example", "Example", "Exempel"},
-        {"drawing.skybloom.clear", "Clear", "Rensa"},
-        {"drawing.skybloom.done", "Done", "Klar"},
-        {"drawing.skybloom.pencil.hint", "Pencil (right-click erases, middle-click picks a color)", "Penna (h\u00f6gerklick suddar, mittenklick v\u00e4ljer f\u00e4rg)"},
-        {"drawing.skybloom.eraser.hint", "Eraser", "Suddgummi"},
-        {"drawing.skybloom.fill.hint", "Fill an area", "Fyll en yta"},
-        {"drawing.skybloom.mirror.hint", "Mirror: draw both halves at once", "Spegla: rita b\u00e5da halvorna samtidigt"},
-        {"drawing.skybloom.undo.hint", "Undo (Ctrl+Z)", "\u00c5ngra (Ctrl+Z)"},
-        {"drawing.skybloom.redo.hint", "Redo (Ctrl+Y)", "G\u00f6r om (Ctrl+Y)"},
-        {"drawing.skybloom.size.hint", "%s x %s pixels", "%s x %s rutor"},
-        {"drawing.skybloom.example.hint", "Start from a finished picture", "B\u00f6rja fr\u00e5n en f\u00e4rdig bild"},
-        {"drawing.skybloom.clear.hint", "Start over with nothing", "B\u00f6rja om fr\u00e5n tomt"},
-        {"drawing.skybloom.done.hint", "Save and close", "Spara och st\u00e4ng"},
-        {"tooltip.skybloom.drawing.open", "Use to draw your own firework", "Anv\u00e4nd f\u00f6r att rita ett eget fyrverkeri"},
+        {"drawing.skybloom.title", "Draw your firework"},
+        {"drawing.skybloom.example", "Example"},
+        {"drawing.skybloom.clear", "Clear"},
+        {"drawing.skybloom.done", "Done"},
+        {"drawing.skybloom.pencil.hint", "Pencil (right-click erases, middle-click picks a color)"},
+        {"drawing.skybloom.eraser.hint", "Eraser"},
+        {"drawing.skybloom.fill.hint", "Fill an area"},
+        {"drawing.skybloom.mirror.hint", "Mirror: draw both halves at once"},
+        {"drawing.skybloom.undo.hint", "Undo (Ctrl+Z)"},
+        {"drawing.skybloom.redo.hint", "Redo (Ctrl+Y)"},
+        {"drawing.skybloom.size.hint", "%s x %s pixels"},
+        {"drawing.skybloom.example.hint", "Start from a finished picture"},
+        {"drawing.skybloom.clear.hint", "Start over with nothing"},
+        {"drawing.skybloom.done.hint", "Save and close"},
+        {"tooltip.skybloom.drawing.open", "Use to draw your own firework"},
     };
 
     static final List<String> ENGLISH = Patterns.ALL.stream()
         .map(p -> p.displayName().replace(" Pattern", "")).toList();
-    static final List<String> SWEDISH = List.of("T\u00e5rpil", "Ring", "Palm", "Pion", "Spiral", "Saturnus",
-        "Dubbelring", "Helix", "Komet", "Crossette", "Stj\u00e4rna", "Blomma", "Regn", "Sn\u00f6flinga",
-        "Maskros", "Hj\u00e4rta", "Brokad", "Manet", "Vattenfall", "Krysantemum", "Eko", "Fj\u00e4ril", "Krona", "Virvel");
 
     static String lang(List<String> shapes, String pattern, String star, String rocket, String finale,
                        String reusable, String stage) {
@@ -188,37 +182,35 @@ class Generate {
             lang.add("  " + quote("shape.skybloom." + p.key()) + ": " + quote(shape));
         }
         for (Patterns.Pattern p : Patterns.OWN) {
-            String letters = p == Patterns.DRAWING ? shapes == SWEDISH ? "Teckning" : "Drawing" : p == Patterns.LETTERS ? shapes == SWEDISH ? "Bokst\u00e4ver" : "Letters"
-                : shapes == SWEDISH ? "Konturbokst\u00e4ver" : "Outline Letters";
+            String letters = p == Patterns.DRAWING ? "Drawing" : p == Patterns.LETTERS ? "Letters" : "Outline Letters";
             lang.add("  " + quote(p.translationKey()) + ": " + quote(pattern.formatted(letters)));
             lang.add("  " + quote("shape.skybloom." + p.key()) + ": " + quote(letters));
         }
-        lang.add("  " + quote("tooltip.skybloom.letters.name") + ": " + quote(shapes == SWEDISH
-            ? "Skriv ett namn i ett st\u00e4d: det blir texten p\u00e5 himlen" : "Name it in an anvil: that is what it writes in the sky"));
-        lang.add("  " + quote("tooltip.skybloom.letters.writes") + ": " + quote(shapes == SWEDISH ? "Skriver: %s" : "Writes: %s"));
-        for (String[] text : DRAWING) lang.add("  " + quote(text[0]) + ": " + quote(text[shapes == ENGLISH ? 1 : 2]));
-        for (String[] text : TABLE) lang.add("  " + quote(text[0]) + ": " + quote(text[shapes == ENGLISH ? 1 : 2]));
-        CakeResources.texts(lang, shapes == ENGLISH);
+        lang.add("  " + quote("tooltip.skybloom.letters.name") + ": " + quote("Name it in an anvil: that is what it writes in the sky"));
+        lang.add("  " + quote("tooltip.skybloom.letters.writes") + ": " + quote("Writes: %s"));
+        for (String[] text : DRAWING) lang.add("  " + quote(text[0]) + ": " + quote(text[1]));
+        for (String[] text : TABLE) lang.add("  " + quote(text[0]) + ": " + quote(text[1]));
+        CakeResources.texts(lang);
         lang.add("  \"item.skybloom.star\": " + quote(star));
         lang.add("  \"item.skybloom.rocket\": " + quote(rocket));
         lang.add("  \"item.skybloom.rocket.finale\": " + quote(finale));
         lang.add("  \"tooltip.skybloom.reusable\": " + quote(reusable));
         lang.add("  \"tooltip.skybloom.stage\": " + quote(stage));
         lang.add("  \"itemGroup.skybloom\": \"Skybloom\"");
-        AdvancementResources.translations(lang, shapes == SWEDISH);
+        AdvancementResources.translations(lang);
         String[][] journal = {
-            {"open", "Use to read your pattern journal", "Använd för att läsa din mönsterdagbok"},
-            {"title", "Pattern journal (%s/%s) - %s", "Mönsterdagbok (%s/%s) - %s"},
-            {"beginner", "Beginner", "Nybörjare"},
-            {"apprentice", "Apprentice", "Lärling"},
-            {"artisan", "Artisan", "Hantverkare"},
-            {"master", "Master pyrotechnician", "Pyroteknikmästare"}
+            {"open", "Use to read your pattern journal"},
+            {"title", "Pattern journal (%s/%s) - %s"},
+            {"beginner", "Beginner"},
+            {"apprentice", "Apprentice"},
+            {"artisan", "Artisan"},
+            {"master", "Master pyrotechnician"}
         };
         for (String[] row : journal) lang.add(quote("journal.skybloom." + row[0]) + ": "
-            + quote(row[shapes == SWEDISH ? 2 : 1]));
+            + quote(row[1]));
         for (var spec : dev.skybloom.ModifierCatalog.entries()) {
             lang.add(quote("modifier.skybloom." + spec.key()) + ": " +
-                quote(shapes == SWEDISH ? spec.labelSwedish() : spec.labelEnglish()));
+                quote(spec.label()));
         }
         return lang.toString();
     }
