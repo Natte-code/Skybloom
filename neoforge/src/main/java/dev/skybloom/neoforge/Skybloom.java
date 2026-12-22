@@ -77,6 +77,7 @@ public final class Skybloom {
         TableMenu.register(modEventBus);
         DesignRecipe.register(modEventBus);
         PatternSources.register();
+        SkybloomVillagers.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class,
                 event -> activeServer = event.getServer());
         Ignition.listen(lit -> LaunchAwards.ignition(lit, (owner, key) -> {

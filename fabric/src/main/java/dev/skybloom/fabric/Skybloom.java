@@ -77,6 +77,7 @@ public final class Skybloom implements ModInitializer {
         SkybloomCakes.register();
         DesignRecipe.register();
         PatternSources.register();
+        SkybloomVillagers.register();
         ServerLifecycleEvents.SERVER_STARTED.register(server -> activeServer = server);
         Ignition.listen(lit -> LaunchAwards.ignition(lit, (owner, key) -> {
             if (activeServer == null) return;

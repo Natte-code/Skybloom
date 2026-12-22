@@ -103,6 +103,7 @@ class PackTest {
         item(jar, "rocket", "rocket");
         table(jar, english);
         cakes(jar, english);
+        VillagerTest.pack(jar, english);
         assert text(jar, "assets/skybloom/particles/spark.json").contains("[\"minecraft:spark_7\",");
         assert jar.getEntry("assets/skybloom/PatternIcons.java") == null && jar.getEntry("assets/skybloom/preview") == null;
     }
@@ -279,7 +280,7 @@ class PackTest {
             assert keys.add(line.substring(1, line.indexOf("\":"))) : "duplicate " + line;
         }
         assert keys.size() == 6 + (Patterns.COUNT + Patterns.OWN.size()) * 2 + 2 + Generate.DRAWING.length + 53 + 4 + 6 + 2 * AdvancementResources.ALL.size()
-            + CakeResources.TEXTS.length + CakeThemes.ALL.size() : keys;
+            + CakeResources.TEXTS.length + CakeThemes.ALL.size() + VillagerResources.TEXTS.length : keys;
         for (var entry : AdvancementResources.ALL) {
             String prefix = "advancements.skybloom." + entry.key();
             assert keys.contains(prefix + ".title") && keys.contains(prefix + ".description") : prefix;

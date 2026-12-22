@@ -22,7 +22,9 @@ public final class CakeLoot {
         STRONGHOLD(0.2, 0, 25, 45, 30, 0, "stronghold_"),
         BASTION(0.15, 0, 20, 45, 34, 1, "bastion_"),
         END_CITY(0.2, 0, 0, 40, 50, 10, "end_city_treasure"),
-        ANCIENT_CITY(0.15, 0, 0, 40, 50, 10, "ancient_city");
+        ANCIENT_CITY(0.15, 0, 0, 40, 50, 10, "ancient_city"),
+        /** The pyrotechnician's own chest, {@link Workshop#CHEST}. */
+        WORKSHOP(0.3, 60, 30, 10, 0, 0, "village/pyrotechnician");
 
         final double chance;
         final double[] rarities;
@@ -92,6 +94,7 @@ public final class CakeLoot {
 
     /** The kind of place a loot table belongs to, or empty if cakes are never found there. */
     public static Optional<Source> source(String table) {
+        if (table.equals(Workshop.CHEST)) return Optional.of(Source.WORKSHOP);
         String chests = "minecraft:chests/";
         if (!table.startsWith(chests)) return Optional.empty();
         String path = table.substring(chests.length()).toLowerCase(Locale.ROOT);
