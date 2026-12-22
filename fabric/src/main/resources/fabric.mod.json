@@ -13,6 +13,9 @@
       "dev.skybloom.fabric.client.SkybloomClient"
     ]
   },
+  "mixins": [
+    "skybloom.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.16.14",
     "fabric-api": "*",

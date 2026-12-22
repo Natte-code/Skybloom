@@ -79,7 +79,7 @@ class PackTest {
             .forEach(recipes::add);
         List<Patterns.Pattern> patterns = new ArrayList<>(Patterns.ALL);
         patterns.addAll(Patterns.OWN);
-        assert recipes.size() == patterns.size() + 4 + 3 : recipes;
+        assert recipes.size() == patterns.size() + 4 + 3 + 1 : recipes; // the last one is the launch rack
         for (Patterns.Pattern p : patterns) {
             String recipe = text(jar, "data/skybloom/recipe/" + p.key() + "_pattern.json").strip();
             assert recipe.equals("{\"type\":\"minecraft:crafting_shapeless\",\"category\":\"misc\",\"ingredients\":["
@@ -126,6 +126,7 @@ class PackTest {
         item(jar, "blueprint", "blueprint");
         assert keys.containsAll(List.of("block.skybloom.pyrotechnic_table", "container.skybloom.pyrotechnic_table"));
         screen(texts(jar, "en_us"));
+        RackResources.check(jar);
     }
 
     /** Cakes and the mortar: every file a block needs, names for everything, and tables with all finished shows. */
@@ -279,7 +280,7 @@ class PackTest {
             assert keys.add(line.substring(1, line.indexOf("\":"))) : "duplicate " + line;
         }
         assert keys.size() == 6 + (Patterns.COUNT + Patterns.OWN.size()) * 2 + 2 + Generate.DRAWING.length + 53 + 4 + 6 + 2 * AdvancementResources.ALL.size()
-            + CakeResources.TEXTS.length + CakeThemes.ALL.size() : keys;
+            + CakeResources.TEXTS.length + RackResources.TEXTS.length + CakeThemes.ALL.size() : keys;
         for (var entry : AdvancementResources.ALL) {
             String prefix = "advancements.skybloom." + entry.key();
             assert keys.contains(prefix + ".title") && keys.contains(prefix + ".description") : prefix;
@@ -313,7 +314,7 @@ class PackTest {
                     && !content.contains("_pattern\"") && !content.contains("pyrotechnic_table")
                     && !content.contains("skybloom:blueprint") && !content.contains(" skybloom:star ")
                     && !content.contains(" skybloom:rocket ")
-                    && !content.contains("_cake") && !content.contains("skybloom:mortar") && !content.contains("_shell") : rel;
+                    && !content.contains("_cake") && !content.contains("skybloom:mortar") && !content.contains("launch_rack") && !content.contains("_shell") : rel;
             }
         }
     }

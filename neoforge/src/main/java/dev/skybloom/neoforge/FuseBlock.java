@@ -24,9 +24,22 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
-/** What cakes and mortars share: who placed them, and being lit by hand, by a projectile or by redstone. */
+/** What cakes, mortars and racks share: who placed them, and being lit by hand, by a projectile or by redstone. */
 abstract class FuseBlock extends BaseEntityBlock {
     static final BooleanProperty LIT = BlockStateProperties.LIT;
+
+    /** A block entity with a fuse. */
+    interface Lightable {
+        /** Lights it, once: false if it is lit already or there is nothing to light. */
+        boolean light(ServerLevel level, Ignition.Cause cause, @Nullable UUID player);
+
+        /** Who placed it. */
+        @Nullable
+        UUID owner();
+
+        /** A new block never burns, whatever data its item carried. */
+        void placed(@Nullable UUID owner);
+    }
 
     FuseBlock(Properties properties) {
         super(properties);
@@ -39,12 +52,12 @@ abstract class FuseBlock extends BaseEntityBlock {
     abstract boolean canLight(BlockState state);
 
     static boolean light(Level level, BlockPos pos, Ignition.Cause cause, @Nullable UUID player) {
-        return level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof FuseBlockEntity fuse
+        return level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof Lightable fuse
                 && fuse.light(server, cause, player);
     }
 
     static void lightByRedstone(Level level, BlockPos pos) {
-        if (level.getBlockEntity(pos) instanceof FuseBlockEntity fuse) light(level, pos, Ignition.Cause.REDSTONE, fuse.owner());
+        if (level.getBlockEntity(pos) instanceof Lightable fuse) light(level, pos, Ignition.Cause.REDSTONE, fuse.owner());
     }
 
     @Override
@@ -54,7 +67,7 @@ abstract class FuseBlock extends BaseEntityBlock {
 
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof FuseBlockEntity fuse) {
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof Lightable fuse) {
             fuse.placed(placer instanceof Player ? placer.getUUID() : null);
         }
     }

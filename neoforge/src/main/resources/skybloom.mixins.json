@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "dev.skybloom.neoforge.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CrossbowMixin",
+    "FireworkMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

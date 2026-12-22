@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.UUID;
 
 /** Remembers who placed a cake or a mortar, who is then responsible when redstone lights it. */
-abstract class FuseBlockEntity extends BlockEntity {
+abstract class FuseBlockEntity extends BlockEntity implements FuseBlock.Lightable {
     static final String OWNER = "owner";
     @Nullable
     private UUID owner;
@@ -27,16 +27,14 @@ abstract class FuseBlockEntity extends BlockEntity {
         super(type, pos, state);
     }
 
-    /** Lights it, once: false if it is lit already or there is nothing to light. */
-    abstract boolean light(ServerLevel level, Ignition.Cause cause, @Nullable UUID player);
-
     @Nullable
-    UUID owner() {
+    @Override
+    public UUID owner() {
         return owner;
     }
 
-    /** A new block never burns, whatever data its item carried. */
-    void placed(@Nullable UUID owner) {
+    @Override
+    public void placed(@Nullable UUID owner) {
         this.owner = owner;
         setChanged();
     }
@@ -49,8 +47,13 @@ abstract class FuseBlockEntity extends BlockEntity {
     void ignite(ServerLevel level, Ignition.Kind kind, Ignition.Cause cause, @Nullable UUID player, int shots) {
         level.setBlock(worldPosition, getBlockState().setValue(FuseBlock.LIT, true), Block.UPDATE_ALL);
         setChanged();
-        level.playSound(null, worldPosition, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 1, 1);
-        level.gameEvent(GameEvent.PRIME_FUSE, worldPosition, GameEvent.Context.of(getBlockState()));
+        burn(level, worldPosition, kind, cause, player, shots);
+    }
+
+    /** The hiss, and telling everyone who wants to know. */
+    static void burn(ServerLevel level, BlockPos pos, Ignition.Kind kind, Ignition.Cause cause, @Nullable UUID player, int shots) {
+        level.playSound(null, pos, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 1, 1);
+        level.gameEvent(GameEvent.PRIME_FUSE, pos, GameEvent.Context.of(level.getBlockState(pos)));
         new Ignition(kind, cause, player, shots, level.getServer().getTickCount()).tell();
     }
 

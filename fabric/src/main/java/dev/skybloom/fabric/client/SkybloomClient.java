@@ -12,6 +12,7 @@ import dev.skybloom.Star;
 import dev.skybloom.fabric.LaunchPayload;
 import dev.skybloom.fabric.ShellPayload;
 import dev.skybloom.fabric.SkybloomItems;
+import dev.skybloom.fabric.SkybloomRack;
 import dev.skybloom.fabric.TableMenu;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -20,9 +21,13 @@ import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ingame.HandledScreens;
+import net.minecraft.client.item.ModelPredicateProviderRegistry;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.SpriteProvider;
 import net.minecraft.client.world.ClientWorld;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.ChargedProjectilesComponent;
+import net.minecraft.item.Items;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.Registries;
 import net.minecraft.sound.SoundCategory;
@@ -33,7 +38,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 
 /** Turns launches and shells from the server into sparks, flashes and sounds at their start tick. */
 public final class SkybloomClient implements ClientModInitializer {
-    private final LaunchSchedule launches = new LaunchSchedule(64);
+    private final LaunchSchedule launches = new LaunchSchedule(256);
     private final BurstSound.Queue sounds = new BurstSound.Queue(256);
     /** Every burst goes through here, so rockets, cakes and mortars share one particle limit. */
     private final Sky sky = new Sky(System.nanoTime());
@@ -44,6 +49,12 @@ public final class SkybloomClient implements ClientModInitializer {
 
     @Override public void onInitializeClient() {
         HandledScreens.register(TableMenu.TYPE, TableScreen::new);
+        HandledScreens.register(SkybloomRack.MENU, RackScreen::new);
+        // A crossbow with one of our rockets looks like one with vanilla's.
+        ModelPredicateProviderRegistry.register(Items.CROSSBOW, Identifier.ofVanilla("firework"), (stack, world, entity, seed) -> {
+            ChargedProjectilesComponent loaded = stack.get(DataComponentTypes.CHARGED_PROJECTILES);
+            return loaded != null && (loaded.contains(Items.FIREWORK_ROCKET) || loaded.contains(SkybloomItems.ROCKET)) ? 1 : 0;
+        });
         SkybloomItems.openDrawing = (drawing, hand) -> MinecraftClient.getInstance().setScreen(new DrawingScreen(drawing, hand));
         ColorProviderRegistry.ITEM.register((stack, layer) -> {
             Star star = stack.get(SkybloomItems.STAR_DESIGN);

@@ -56,7 +56,7 @@ public final class SkybloomItems {
         FabricParticleTypes.simple());
 
     public static final Item STAR = Registry.register(Registries.ITEM, id("star"), new StarItem());
-    /** A vanilla rocket item, so dispensers and elytra treat it like any other rocket. */
+    /** A vanilla rocket item, so dispensers, racks and elytra treat it like any other rocket. */
     public static final Item ROCKET = Registry.register(Registries.ITEM, id("rocket"), new RocketItem());
     public static final List<Item> PATTERNS = patterns();
     /** Holds the same design data as the star or rocket it describes. */
@@ -99,6 +99,7 @@ public final class SkybloomItems {
                 finale.set(DataComponentTypes.ITEM_NAME, Text.translatable("item.skybloom.rocket.finale"));
                 entries.add(finale);
                 SkybloomCakes.addTo(entries);
+                entries.add(SkybloomRack.ITEM);
             }).build());
     }
 
