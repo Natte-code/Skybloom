@@ -280,7 +280,7 @@ public final class LaunchEventTest {
             require(Arrays.equals(copy.encode(), bytes), "re-encode is identical");
         }
         Star max = new Star(Shapes.PEONY, List.of(1, 2, 3, 4), List.of(5, 6, 7, 8), Distribution.MIXED,
-            EnumSet.allOf(Modifier.class));
+            EnumSet.of(Modifier.TRAIL, Modifier.TWINKLE, Modifier.AMETHYST_CHIME));
         int maxFrame = new LaunchEvent(Shapes.PEONY, 0, 0, 0, 0, 0, max).encode().length;
         require(maxFrame <= LaunchEvent.MAX_ENCODED_SIZE, "largest real frame " + maxFrame);
         require(LaunchEvent.MAX_ENCODED_SIZE <= 64, "fits the old 64-byte transport cap too");

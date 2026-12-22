@@ -27,6 +27,8 @@ public final class TablePreview {
         double x, y, z, oldX, oldY, oldZ, vx, vy, vz;
         float gravity;
         int age;
+        int delay;
+        boolean spinning;
         int color;
 
         Flying(Sparks.Spark spark, double x, double y, double z, boolean left, int lifetime) {
@@ -41,6 +43,8 @@ public final class TablePreview {
             if (left) {
                 age = lifetime / 2;
             } else {
+                delay = spark.delay();
+                spinning = spark.spinning();
                 vx = spark.vx();
                 vy = spark.vy();
                 vz = spark.vz();
@@ -92,6 +96,16 @@ public final class TablePreview {
     }
 
     private void step(Flying f, List<Flying> next) {
+        if (f.delay > 0) {
+            f.delay--;
+            next.add(f);
+            return;
+        }
+        if (f.spinning) {
+            double vx = f.vx;
+            f.vx = Sparks.Spark.turnX(vx, f.vz);
+            f.vz = Sparks.Spark.turnZ(vx, f.vz);
+        }
         f.oldX = f.x;
         f.oldY = f.y;
         f.oldZ = f.z;
@@ -131,6 +145,7 @@ public final class TablePreview {
         double scale = height / BLOCKS_HIGH;
         double sin = Math.sin(TILT), cos = Math.cos(TILT);
         for (Flying f : sparks) {
+            if (f.delay > 0) continue;
             if (f.spark.twinkle() && f.age >= f.lifetime / 3 && (f.age + f.lifetime) / 3 % 2 != 0) continue;
             double x = f.oldX + (f.x - f.oldX) * partial;
             double y = f.oldY + (f.y - f.oldY) * partial;

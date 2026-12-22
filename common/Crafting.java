@@ -38,7 +38,11 @@ public final class Crafting {
     /** The crafting-table modifier items. More can be added; a star holds at most three. */
     public static final Map<String, Modifier> MODIFIER_ITEMS = Map.of(
         "minecraft:diamond", Modifier.TRAIL,
-        "minecraft:glowstone_dust", Modifier.TWINKLE);
+        "minecraft:glowstone_dust", Modifier.TWINKLE,
+        "minecraft:amethyst_shard", Modifier.AMETHYST_CHIME,
+        "minecraft:gold_nugget", Modifier.GOLD_GLITTER,
+        "minecraft:honeycomb", Modifier.HONEYCOMB_PERSISTENCE,
+        "minecraft:phantom_membrane", Modifier.PHANTOM_SLOW_FALL);
 
     private static final Map<String, Integer> DYE_ITEMS = new HashMap<>();
 
@@ -197,7 +201,7 @@ public final class Crafting {
                 if (colors.size() == Star.MAX_COLORS) return Optional.empty();
                 colors.add(dyeId(item));
             } else if (MODIFIER_ITEMS.containsKey(item)) {
-                if (!modifiers.add(MODIFIER_ITEMS.get(item)) || modifiers.size() > Star.MAX_MODIFIERS) {
+                if (!modifiers.add(MODIFIER_ITEMS.get(item)) || !Modifier.compatible(modifiers)) {
                     return Optional.empty();
                 }
             } else {

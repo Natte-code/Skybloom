@@ -1,6 +1,10 @@
 package dev.skybloom.fabric;
 
 import dev.skybloom.LaunchEvent;
+import dev.skybloom.LaunchAwards;
+import dev.skybloom.Ignition;
+import java.time.Instant;
+import java.time.ZoneId;
 import dev.skybloom.LaunchLimiter;
 import dev.skybloom.Rocket;
 import dev.skybloom.Shapes;
@@ -53,6 +57,8 @@ public final class Skybloom implements ModInitializer {
     private final Set<UUID> forwarded = new HashSet<>();
     private final Set<UUID> active = new HashSet<>();
     private final LaunchLimiter limiter = new LaunchLimiter(8, 20);
+    private MinecraftServer activeServer;
+    private final LaunchAwards awards = new LaunchAwards();
     private static final int MAX_SHOWS = 4;
     private record Performance(ServerWorld world, Show show) {}
     private final List<Performance> shows = new ArrayList<>();
@@ -65,8 +71,24 @@ public final class Skybloom implements ModInitializer {
         SkybloomItems.register();
         SkybloomCakes.register();
         DesignRecipe.register();
+        PatternSources.register();
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> activeServer = server);
+        Ignition.listen(lit -> LaunchAwards.ignition(lit, (owner, key) -> {
+            if (activeServer == null) return;
+            var player = activeServer.getPlayerManager().getPlayer(owner);
+            if (player != null) grant(activeServer, player, key);
+        }));
         TableMenu.register();
         ServerEntityEvents.ENTITY_UNLOAD.register(this::burst);
+        ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+            if (!(entity instanceof FireworkRocketEntity rocket) || rocket.age != 0
+                    || !(rocket.getOwner() instanceof ServerPlayerEntity player)) return;
+            Rocket design = rocket.getStack().get(SkybloomItems.ROCKET_DESIGN);
+            if (design == null) return;
+            var server = world.getServer();
+            awards.launch(player.getUuid(), design, server.getTicks(), Instant.now(), ZoneId.systemDefault(), key -> grant(server, player, key));
+        });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> awards.disconnect(handler.player.getUuid()));
         PayloadTypeRegistry.playS2C().register(LaunchPayload.ID, LaunchPayload.CODEC);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> refreshTag(handler.player));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, player, alive) -> refreshTag(player));
@@ -80,6 +102,8 @@ public final class Skybloom implements ModInitializer {
             active.clear();
             shows.clear();
             blasts.clear();
+            activeServer = null;
+            awards.clear();
         });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> {
@@ -93,6 +117,11 @@ public final class Skybloom implements ModInitializer {
                 .then(launch)
                 .then(CommandManager.literal("show").executes(ctx -> show(ctx.getSource()))));
         });
+    }
+
+    private static void grant(MinecraftServer server, ServerPlayerEntity player, String key) {
+        var entry = server.getAdvancementLoader().get(SkybloomItems.id(key));
+        if (entry != null) player.getAdvancementTracker().grantCriterion(entry, "earned");
     }
 
     private static void refreshTag(ServerPlayerEntity player) {
@@ -117,6 +146,11 @@ public final class Skybloom implements ModInitializer {
         for (LaunchEvent event : Volley.of(rocket, at.x, at.y, at.z, velocity.x, velocity.y, velocity.z,
                 world.getTime() + START_DELAY)) {
             send(world, at, event);
+        }
+        if (LaunchAwards.swedishBonus(rocket, Instant.now(), ZoneId.systemDefault())) {
+            for (var bonus : Volley.of(LaunchAwards.swedishStar(), at.x, at.y, at.z, 0, 0, 0, world.getTime() + START_DELAY)) {
+                send(world, at, bonus);
+            }
         }
         // Not now: hurting something while the world is removing an entity could remove another.
         if (rocket.damage() > 0) blasts.add(new Blast(world, firework, at, rocket.damage()));

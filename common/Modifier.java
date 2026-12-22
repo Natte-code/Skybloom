@@ -8,7 +8,25 @@ public enum Modifier {
     /** Diamond: particles leave a longer trail. */
     TRAIL(0),
     /** Glowstone dust: particles twinkle as they fade. */
-    TWINKLE(1);
+    TWINKLE(1),
+    AMETHYST_CHIME(2),
+    GOLD_GLITTER(3),
+    HONEYCOMB_PERSISTENCE(4),
+    PHANTOM_SLOW_FALL(5);
+
+    public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
+
+    public String translation() {
+        return switch (this) {
+            case TRAIL -> "item.minecraft.firework_star.trail";
+            case TWINKLE -> "item.minecraft.firework_star.flicker";
+            default -> "modifier.skybloom." + key();
+        };
+    }
+
+    static boolean compatible(java.util.Set<Modifier> mods) {
+        return ModifierCatalog.compatibleSelection(mods.stream().map(Modifier::key).toList());
+    }
 
     private final int id;
 

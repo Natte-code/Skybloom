@@ -126,8 +126,8 @@ public final class CraftingTest {
                     none("unsupported shape " + p.key(), s);
                 }
             }
-            require(made >= 4, "at least the four original shapes");
-            System.out.println("      " + made + " of 16 patterns make stars with the current Star rules");
+            require(made == Patterns.COUNT, "every pattern must craft a star");
+            System.out.println("      " + made + " of " + Patterns.COUNT + " patterns make stars with the current Star rules");
         });
 
         test("star: all 16 dyes by item id", () -> {

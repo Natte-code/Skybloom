@@ -24,7 +24,15 @@ public final class Showcase {
         star(Shapes.RAIN, Distribution.MIXED, List.of(LIGHT_BLUE, BLUE, WHITE), List.of(), Modifier.TRAIL),
         star(Shapes.SNOWFLAKE, Distribution.ALTERNATING, List.of(WHITE, LIGHT_BLUE), List.of(), Modifier.TWINKLE),
         star(Shapes.DANDELION, Distribution.MIXED, List.of(YELLOW, WHITE), List.of(WHITE), Modifier.TWINKLE),
-        star(Shapes.HEART, Distribution.MIXED, List.of(RED, PINK), List.of(PINK)));
+        star(Shapes.HEART, Distribution.MIXED, List.of(RED, PINK), List.of(PINK)),
+        star(Shapes.BROCADE, Distribution.MIXED, List.of(YELLOW, ORANGE), List.of(WHITE), Modifier.TRAIL),
+        star(Shapes.JELLYFISH, Distribution.LAYERED, List.of(CYAN, PINK), List.of(PURPLE)),
+        star(Shapes.WATERFALL, Distribution.LAYERED, List.of(WHITE, LIGHT_BLUE, BLUE), List.of(CYAN), Modifier.TRAIL),
+        star(Shapes.CHRYSANTHEMUM, Distribution.RADIAL, List.of(RED, ORANGE, YELLOW), List.of(PINK)),
+        star(Shapes.ECHO, Distribution.GRADIENT, List.of(PURPLE, CYAN), List.of(WHITE)),
+        star(Shapes.BUTTERFLY, Distribution.RADIAL, List.of(MAGENTA, ORANGE), List.of(PINK)),
+        star(Shapes.CROWN, Distribution.MIXED, List.of(YELLOW, WHITE), List.of(ORANGE), Modifier.TWINKLE),
+        star(Shapes.VORTEX, Distribution.GRADIENT, List.of(BLUE, CYAN, LIME), List.of(PURPLE)));
 
     /** Three stages, to show what a staged rocket does. */
     public static final Rocket FINALE = new Rocket(3, List.of(

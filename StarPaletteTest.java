@@ -40,7 +40,7 @@ class StarPaletteTest {
         withNull.add(null);
         expectIae(() -> palette(new int[]{1}, new int[0], Distribution.MIXED, withNull));
         // Upper bounds are accepted.
-        palette(new int[]{0, 1, 2, 3}, new int[]{4, 5, 6, 7}, Distribution.GRADIENT, EnumSet.allOf(Modifier.class));
+        palette(new int[]{0, 1, 2, 3}, new int[]{4, 5, 6, 7}, Distribution.GRADIENT, EnumSet.of(Modifier.TRAIL, Modifier.TWINKLE, Modifier.AMETHYST_CHIME));
         palette(new int[]{0}, new int[]{15}, Distribution.ALTERNATING, NONE);
 
         StarPalette p = palette(new int[]{1}, new int[0], Distribution.MIXED, NONE);

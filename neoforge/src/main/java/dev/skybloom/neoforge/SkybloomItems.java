@@ -5,6 +5,7 @@ import dev.skybloom.Distribution;
 import dev.skybloom.Dyes;
 import dev.skybloom.Modifier;
 import dev.skybloom.Patterns;
+import dev.skybloom.PatternJournal;
 import dev.skybloom.Rocket;
 import dev.skybloom.Shapes;
 import dev.skybloom.Showcase;
@@ -141,8 +142,7 @@ public final class SkybloomItems {
                     .withStyle(ChatFormatting.GRAY));
         }
         for (Modifier modifier : star.modifiers()) {
-            lines.accept(Component.literal(indent + "  ").append(Component.translatable(modifier == Modifier.TRAIL
-                    ? "item.minecraft.firework_star.trail" : "item.minecraft.firework_star.flicker"))
+            lines.accept(Component.literal(indent + "  ").append(Component.translatable(modifier.translation()))
                     .withStyle(ChatFormatting.GRAY));
         }
     }
@@ -165,12 +165,36 @@ public final class SkybloomItems {
     }
 
     private static final class PatternItem extends Item {
+        @Override public net.minecraft.world.InteractionResultHolder<ItemStack> use(net.minecraft.world.level.Level level,
+                net.minecraft.world.entity.player.Player user, net.minecraft.world.InteractionHand hand) {
+            if (user instanceof net.minecraft.server.level.ServerPlayer player) {
+                var entry = player.server.getAdvancements().get(net.minecraft.resources.ResourceLocation
+                    .fromNamespaceAndPath("skybloom", PatternJournal.COLLECTION));
+                if (entry != null) journal(player, PatternJournal.read(
+                    player.getAdvancements().getOrStartProgress(entry).getCompletedCriteria()));
+            }
+            return net.minecraft.world.InteractionResultHolder.success(user.getItemInHand(hand));
+        }
+
+        private void journal(net.minecraft.server.level.ServerPlayer player, PatternJournal journal) {
+            var page = Component.translatable("journal.skybloom.title", journal.discovered().size(), Patterns.ALL.size(),
+                Component.translatable("journal.skybloom." + journal.rank())).withStyle(ChatFormatting.GOLD);
+            for (var pattern : Patterns.ALL) {
+                boolean known = journal.discovered().contains(pattern.key());
+                page.append(Component.literal(pattern.id() % 2 == 0 ? "\n" : "   "))
+                    .append(Component.literal(known ? "[+] " : "[-] ").append(Component.translatable("shape.skybloom." + pattern.key()))
+                    .withStyle(known ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+            }
+            player.sendSystemMessage(page);
+        }
+
         PatternItem() {
             super(new Item.Properties().stacksTo(1));
         }
 
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+            lines.add(Component.translatable("journal.skybloom.open").withStyle(ChatFormatting.GOLD));
             lines.add(Component.translatable("tooltip.skybloom.reusable").withStyle(ChatFormatting.GRAY));
         }
     }

@@ -58,7 +58,8 @@ public final class Show {
         List<Cue> cues = new ArrayList<>();
         int[] solo = {Shapes.COMET, Shapes.RING, Shapes.PALM, Shapes.SPIRAL, Shapes.DANDELION, Shapes.DOUBLE_RING,
             Shapes.FLOWER, Shapes.HELIX, Shapes.SATURN, Shapes.CROSSETTE, Shapes.SNOWFLAKE, Shapes.RAIN,
-            Shapes.PEONY, Shapes.STAR, Shapes.WILLOW, Shapes.HEART};
+            Shapes.PEONY, Shapes.STAR, Shapes.WILLOW,
+            Shapes.BROCADE, Shapes.JELLYFISH, Shapes.WATERFALL, Shapes.CHRYSANTHEMUM, Shapes.ECHO, Shapes.BUTTERFLY, Shapes.CROWN, Shapes.VORTEX, Shapes.HEART};
         int[] sides = {-14, 12, -4, 16, -16, 4};
         for (int i = 0; i < solo.length; i++) {
             add(cues, 10 + i * 22, sides[i % sides.length], 22 + i * 5 % 9, solo[i]);

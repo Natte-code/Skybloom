@@ -67,6 +67,38 @@ public enum ParticleEngine {
     HEART(Heart.TIPS, Heart.TICKS, (i, t, out) -> {
         Heart p = Heart.tip(i, t);
         out.accept(i, p.x(), p.y(), p.z());
+    }),
+    BROCADE(Brocade.TIPS, Brocade.TICKS, (i, t, out) -> {
+        Brocade p = Brocade.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
+    }),
+    JELLYFISH(Jellyfish.TIPS, Jellyfish.TICKS, (i, t, out) -> {
+        Jellyfish p = Jellyfish.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
+    }),
+    WATERFALL(Waterfall.TIPS, Waterfall.TICKS, (i, t, out) -> {
+        Waterfall p = Waterfall.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
+    }),
+    CHRYSANTHEMUM(Chrysanthemum.TIPS, Chrysanthemum.TICKS, (i, t, out) -> {
+        Chrysanthemum p = Chrysanthemum.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
+    }),
+    ECHO(Echo.TIPS, Echo.TICKS, (i, t, out) -> {
+        Echo p = Echo.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
+    }),
+    BUTTERFLY(Butterfly.TIPS, Butterfly.TICKS, (i, t, out) -> {
+        Butterfly p = Butterfly.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
+    }),
+    CROWN(Crown.TIPS, Crown.TICKS, (i, t, out) -> {
+        Crown p = Crown.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
+    }),
+    VORTEX(Vortex.TIPS, Vortex.TICKS, (i, t, out) -> {
+        Vortex p = Vortex.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
     });
 
     @FunctionalInterface

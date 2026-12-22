@@ -66,7 +66,7 @@ public final class RocketTest {
         Distribution.MIXED, EnumSet.of(Modifier.TRAIL, Modifier.TWINKLE));
     /** Largest possible star (all limits at max). */
     private static final Star BIG = new Star(LaunchEvent.PALM, List.of(1, 2, 3, 4), List.of(5, 6, 7, 8),
-        Distribution.ALTERNATING, EnumSet.allOf(Modifier.class));
+        Distribution.ALTERNATING, EnumSet.of(Modifier.TRAIL, Modifier.TWINKLE, Modifier.AMETHYST_CHIME));
 
     private static List<Star> stars(int n) {
         List<Star> l = new ArrayList<>();
@@ -198,12 +198,9 @@ public final class RocketTest {
     private static void maxSize() {
         List<Star> three = List.of(BIG, BIG, BIG);
         Rocket max = new Rocket(3, List.of(three, three, three));
-        // Only Modifier.values().length modifiers exist today, fewer than MAX_MODIFIERS, so the
-        // largest buildable star is that many bytes short of Star.MAX_ENCODED_SIZE.
-        int missing = Star.MAX_MODIFIERS - Modifier.values().length;
-        require(BIG.encodedSize() == Star.MAX_ENCODED_SIZE - missing, "BIG is the largest buildable star");
+        require(BIG.encodedSize() == Star.MAX_ENCODED_SIZE, "BIG is the largest buildable star");
         int stars = Rocket.MAX_STAGES * Rocket.MAX_STARS_PER_STAGE;
-        require(max.encode().length == Rocket.MAX_ENCODED_SIZE - stars * missing, "max rocket size");
+        require(max.encode().length == Rocket.MAX_ENCODED_SIZE, "max rocket size");
         require(max.encode().length <= Rocket.MAX_ENCODED_SIZE, "within MAX_ENCODED_SIZE");
         require(Rocket.MAX_ENCODED_SIZE == 150, "MAX_ENCODED_SIZE == 150");
         require(max.equals(Rocket.decode(max.encode())), "max round trip");
@@ -220,7 +217,7 @@ public final class RocketTest {
                 List<Integer> f = new ArrayList<>();
                 for (int n = r.nextInt(Star.MAX_FADES + 1); n > 0; n--) f.add(r.nextInt(Star.DYES));
                 Set<Modifier> m = EnumSet.noneOf(Modifier.class);
-                for (Modifier mod : Modifier.values()) if (r.nextBoolean()) m.add(mod);
+                for (Modifier mod : Modifier.values()) if (r.nextBoolean() && m.size() < Star.MAX_MODIFIERS) m.add(mod);
                 stage.add(new Star(r.nextInt(4), c, f, ds[r.nextInt(ds.length)], m));
             }
             stages.add(stage);

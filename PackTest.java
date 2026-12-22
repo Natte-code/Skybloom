@@ -77,7 +77,7 @@ class PackTest {
         jar.stream().map(JarEntry::getName)
             .filter(n -> n.startsWith("data/skybloom/recipe/") && !n.endsWith("/"))
             .forEach(recipes::add);
-        assert recipes.size() == 20 + 3 : recipes;
+        assert recipes.size() == Patterns.COUNT + 4 + 3 : recipes;
         for (Patterns.Pattern p : Patterns.ALL) {
             String recipe = text(jar, "data/skybloom/recipe/" + p.key() + "_pattern.json").strip();
             assert recipe.equals("{\"type\":\"minecraft:crafting_shapeless\",\"category\":\"misc\",\"ingredients\":["
@@ -177,7 +177,7 @@ class PackTest {
         };
         for (Table.Problem problem : Table.Problem.values())
             canvas.wrapped(TableView.Line.of(problem.key(), 0), 0, 0, 64);
-        Star star = new Star(Shapes.DOUBLE_RING, List.of(14), List.of(3), Distribution.CORE, EnumSet.allOf(Modifier.class));
+        Star star = new Star(Shapes.DOUBLE_RING, List.of(14), List.of(3), Distribution.CORE, EnumSet.of(Modifier.TRAIL, Modifier.TWINKLE, Modifier.AMETHYST_CHIME));
         List<Table.Item> none = Collections.nCopies(Table.INPUTS, Table.Item.EMPTY);
         List<Table.Item> plenty = new ArrayList<>(List.of(new Table.Item(Crafting.STAR_ITEM, 64, star, null)));
         for (String id : List.of(Crafting.PAPER, Crafting.GUNPOWDER, "skybloom:double_ring_pattern", "minecraft:red_dye", "minecraft:light_blue_dye"))
@@ -257,7 +257,14 @@ class PackTest {
             assert line.matches("\"[A-Za-z_.]+\": \"[^\"]+\"" + (i < lines.size() - 2 ? "," : "")) : line;
             assert keys.add(line.substring(1, line.indexOf("\":"))) : "duplicate " + line;
         }
-        assert keys.size() == 38 + 51 + CakeResources.TEXTS.length + CakeThemes.ALL.size() : keys;
+        assert keys.size() == 6 + Patterns.COUNT * 2 + 51 + 4 + 6 + 2 * AdvancementResources.ALL.size()
+            + CakeResources.TEXTS.length + CakeThemes.ALL.size() : keys;
+        for (var entry : AdvancementResources.ALL) {
+            String prefix = "advancements.skybloom." + entry.key();
+            assert keys.contains(prefix + ".title") && keys.contains(prefix + ".description") : prefix;
+            assert text(jar, "data/skybloom/advancement/" + entry.key() + ".json").contains(prefix);
+        }
+        assert text(jar, "data/skybloom/function/celebrate.mcfunction").contains("minecraft:dust");
         return keys;
     }
 

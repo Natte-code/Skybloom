@@ -19,6 +19,8 @@ final class SparkParticle extends SimpleAnimatedParticle {
     private final Sparks.Spark spark;
     private final float size;
     private boolean trail;
+    private int delay;
+    private boolean spinning;
 
     SparkParticle(ParticleEngine particles, ClientLevel level, SpriteSet sprites,
                   double x, double y, double z, Sparks.Spark spark, float size) {
@@ -27,6 +29,8 @@ final class SparkParticle extends SimpleAnimatedParticle {
         this.spark = spark;
         this.size = size;
         trail = spark.trail();
+        delay = spark.delay();
+        spinning = spark.spinning();
         xd = spark.vx();
         yd = spark.vy();
         zd = spark.vz();
@@ -41,6 +45,7 @@ final class SparkParticle extends SimpleAnimatedParticle {
 
     @Override
     public void render(VertexConsumer vertices, Camera camera, float tickDelta) {
+        if (delay > 0) return;
         if (!spark.twinkle() || age < lifetime / 3 || (age + lifetime) / 3 % 2 == 0) {
             super.render(vertices, camera, tickDelta);
         }
@@ -48,6 +53,15 @@ final class SparkParticle extends SimpleAnimatedParticle {
 
     @Override
     public void tick() {
+        if (delay > 0) {
+            delay--;
+            return;
+        }
+        if (spinning) {
+            double xSpeed = xd;
+            xd = Sparks.Spark.turnX(xSpeed, zd);
+            zd = Sparks.Spark.turnZ(xSpeed, zd);
+        }
         super.tick();
         if (removed) return;
         if (spark.split() > 0 && age == Sparks.SPLIT_AGE) {
@@ -59,6 +73,8 @@ final class SparkParticle extends SimpleAnimatedParticle {
         } else if (trail && age < lifetime / 2 && (age + lifetime) % 2 == 0) {
             SparkParticle left = new SparkParticle(particles, level, sprites, x, y, z, spark, size);
             left.trail = false;
+            left.delay = 0;
+            left.spinning = false;
             left.xd = left.yd = left.zd = 0;
             left.gravity = Sparks.GRAVITY;
             left.lifetime = 48 + random.nextInt(12);

@@ -133,7 +133,7 @@ public final class ClientRendererEvents {
         var ear = client.gameRenderer.getMainCamera().getPosition();
         if (launches.add(launch, now)) {
             // Heard late by distance from where the player is now; the burst itself is not delayed.
-            sounds.add(launch.effect(), launch.x(), launch.y(), launch.z(), launch.startTick(), ear.x, ear.y, ear.z);
+            sounds.add(launch, ear.x, ear.y, ear.z);
         }
     }
 

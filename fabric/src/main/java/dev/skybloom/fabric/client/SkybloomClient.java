@@ -91,7 +91,7 @@ public final class SkybloomClient implements ClientModInitializer {
         if (launches.add(event, now())) {
             // Heard late by distance from where the player is now; the burst itself is not delayed.
             Vec3d ear = MinecraftClient.getInstance().gameRenderer.getCamera().getPos();
-            sounds.add(event.effect(), event.x(), event.y(), event.z(), event.startTick(), ear.x, ear.y, ear.z);
+            sounds.add(event, ear.x, ear.y, ear.z);
         }
     }
 

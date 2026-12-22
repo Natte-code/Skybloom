@@ -98,6 +98,38 @@ class EngineTest {
                 Heart p = Heart.tip(i, t);
                 yield new double[]{p.x(), p.y(), p.z()};
             }
+            case BROCADE -> {
+                Brocade p = Brocade.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case JELLYFISH -> {
+                Jellyfish p = Jellyfish.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case WATERFALL -> {
+                Waterfall p = Waterfall.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case CHRYSANTHEMUM -> {
+                Chrysanthemum p = Chrysanthemum.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case ECHO -> {
+                Echo p = Echo.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case BUTTERFLY -> {
+                Butterfly p = Butterfly.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case CROWN -> {
+                Crown p = Crown.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case VORTEX -> {
+                Vortex p = Vortex.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
         };
     }
 }

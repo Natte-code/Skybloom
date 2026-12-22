@@ -5,6 +5,7 @@ import dev.skybloom.Distribution;
 import dev.skybloom.Dyes;
 import dev.skybloom.Modifier;
 import dev.skybloom.Patterns;
+import dev.skybloom.PatternJournal;
 import dev.skybloom.Rocket;
 import dev.skybloom.Shapes;
 import dev.skybloom.Showcase;
@@ -125,8 +126,7 @@ public final class SkybloomItems {
                 .formatted(Formatting.GRAY));
         }
         for (Modifier modifier : star.modifiers()) {
-            lines.accept(Text.literal(indent + "  ").append(Text.translatable(modifier == Modifier.TRAIL
-                ? "item.minecraft.firework_star.trail" : "item.minecraft.firework_star.flicker")).formatted(Formatting.GRAY));
+            lines.accept(Text.literal(indent + "  ").append(Text.translatable(modifier.translation())).formatted(Formatting.GRAY));
         }
     }
 
@@ -154,11 +154,34 @@ public final class SkybloomItems {
     }
 
     private static final class PatternItem extends Item {
+        @Override public net.minecraft.util.TypedActionResult<ItemStack> use(net.minecraft.world.World world,
+                net.minecraft.entity.player.PlayerEntity user, net.minecraft.util.Hand hand) {
+            if (user instanceof net.minecraft.server.network.ServerPlayerEntity player) {
+                var entry = player.getServer().getAdvancementLoader().get(id(PatternJournal.COLLECTION));
+                if (entry != null) journal(player, PatternJournal.read(
+                    player.getAdvancementTracker().getProgress(entry).getObtainedCriteria()));
+            }
+            return net.minecraft.util.TypedActionResult.success(user.getStackInHand(hand));
+        }
+
+        private void journal(net.minecraft.server.network.ServerPlayerEntity player, PatternJournal journal) {
+            var page = Text.translatable("journal.skybloom.title", journal.discovered().size(), Patterns.ALL.size(),
+                Text.translatable("journal.skybloom." + journal.rank())).formatted(Formatting.GOLD);
+            for (var pattern : Patterns.ALL) {
+                boolean known = journal.discovered().contains(pattern.key());
+                page.append(Text.literal(pattern.id() % 2 == 0 ? "\n" : "   "))
+                    .append(Text.literal(known ? "[+] " : "[-] ").append(Text.translatable("shape.skybloom." + pattern.key()))
+                    .formatted(known ? Formatting.GREEN : Formatting.GRAY));
+            }
+            player.sendMessage(page, false);
+        }
+
         PatternItem() {
             super(new Item.Settings().maxCount(1));
         }
 
         @Override public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> lines, TooltipType type) {
+            lines.add(Text.translatable("journal.skybloom.open").formatted(Formatting.GOLD));
             lines.add(Text.translatable("tooltip.skybloom.reusable").formatted(Formatting.GRAY));
         }
     }

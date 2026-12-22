@@ -29,9 +29,17 @@ public final class Shapes {
     public static final int SNOWFLAKE = 13;
     public static final int DANDELION = 14;
     public static final int HEART = 15;
+    public static final int BROCADE = 16;
+    public static final int JELLYFISH = 17;
+    public static final int WATERFALL = 18;
+    public static final int CHRYSANTHEMUM = 19;
+    public static final int ECHO = 20;
+    public static final int BUTTERFLY = 21;
+    public static final int CROWN = 22;
+    public static final int VORTEX = 23;
 
     /** Number of known ids; valid ids are {@code 0..COUNT-1}. */
-    public static final int COUNT = 16;
+    public static final int COUNT = 24;
 
     /** Indexed by id. Lowercase snake case, used for item ids, translation keys and commands. */
     private static final String[] KEYS = {
@@ -39,6 +47,7 @@ public final class Shapes {
         "spiral", "saturn", "double_ring", "helix",
         "comet", "crossette", "star", "flower",
         "rain", "snowflake", "dandelion", "heart",
+        "brocade", "jellyfish", "waterfall", "chrysanthemum", "echo", "butterfly", "crown", "vortex",
     };
 
     static {
@@ -59,7 +68,8 @@ public final class Shapes {
 
     /** Whether the shape lies in one plane and should be turned towards the viewer. */
     public static boolean isFlat(int id) {
-        return id == SPIRAL || id == STAR || id == FLOWER || id == SNOWFLAKE || id == HEART;
+        return id == SPIRAL || id == STAR || id == FLOWER || id == SNOWFLAKE || id == HEART
+            || id == BUTTERFLY || id == CROWN || id == WATERFALL || id == JELLYFISH;
     }
 
     /**
@@ -105,6 +115,14 @@ public final class Shapes {
             case SNOWFLAKE -> ParticleEngine.SNOWFLAKE;
             case DANDELION -> ParticleEngine.DANDELION;
             case HEART -> ParticleEngine.HEART;
+            case BROCADE -> ParticleEngine.BROCADE;
+            case JELLYFISH -> ParticleEngine.JELLYFISH;
+            case WATERFALL -> ParticleEngine.WATERFALL;
+            case CHRYSANTHEMUM -> ParticleEngine.CHRYSANTHEMUM;
+            case ECHO -> ParticleEngine.ECHO;
+            case BUTTERFLY -> ParticleEngine.BUTTERFLY;
+            case CROWN -> ParticleEngine.CROWN;
+            case VORTEX -> ParticleEngine.VORTEX;
             default -> null;
         };
     }

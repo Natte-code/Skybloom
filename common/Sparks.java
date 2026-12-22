@@ -38,7 +38,13 @@ public final class Sparks {
      * @param split    breaks into this many sparks at {@link #SPLIT_AGE}, 0 for never
      */
     public record Spark(double vx, double vy, double vz, float gravity, int lifetime, int color, int fade,
-                        boolean trail, boolean twinkle, int split) {}
+                        boolean trail, boolean twinkle, int split, int delay, boolean spinning) {
+        // Rotate horizontal velocity without adding energy. Trails stay where they were shed.
+        private static final double COS = StrictMath.cos(0.14);
+        private static final double SIN = StrictMath.sin(0.14);
+        public static double turnX(double x, double z) { return x * COS - z * SIN; }
+        public static double turnZ(double x, double z) { return x * SIN + z * COS; }
+    }
 
     private final int shape;
     /** Null for bursts of the data pack, which keep its colors. */
@@ -67,7 +73,26 @@ public final class Sparks {
         Sparks s = new Sparks(shape, star, Shapes.isFlat(shape) ? basis : null, seed);
         s.burst();
         if (s.placed()) s.colorByPlace();
+        s.applyModifiers(seed);
         return List.copyOf(s.sparks);
+    }
+
+    private void applyModifiers(long seed) {
+        if (star == null) return;
+        for (Modifier mod : star.modifiers()) {
+            if (mod == Modifier.TRAIL || mod == Modifier.TWINKLE || mod == Modifier.AMETHYST_CHIME) continue;
+            var params = ModifierCatalog.parameters(mod.key(), seed);
+            int size = sparks.size();
+            int glitter = Math.min(size, params.glitterSpecks());
+            for (int i = 0; i < size; i++) {
+                var s = sparks.get(i);
+                boolean gold = (i * glitter) % size < glitter;
+                double speed = gold ? params.glitterScale() : 1;
+                sparks.set(i, new Spark(s.vx * speed, s.vy * speed, s.vz * speed,
+                    (float) (s.gravity * params.gravityScale()), s.lifetime + params.persistenceTicks(),
+                    gold ? 0xffd24a : s.color, gold ? 0xffea95 : s.fade, s.trail, gold || s.twinkle, s.split, s.delay, s.spinning));
+            }
+        }
     }
 
     private boolean placed() {
@@ -83,14 +108,14 @@ public final class Sparks {
         for (int i = 0; i < count; i++) {
             Spark s = sparks.get(order.get(i));
             sparks.set(order.get(i), new Spark(s.vx, s.vy, s.vz, s.gravity, s.lifetime, color(i, count, 0), color(i, count, 1),
-                s.trail, s.twinkle, s.split));
+                s.trail, s.twinkle, s.split, s.delay, s.spinning));
         }
     }
 
     /** One of the pieces a splitting spark breaks into. */
     public static Spark piece(Spark whole, Random random) {
         return new Spark(random.nextGaussian() * 0.16, random.nextGaussian() * 0.16 + 0.04, random.nextGaussian() * 0.16,
-            GRAVITY, 24 + random.nextInt(12), whole.color(), whole.fade(), false, whole.twinkle(), 0);
+            GRAVITY, 24 + random.nextInt(12), whole.color(), whole.fade(), false, whole.twinkle(), 0, 0, false);
     }
 
     private void burst() {
@@ -106,6 +131,10 @@ public final class Sparks {
             case Shapes.HEART -> figure(9, 5);
             case Shapes.STAR, Shapes.FLOWER, Shapes.SNOWFLAKE -> figure(8.5, 5);
             case Shapes.SPIRAL -> figure(9, 5);
+            case Shapes.BROCADE, Shapes.CHRYSANTHEMUM, Shapes.ECHO -> figure(9, 5);
+            case Shapes.WATERFALL, Shapes.JELLYFISH -> figure(8, 5);
+            case Shapes.CROWN, Shapes.BUTTERFLY -> figure(8.5, 5);
+            case Shapes.VORTEX -> figure(10, 5);
             default -> figure(8, 5);
         }
     }
@@ -212,7 +241,12 @@ public final class Sparks {
         ParticleEngine engine = Shapes.engine(shape);
         int tips = engine.tips();
         double[] at = new double[tips * 3];
-        engine.emit(engine.ticks(), tips, (i, x, y, z) -> {
+        int sample = switch (shape) {
+            case Shapes.BROCADE, Shapes.WATERFALL -> 30;
+            case Shapes.VORTEX -> 24;
+            default -> engine.ticks();
+        };
+        engine.emit(sample, tips, (i, x, y, z) -> {
             at[3 * i] = x;
             at[3 * i + 1] = y;
             at[3 * i + 2] = z;
@@ -226,6 +260,11 @@ public final class Sparks {
             at[3 * i + 1] -= middle;
             farthest = Math.max(farthest, Math.sqrt(at[3 * i] * at[3 * i] + at[3 * i + 1] * at[3 * i + 1] + at[3 * i + 2] * at[3 * i + 2]));
         }
+        float gravity = switch (shape) {
+            case Shapes.WATERFALL -> 0.46f;
+            case Shapes.BROCADE -> 0.28f;
+            default -> GRAVITY;
+        };
         double scale = radius / REACH / farthest;
         for (int i = 0; i < tips; i++) {
             int[] beside = beside(at, i);
@@ -237,18 +276,21 @@ public final class Sparks {
                 add(i, tips, v * (at[3 * i] + part * (at[3 * j] - at[3 * i])) + jitter(0.012),
                     v * (at[3 * i + 1] + part * (at[3 * j + 1] - at[3 * i + 1])) + jitter(0.012),
                     v * (at[3 * i + 2] + part * (at[3 * j + 2] - at[3 * i + 2])) + jitter(0.012),
-                    GRAVITY, 48 + random.nextInt(12), false, 0);
+                    gravity, 48 + random.nextInt(12), false, 0);
             }
         }
     }
 
     /** The two points nearest to one of them; the nearest twice at the end of a line. */
-    private static int[] beside(double[] at, int i) {
+    private int[] beside(double[] at, int i) {
         int first = i, second = i;
         double near = Double.MAX_VALUE, next = Double.MAX_VALUE;
         for (int j = 0; j < at.length / 3; j++) {
             double x = at[3 * j] - at[3 * i], y = at[3 * j + 1] - at[3 * i + 1], z = at[3 * j + 2] - at[3 * i + 2];
             double d = x * x + y * y + z * z;
+            if (shape == Shapes.ECHO && (i < Echo.TIPS / 2) != (j < Echo.TIPS / 2)) continue;
+            if (shape == Shapes.WATERFALL && i % 8 != j % 8) continue;
+            if (shape == Shapes.BROCADE && i / 4 != j / 4) continue;
             if (j == i || d < 1e-9) continue;
             if (d < near) {
                 second = first;
@@ -293,6 +335,7 @@ public final class Sparks {
             y = wy;
         }
         sparks.add(new Spark(x, y, z, gravity, lifetime, color(index, count, 0), color(index, count, 1),
-            trail || has(Modifier.TRAIL), has(Modifier.TWINKLE), split));
+            trail || has(Modifier.TRAIL), has(Modifier.TWINKLE), split,
+            shape == Shapes.ECHO && index >= Echo.TIPS / 2 ? Echo.ECHO_DELAY : 0, shape == Shapes.VORTEX));
     }
 }

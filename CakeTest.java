@@ -253,11 +253,17 @@ public final class CakeTest {
     private static final class Counter implements Sky.Stage {
         final List<int[]> alive = new ArrayList<>(); // {age, life, trail, split}
         int sparks, flashes, sounds, thisTick, worstTick;
+        int delayed, spinning, chimes;
         double farthest;
 
         public void spark(double x, double y, double z, Sparks.Spark s, float size) {
             assert Double.isFinite(x + y + z + s.vx() + s.vy() + s.vz()) && size > 0 && size < 4 && s.lifetime() > 0;
-            alive.add(new int[] {0, s.lifetime(), s.trail() ? 1 : 0, s.split()});
+            if (s.delay() > 0) {
+                assert s.delay() >= 6 && s.delay() <= 8;
+                delayed++;
+            }
+            if (s.spinning()) spinning++;
+            alive.add(new int[] {-s.delay(), s.lifetime(), s.trail() ? 1 : 0, s.split()});
             farthest = Math.max(farthest, Math.sqrt(s.vx() * s.vx() + s.vy() * s.vy() + s.vz() * s.vz()));
             sparks++;
             thisTick++;
@@ -265,6 +271,7 @@ public final class CakeTest {
         public void flash(double x, double y, double z, int color) { flashes++; }
         public void sound(BurstSound sound, double x, double y, double z) {
             assert sound.pitch() >= 0.5 && sound.pitch() <= 2 && sound.volume() > 0;
+            if (sound.sound().equals("minecraft:block.amethyst_block.chime")) chimes++;
             sounds++;
         }
         void tick() {
@@ -292,6 +299,22 @@ public final class CakeTest {
             Star star = Showcase.star(shape);
             new Sky(1).burst(shape, star, Caliber.ROCKET, 0, 100, 30, 10, near, one);
             assert one.sparks == Sparks.of(shape, star, Facing.basis(0, 100, 30, 0, 65, 0, 0), 1).size() && one.flashes == 1 : Shapes.key(shape) + " " + one.sparks;
+        }
+
+        for (var caliber : List.of(Caliber.CAKE, Caliber.EIGHT_INCH)) {
+            for (int shape = 0; shape < Shapes.COUNT; shape++) {
+                var demo = new Sky(17);
+                var seen = new Counter();
+                Star design = star(shape, 1, Modifier.AMETHYST_CHIME);
+                var shot = ShellEvent.fire(caliber, design, 0, 64, 20, 0, 0, 48, 10, 44);
+                assert demo.add(shot, 10, near);
+                for (long tick = shot.burstTick(); tick <= shot.burstTick() + 12; tick++) {
+                    demo.tick(tick, near, seen);
+                }
+                assert seen.sparks > 0 && seen.chimes == 1 : Shapes.key(shape);
+                assert (seen.delayed > 0) == (shape == Shapes.ECHO);
+                assert (seen.spinning > 0) == (shape == Shapes.VORTEX);
+            }
         }
 
         // The worst there is: eight of the biggest shows ending together, twelve mortars and rockets on top.

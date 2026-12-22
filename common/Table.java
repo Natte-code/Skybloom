@@ -176,7 +176,7 @@ public final class Table {
         for (int slot = MODIFIERS; slot < MODIFIERS + Star.MAX_MODIFIERS; slot++) {
             Modifier modifier = table.get(slot).isEmpty() ? null : Crafting.MODIFIER_ITEMS.get(table.get(slot).id());
             if (modifier == null) continue;
-            if (!modifiers.add(modifier)) return failed(null, Problem.SAME_MODIFIER);
+            if (!modifiers.add(modifier) || !Modifier.compatible(modifiers)) return failed(null, Problem.SAME_MODIFIER);
             cost[slot] = 1;
         }
         Star star = new Star(pattern.get().id(), colors, fades, settings.distribution(), modifiers);

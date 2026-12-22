@@ -2,6 +2,10 @@ package dev.skybloom.neoforge;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.skybloom.LaunchEvent;
+import dev.skybloom.LaunchAwards;
+import dev.skybloom.Ignition;
+import java.time.Instant;
+import java.time.ZoneId;
 import dev.skybloom.LaunchLimiter;
 import dev.skybloom.Rocket;
 import dev.skybloom.Shapes;
@@ -50,6 +54,8 @@ public final class Skybloom {
     private static final String CLIENT_TAG = "skybloom.client";
     private static final String BURST_TAG = "skybloom.burst";
 
+    private MinecraftServer activeServer;
+    private final LaunchAwards awards = new LaunchAwards();
     private static final int MAX_SHOWS = 4;
     private record Performance(ServerLevel level, Show show) {}
 
@@ -66,7 +72,26 @@ public final class Skybloom {
         SkybloomCakes.register(modEventBus);
         TableMenu.register(modEventBus);
         DesignRecipe.register(modEventBus);
+        PatternSources.register();
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class,
+                event -> activeServer = event.getServer());
+        Ignition.listen(lit -> LaunchAwards.ignition(lit, (owner, key) -> {
+            if (activeServer == null) return;
+            var player = activeServer.getPlayerList().getPlayer(owner);
+            if (player != null) grant(activeServer, player, key);
+        }));
         modEventBus.addListener(this::registerPayloadHandlers);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class, event -> {
+            if (!(event.getLevel() instanceof ServerLevel level) || event.loadedFromDisk()
+                    || !(event.getEntity() instanceof FireworkRocketEntity rocket) || rocket.tickCount != 0
+                    || !(rocket.getOwner() instanceof ServerPlayer player)) return;
+            Rocket design = rocket.getItem().get(SkybloomItems.ROCKET_DESIGN.get());
+            if (design == null) return;
+            var server = level.getServer();
+            awards.launch(player.getUUID(), design, server.getTickCount(), Instant.now(), ZoneId.systemDefault(), key -> grant(server, player, key));
+        });
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class,
+                event -> awards.disconnect(event.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener(EntityLeaveLevelEvent.class, event -> burst(event.getEntity()));
         NeoForge.EVENT_BUS.addListener(this::registerCommands);
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, event -> refreshTag(event.getEntity()));
@@ -82,8 +107,16 @@ public final class Skybloom {
             active.clear();
             shows.clear();
             blasts.clear();
+            activeServer = null;
+            awards.clear();
         });
         System.getLogger("Skybloom").log(System.Logger.Level.INFO, "Skybloom | First Light");
+    }
+
+    private static void grant(MinecraftServer server, ServerPlayer player, String key) {
+        var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("skybloom", key);
+        var entry = server.getAdvancements().get(id);
+        if (entry != null) player.getAdvancements().award(entry, "earned");
     }
 
     private void registerPayloadHandlers(RegisterPayloadHandlersEvent event) {
@@ -127,6 +160,11 @@ public final class Skybloom {
         for (LaunchEvent launch : Volley.of(rocket, at.x, at.y, at.z, velocity.x, velocity.y, velocity.z,
                 Math.max(0L, level.getGameTime()) + 1)) {
             send(level, at, launch);
+        }
+        if (LaunchAwards.swedishBonus(rocket, Instant.now(), ZoneId.systemDefault())) {
+            for (var bonus : Volley.of(LaunchAwards.swedishStar(), at.x, at.y, at.z, 0, 0, 0, Math.max(0L, level.getGameTime()) + 1)) {
+                send(level, at, bonus);
+            }
         }
     }
 

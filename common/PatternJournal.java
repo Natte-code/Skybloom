@@ -1,0 +1,42 @@
+package dev.skybloom;
+
+import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
+
+/** The vanilla collection criteria are the journal's persistent per-player storage. */
+public record PatternJournal(Set<String> discovered) {
+    public static final String COLLECTION = "master_of_the_skies";
+    public static final int TRADE_COST = 6;
+    public static final float CHANCE = 0.18f;
+
+    public PatternJournal {
+        discovered = Set.copyOf(discovered);
+    }
+
+    public static PatternJournal read(Iterable<String> criteria) {
+        var set = new HashSet<String>();
+        criteria.forEach(set::add);
+        set.retainAll(Patterns.ALL.stream().map(Patterns.Pattern::key).toList());
+        return new PatternJournal(set);
+    }
+
+    public String rank() {
+        int count = discovered.size();
+        if (count == Patterns.ALL.size()) return "master";
+        if (count >= 8) return "artisan";
+        if (count >= 4) return "apprentice";
+        return "beginner";
+    }
+
+    public static int treasure(String table) {
+        return switch (table) {
+            case "minecraft:chests/end_city_treasure" -> Patterns.HELIX;
+            case "minecraft:chests/shipwreck_treasure" -> Patterns.JELLYFISH;
+            case "minecraft:chests/ancient_city" -> Patterns.ECHO;
+            default -> -1;
+        };
+    }
+
+    public static final List<Integer> TRADES = List.of(Patterns.FLOWER, Patterns.STAR, Patterns.RAIN);
+}

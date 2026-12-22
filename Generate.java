@@ -43,6 +43,7 @@ class Generate {
      * the loader builds add next to it.
      */
     static void modResources(Path root) throws Exception {
+        AdvancementResources.write(root);
         StringJoiner unlocked = new StringJoiner(",");
         for (Patterns.Pattern p : Patterns.ALL) {
             write(root, "data/skybloom/recipe/" + p.key() + "_pattern.json",
@@ -119,7 +120,7 @@ class Generate {
         {"table.skybloom.blueprint.missing", "Items missing: point at Fill", "Peka p\u00e5 Fyll: n\u00e5got saknas"},
         {"table.skybloom.problem.no_pattern", "Add a pattern", "L\u00e4gg i ett m\u00f6nster"},
         {"table.skybloom.problem.no_color", "Add a dye", "L\u00e4gg i ett f\u00e4rg\u00e4mne"},
-        {"table.skybloom.problem.same_modifier", "Use each modifier once", "V\u00e4lj olika effekter"},
+        {"table.skybloom.problem.same_modifier", "Modifiers clash", "Effekter krockar"},
         {"table.skybloom.problem.no_star", "Add a star", "L\u00e4gg i en stj\u00e4rna"},
         {"table.skybloom.problem.bad_star", "Take out the star that won't work", "Ta bort fel stj\u00e4rna"},
         {"table.skybloom.problem.no_paper", "Add paper", "L\u00e4gg i papper"},
@@ -153,7 +154,7 @@ class Generate {
         .map(p -> p.displayName().replace(" Pattern", "")).toList();
     static final List<String> SWEDISH = List.of("T\u00e5rpil", "Ring", "Palm", "Pion", "Spiral", "Saturnus",
         "Dubbelring", "Helix", "Komet", "Crossette", "Stj\u00e4rna", "Blomma", "Regn", "Sn\u00f6flinga",
-        "Maskros", "Hj\u00e4rta");
+        "Maskros", "Hj\u00e4rta", "Brokad", "Manet", "Vattenfall", "Krysantemum", "Eko", "Fj\u00e4ril", "Krona", "Virvel");
 
     static String lang(List<String> shapes, String pattern, String star, String rocket, String finale,
                        String reusable, String stage) {
@@ -171,6 +172,21 @@ class Generate {
         lang.add("  \"tooltip.skybloom.reusable\": " + quote(reusable));
         lang.add("  \"tooltip.skybloom.stage\": " + quote(stage));
         lang.add("  \"itemGroup.skybloom\": \"Skybloom\"");
+        AdvancementResources.translations(lang, shapes == SWEDISH);
+        String[][] journal = {
+            {"open", "Use to read your pattern journal", "Använd för att läsa din mönsterdagbok"},
+            {"title", "Pattern journal (%s/%s) - %s", "Mönsterdagbok (%s/%s) - %s"},
+            {"beginner", "Beginner", "Nybörjare"},
+            {"apprentice", "Apprentice", "Lärling"},
+            {"artisan", "Artisan", "Hantverkare"},
+            {"master", "Master pyrotechnician", "Pyroteknikmästare"}
+        };
+        for (String[] row : journal) lang.add(quote("journal.skybloom." + row[0]) + ": "
+            + quote(row[shapes == SWEDISH ? 2 : 1]));
+        for (var spec : dev.skybloom.ModifierCatalog.entries()) {
+            lang.add(quote("modifier.skybloom." + spec.key()) + ": " +
+                quote(shapes == SWEDISH ? spec.labelSwedish() : spec.labelEnglish()));
+        }
         return lang.toString();
     }
 

@@ -118,7 +118,7 @@ public final class StarTest {
             Star t = new Star(LaunchEvent.RING, List.of(0, 0, 15, 15), List.of(), d, Set.of());
             require(t.equals(decodeExact(bytes(t))), "distribution " + d);
         }
-        Star max = star(Star.MAX_COLORS, Star.MAX_FADES, EnumSet.allOf(Modifier.class));
+        Star max = star(Star.MAX_COLORS, Star.MAX_FADES, EnumSet.of(Modifier.TRAIL, Modifier.TWINKLE, Modifier.AMETHYST_CHIME));
         require(max.equals(decodeExact(bytes(max))), "max star");
         // Two stars back to back in one buffer.
         ByteBuffer b = ByteBuffer.allocate(s.encodedSize() + max.encodedSize());
@@ -138,7 +138,7 @@ public final class StarTest {
     }
 
     private static void shapes() {
-        // Every one of the 16 pattern ids is a valid star shape, drawable yet or not.
+        // Every one of the 24 pattern ids is a valid star shape, drawable yet or not.
         for (int id = 0; id < Shapes.COUNT; id++) {
             require(Star.isKnownShape(id), "known " + id);
             Star s = new Star(id, List.of(0), List.of(), Distribution.MIXED, Set.of());
@@ -147,7 +147,7 @@ public final class StarTest {
             buf.flip();
             require(Star.decode(buf).equals(s), "round trip of shape " + id);
         }
-        require(Star.isKnownShape(LaunchEvent.WILLOW) && Star.isKnownShape(Shapes.HEART), "edges");
+        require(Star.isKnownShape(LaunchEvent.WILLOW) && Star.isKnownShape(Shapes.VORTEX), "edges");
         for (int id : new int[] {-1, Shapes.COUNT, 255, Integer.MIN_VALUE, Integer.MAX_VALUE}) {
             require(!Star.isKnownShape(id), "unknown " + id);
             rejects("shape " + id, () -> new Star(id, List.of(0), List.of(), Distribution.MIXED, Set.of()));
@@ -163,9 +163,8 @@ public final class StarTest {
         star(1, Star.MAX_FADES, Set.of());
         rejects("max+1 fades", () -> star(1, Star.MAX_FADES + 1, Set.of()));
         star(1, 0, EnumSet.of(Modifier.TRAIL));
-        star(1, 0, EnumSet.allOf(Modifier.class));
-        // Only two modifiers exist today, so max+1 cannot be built from the API; decode covers it.
-        require(Modifier.values().length <= Star.MAX_MODIFIERS, "modifier enum fits the limit");
+        star(1, 0, EnumSet.of(Modifier.TRAIL, Modifier.TWINKLE, Modifier.AMETHYST_CHIME));
+        rejects("too many modifiers", () -> star(1, 0, EnumSet.allOf(Modifier.class)));
         // Hand-built bytes with 4 modifier ids.
         rejects("4 modifiers on the wire", () -> decodeExact(new byte[] {0, 1, 0, 0, 0, 4, 0, 1, 2, 3}));
         rejects("5 colors on the wire", () -> decodeExact(new byte[] {0, 5, 0, 0, 0, 0, 0, 0, 0, 0}));
@@ -258,7 +257,7 @@ public final class StarTest {
             List<Integer> f = new ArrayList<>();
             for (int k = r.nextInt(Star.MAX_FADES + 1); k > 0; k--) f.add(r.nextInt(Star.DYES));
             Set<Modifier> m = EnumSet.noneOf(Modifier.class);
-            for (Modifier mod : ms) if (r.nextBoolean()) m.add(mod);
+            for (Modifier mod : ms) if (r.nextBoolean() && m.size() < Star.MAX_MODIFIERS) m.add(mod);
             Star s = new Star(r.nextInt(4), c, f, ds[r.nextInt(ds.length)], m);
             byte[] data = bytes(s);
             require(decodeExact(data).equals(s), "valid star round-trips");

@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * The 16 reusable explosion pattern items. A pattern decides a star's shape and is kept when the
+ * The 24 reusable explosion pattern items. A pattern decides a star's shape and is kept when the
  * star is crafted, so the player crafts each pattern once and reuses it.
  *
  * <p>Each pattern is crafted shapeless from paper, gunpowder and one clue item that hints at its
@@ -18,7 +18,7 @@ public final class Patterns {
     /**
      * One pattern item.
      *
-     * @param id          stable effect id, {@code 0..15}
+     * @param id          stable effect id, {@code 0..23}
      * @param key         lowercase snake-case name, e.g. {@code "double_ring"}
      * @param itemId      item id, {@code "skybloom:<key>_pattern"}
      * @param clueItemId  the vanilla item that makes the recipe distinct
@@ -47,6 +47,14 @@ public final class Patterns {
     public static final int SNOWFLAKE = 13;
     public static final int DANDELION = 14;
     public static final int HEART = 15;
+    public static final int BROCADE = 16;
+    public static final int JELLYFISH = 17;
+    public static final int WATERFALL = 18;
+    public static final int CHRYSANTHEMUM = 19;
+    public static final int ECHO = 20;
+    public static final int BUTTERFLY = 21;
+    public static final int CROWN = 22;
+    public static final int VORTEX = 23;
 
     /** Every pattern, indexed by id. */
     public static final List<Pattern> ALL = List.of(
@@ -65,9 +73,17 @@ public final class Patterns {
         pattern(RAIN, "rain", "minecraft:pointed_dripstone"),
         pattern(SNOWFLAKE, "snowflake", "minecraft:snowball"),
         pattern(DANDELION, "dandelion", "minecraft:dandelion"),
-        pattern(HEART, "heart", "minecraft:pink_petals"));
+        pattern(HEART, "heart", "minecraft:pink_petals"),
+        pattern(BROCADE, "brocade", "minecraft:golden_carrot"),
+        pattern(JELLYFISH, "jellyfish", "minecraft:slime_ball"),
+        pattern(WATERFALL, "waterfall", "minecraft:kelp"),
+        pattern(CHRYSANTHEMUM, "chrysanthemum", "minecraft:sunflower"),
+        pattern(ECHO, "echo", "minecraft:echo_shard"),
+        pattern(BUTTERFLY, "butterfly", "minecraft:lilac"),
+        pattern(CROWN, "crown", "minecraft:golden_helmet"),
+        pattern(VORTEX, "vortex", "minecraft:ender_eye"));
 
-    public static final int COUNT = 16;
+    public static final int COUNT = 24;
 
     private static final Map<String, Pattern> BY_ITEM = new HashMap<>();
 
@@ -86,7 +102,7 @@ public final class Patterns {
     private Patterns() {
     }
 
-    /** @throws IllegalArgumentException for an id outside {@code 0..15} */
+    /** @throws IllegalArgumentException for an id outside {@code 0..23} */
     public static Pattern byId(int id) {
         if (id < 0 || id >= ALL.size()) {
             throw new IllegalArgumentException("pattern id must be 0.." + (ALL.size() - 1) + ", got " + id);

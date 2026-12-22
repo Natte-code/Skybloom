@@ -30,6 +30,14 @@ public record BurstSound(String sound, float volume, float pitch) {
         new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 1.25f), // Snowflake
         new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 1.1f), // Dandelion
         new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 1.0f), // Heart
+        new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 0.82f), // Brocade
+        new BurstSound("minecraft:entity.firework_rocket.twinkle", 4, 1.08f), // Jellyfish
+        new BurstSound("minecraft:entity.firework_rocket.twinkle_far", 4, 0.72f), // Waterfall
+        new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 1.02f), // Chrysanthemum
+        new BurstSound("minecraft:entity.firework_rocket.blast", 4, 0.88f), // Echo
+        new BurstSound("minecraft:entity.firework_rocket.twinkle", 4, 1.4f), // Butterfly
+        new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 1.18f), // Crown
+        new BurstSound("minecraft:entity.firework_rocket.launch", 4, 1.12f), // Vortex
     };
 
     /** @param effect a LaunchEvent effect id */
@@ -68,9 +76,23 @@ public record BurstSound(String sound, float volume, float pitch) {
             return add(of(effect), x, y, z, startTick, lx, ly, lz);
         }
 
-        /** The same for any other sound. */
+        public boolean add(LaunchEvent event, double lx, double ly, double lz) {
+            if (!add(event.effect(), event.x(), event.y(), event.z(), event.startTick(), lx, ly, lz)) return false;
+            chime(event.star(), event.seed(), event.x(), event.y(), event.z(), event.startTick(), lx, ly, lz);
+            return true;
+        }
+
+        void chime(Star star, long seed, double x, double y, double z, long tick, double lx, double ly, double lz) {
+            if (star != null && star.modifiers().contains(Modifier.AMETHYST_CHIME)) {
+                String key = Modifier.AMETHYST_CHIME.key();
+                var params = ModifierCatalog.parameters(key, seed);
+                var chime = new BurstSound(ModifierCatalog.find(key).orElseThrow().soundId(), 1, (float) params.soundPitch());
+                add(chime, x, y, z, tick + params.soundDelayTicks(), lx, ly, lz);
+            }
+        }
+
         public boolean add(BurstSound sound, double x, double y, double z, long startTick,
-                           double lx, double ly, double lz) {
+                                double lx, double ly, double lz) {
             if (pending.size() >= capacity) return false;
             double dx = x - lx, dy = y - ly, dz = z - lz;
             long due = startTick + delayTicks(Math.sqrt(dx * dx + dy * dy + dz * dz));

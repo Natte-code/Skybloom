@@ -78,6 +78,38 @@ public class PatternIcons {
         new Icon("heart", Heart.TIPS, 32, 32, 0, 0, (i,t) -> {
             var v = Heart.tip(i,t);
             return new Point(v.x(), v.y(), v.z());
+        }),
+        new Icon("brocade", Brocade.TIPS, 42, 42, 15, 0, (i,t) -> {
+            var v = Brocade.tip(i,t);
+            return new Point(v.x(), v.y(), v.z());
+        }),
+        new Icon("jellyfish", Jellyfish.TIPS, 40, 40, 0, 0, (i,t) -> {
+            var v = Jellyfish.tip(i,t);
+            return new Point(v.x(), v.y(), v.z());
+        }),
+        new Icon("waterfall", Waterfall.TIPS, 44, 44, 0, 0, (i,t) -> {
+            var v = Waterfall.tip(i,t);
+            return new Point(v.x(), v.y(), v.z());
+        }),
+        new Icon("chrysanthemum", Chrysanthemum.TIPS, 32, 32, 10, 0, (i,t) -> {
+            var v = Chrysanthemum.tip(i,t);
+            return new Point(v.x(), v.y(), v.z());
+        }),
+        new Icon("echo", Echo.TIPS, 44, 44, 0, 0, (i,t) -> {
+            var v = Echo.tip(i,t);
+            return new Point(v.x(), v.y(), v.z());
+        }),
+        new Icon("butterfly", Butterfly.TIPS, 34, 34, 0, 0, (i,t) -> {
+            var v = Butterfly.tip(i,t);
+            return new Point(v.x(), v.y(), v.z());
+        }),
+        new Icon("crown", Crown.TIPS, 32, 32, 0, 0, (i,t) -> {
+            var v = Crown.tip(i,t);
+            return new Point(v.x(), v.y(), v.z());
+        }),
+        new Icon("vortex", Vortex.TIPS, 39, 39, 45, 0, (i,t) -> {
+            var v = Vortex.tip(i,t);
+            return new Point(v.x(), v.y(), v.z());
         })
     };
 
@@ -109,6 +141,8 @@ public class PatternIcons {
                 // Keep only a few trails at inventory resolution.
                 if (t != icon.end && (icon.key.equals("willow") ? i % 4 != 1 : i % 2 != 0)) continue;
                 Point p = icon.shape.tip(i,t);
+                // Keep three distinct strands at icon resolution.
+                if (icon.key.equals("jellyfish") && i >= 12 && (i - 12) / 6 % 2 == 1) continue;
                 if (icon.key.equals("rain")) {
                     // Stagger falling drops by column; a single tick is a flat disk.
                     int column = (int) Math.round(p.x);
@@ -128,6 +162,9 @@ public class PatternIcons {
         for (Pixel p : points) {
             int x = 7 + (int) Math.round((p.x - (left+right)/2)*scale);
             int y = 7 - (int) Math.round((p.y - (top+bottom)/2)*scale);
+            if (icon.key.equals("crown") && y == 11) {
+                for (int base = 2; base <= 12; base++) image.setRGB(base,y,0xff293443);
+            }
             image.setRGB(x,y,!p.trail ? 0xff293443 : 0xff727680);
         }
         return image;
@@ -137,10 +174,10 @@ public class PatternIcons {
         Path textures = Files.createDirectories(Path.of("art/textures/item"));
         Path models = Files.createDirectories(Path.of("art/models/item"));
         Path preview = Files.createDirectories(Path.of("art/preview"));
-        var sheet = new BufferedImage(704, 736, BufferedImage.TYPE_INT_RGB);
+        var sheet = new BufferedImage(1056, 736, BufferedImage.TYPE_INT_RGB);
         var g = sheet.createGraphics();
         g.setColor(new Color(0x192331));
-        g.fillRect(0,0,704,736);
+        g.fillRect(0,0,1056,736);
         g.setFont(new Font(Font.MONOSPACED, Font.BOLD, 16));
         for (int i = 0; i < ICONS.length; i++) {
             Icon icon = ICONS[i];
@@ -149,7 +186,7 @@ public class PatternIcons {
             ImageIO.write(image,"png",textures.resolve(name+".png").toFile());
             Files.writeString(models.resolve(name+".json"),
                 "{\"parent\":\"minecraft:item/generated\",\"textures\":{\"layer0\":\"skybloom:item/"+name+"\"}}\n");
-            int x = i%4*176, y = i/4*184;
+            int x = i%6*176, y = i/6*184;
             g.setColor(new Color(0x263344));
             g.fillRoundRect(x+5,y+5,166,174,16,16);
             g.drawImage(image,x+24,y+16,128,128,null);

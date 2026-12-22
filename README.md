@@ -1,7 +1,7 @@
 # Skybloom
 **First Light · 0.1.0-alpha.3 · Minecraft Java 1.21 / 1.21.1 targets**
 
-Craft your own fireworks in Survival: 16 shapes, any dye, and rockets you can
+Craft your own fireworks in Survival: 24 shapes, any dye, and rockets you can
 fire by hand, from a dispenser or while gliding. The Pyrotechnic Table adds
 multi-stage rockets, more ways to spread the colors and blueprints. The show
 editor is on the [roadmap](DESIGN.md). This is an alpha; the textures are
@@ -36,10 +36,48 @@ These recipes are shapeless and need no table of their own.
 | Snowflake | Snowball |
 | Dandelion | Dandelion |
 | Heart | Pink petals |
+| Brocade | Golden carrot |
+| Jellyfish | Slime ball |
+| Waterfall | Kelp |
+| Chrysanthemum | Sunflower |
+| Echo | Echo shard |
+| Butterfly | Lilac |
+| Crown | Golden helmet |
+| Vortex | Ender eye |
 
 A bursting rocket hurts whoever is within five blocks, as much as a vanilla rocket
 with one star. More stars and stages never add damage. Rockets cannot be loaded into a crossbow yet.
 Flat shapes such as the heart turn towards whoever is watching.
+
+## Launch challenges
+
+**Light the Fuse** goes to the player who placed a cake or mortar when redstone
+lights it. The owner must be online. **Grand Finale** counts 25 player-launched
+Skybloom rockets in 200 game ticks. Each rocket counts once, regardless of its
+stars or stages. Cake shots and mortar shells do not count.
+
+## Discoveries and modifiers
+
+Use a pattern in your hand to read your journal in chat. Your rank changes at
+4, 8 and 24 discovered patterns. The collection tracks each pattern separately
+through vanilla advancements, so you can put your patterns away.
+
+You can still craft all 24. Shipwreck treasure can contain Jellyfish, ancient
+cities Echo and End cities Helix. Apprentice cartographers can offer Flower,
+Star or Rain.
+
+Combine up to three distinct modifiers on one star at either crafting station.
+
+| Ingredient | Effect |
+| --- | --- |
+| Diamond | Trail |
+| Glowstone dust | Twinkle |
+| Amethyst shard | A chime after the blast |
+| Gold nugget | A few sparks glitter gold |
+| Honeycomb | Longer spark lifetime |
+| Phantom membrane | Slower falling sparks |
+
+Pick at most one of diamond, gold nugget and honeycomb per star.
 
 ## The Pyrotechnic Table
 
@@ -54,8 +92,7 @@ it takes; under the window it says what is missing. Items are only used
 when you take the result, and whatever is left comes back when you close the table.
 
 - **Stars**: a pattern, one gunpowder and one to four dyes, plus up to four fade
-  dyes and up to three different modifiers. You keep the pattern. So far there are
-  two modifiers, diamond and glowstone dust.
+  dyes and up to three different modifiers. You keep the pattern. See the modifier list below.
 - **Rockets**: paper, one to three gunpowder and up to three rows of three stars.
   Each row bursts together, half a second after the one above, while the rocket flies on.
   Makes three. Vanilla stars work too, except creeper faces and stars with more than four colors.

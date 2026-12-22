@@ -62,7 +62,7 @@ public final class VolleyTest {
             schedule.poll(tick);
         }
         require(shapes.size() == Shapes.COUNT, "every shape appears");
-        require(total == 44, "44 bursts, got " + total);
+        require(total == 52, "52 bursts, got " + total);
         require(show.due(tick).isEmpty(), "nothing after the end");
         require(new Show(0, 64, 0, 90, 0).due(10).getFirst().x() < -33, "turns with the audience");
     }
@@ -73,7 +73,12 @@ public final class VolleyTest {
         for (int i = 0; i < at.length; i++) {
             Sparks.Spark s = sparks.get(i);
             double x = s.vx(), y = s.vy(), z = s.vz();
-            for (int t = 0; t < ticks; t++) {
+            for (int t = s.delay(); t < ticks; t++) {
+                if (s.spinning()) {
+                    double oldX = x;
+                    x = Sparks.Spark.turnX(x, z);
+                    z = Sparks.Spark.turnZ(oldX, z);
+                }
                 y -= 0.04 * s.gravity();
                 at[i][0] += x;
                 at[i][1] += y;
@@ -93,6 +98,9 @@ public final class VolleyTest {
             String name = Shapes.key(shape);
             require(sparks.equals(Sparks.of(shape, Showcase.star(shape), front, 7)), name + " repeats with its seed");
             require(!sparks.isEmpty() && sparks.size() <= Sparks.MAX_SPARKS, name + " has " + sparks.size() + " sparks");
+            long delayed = sparks.stream().filter(s -> s.delay() == 8).count();
+            require(delayed == (shape == Shapes.ECHO ? sparks.size() / 2 : 0), name + " echo timing");
+            for (var spark : sparks) require(spark.spinning() == (shape == Shapes.VORTEX), name + " spin");
             double wide = 0;
             for (double[] p : fly(sparks, 24)) wide = Math.max(wide, Math.hypot(p[0], p[2]));
             require(wide > 3 && wide < 14, name + " opens " + wide + " blocks wide");

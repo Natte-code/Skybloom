@@ -74,9 +74,11 @@ public final class Sky {
         boolean mortar = shell.caliber() == Caliber.EIGHT_INCH;
         sounds.add(mortar ? THUMP : LIFT, shell.fromX(), shell.fromY(), shell.fromZ(), shell.launchTick(), eye.x, eye.y, eye.z);
         BurstSound blast = BurstSound.of(shell.star().shape());
-        sounds.add(new BurstSound(blast.sound(), blast.volume() * shell.caliber().volume,
+        boolean queued = sounds.add(new BurstSound(blast.sound(), blast.volume() * shell.caliber().volume,
                 Math.max(0.5f, blast.pitch() * shell.caliber().pitch)),
             shell.x(), shell.y(), shell.z(), shell.burstTick(), eye.x, eye.y, eye.z);
+        if (queued) sounds.chime(shell.star(), shell.launchTick(), shell.x(), shell.y(), shell.z(),
+            shell.burstTick(), eye.x, eye.y, eye.z);
         return true;
     }
 
@@ -127,7 +129,7 @@ public final class Sky {
     private static Sparks.Spark scale(Sparks.Spark s, double size, Caliber caliber) {
         if (caliber == Caliber.ROCKET) return s;
         return new Sparks.Spark(s.vx() * size, s.vy() * size, s.vz() * size, (float) (s.gravity() * Math.sqrt(caliber.spread)),
-            (int) Math.round(s.lifetime() * caliber.life), s.color(), s.fade(), s.trail(), s.twinkle(), s.split());
+            (int) Math.round(s.lifetime() * caliber.life), s.color(), s.fade(), s.trail(), s.twinkle(), s.split(), s.delay(), s.spinning());
     }
 
     /**
@@ -147,12 +149,12 @@ public final class Sky {
         for (int i = 0; i < most; i++) {
             Sparks.Spark s = order.get(i);
             if (s.trail() && s.split() == 0 && random.nextDouble() > trails) {
-                s = new Sparks.Spark(s.vx(), s.vy(), s.vz(), s.gravity(), s.lifetime(), s.color(), s.fade(), false, s.twinkle(), 0);
+                s = new Sparks.Spark(s.vx(), s.vy(), s.vz(), s.gravity(), s.lifetime(), s.color(), s.fade(), false, s.twinkle(), 0, s.delay(), s.spinning());
             }
             int cost = cost(s);
             if (cost > room) continue;
             room -= cost;
-            book(cost, s.lifetime() + (s.trail() ? 30 : 0) + (s.split() > 0 ? 24 : 0));
+            book(cost, s.delay() + s.lifetime() + (s.trail() ? 30 : 0) + (s.split() > 0 ? 24 : 0));
             kept.add(s);
         }
         return kept;
@@ -186,7 +188,13 @@ public final class Sky {
         for (Sparks.Spark s : part.sparks) {
             double x = part.x, y = part.y, z = part.z, vx = s.vx(), vy = s.vy(), vz = s.vz();
             // The same steps the game takes each tick.
-            for (int i = 0; i < part.behind; i++) {
+            int elapsed = Math.max(0, part.behind - s.delay());
+            for (int i = 0; i < elapsed; i++) {
+                if (s.spinning()) {
+                    double oldX = vx;
+                    vx = Sparks.Spark.turnX(vx, vz);
+                    vz = Sparks.Spark.turnZ(oldX, vz);
+                }
                 vy -= 0.04 * s.gravity();
                 x += vx;
                 y += vy;
@@ -195,8 +203,8 @@ public final class Sky {
                 vy *= Sparks.DRAG;
                 vz *= Sparks.DRAG;
             }
-            stage.spark(x, y, z, part.behind == 0 ? s : new Sparks.Spark(vx, vy, vz, s.gravity(), s.lifetime() - part.behind,
-                s.color(), s.fade(), s.trail(), s.twinkle(), s.split()), part.size);
+            stage.spark(x, y, z, part.behind == 0 ? s : new Sparks.Spark(vx, vy, vz, s.gravity(), s.lifetime() - elapsed,
+                s.color(), s.fade(), s.trail(), s.twinkle(), s.split(), Math.max(0, s.delay() - part.behind), s.spinning()), part.size);
         }
     }
 
@@ -207,7 +215,7 @@ public final class Sky {
         for (int i = 0; i < count && live < MAX_LIVE; i++) {
             double at = Math.max(0, middle - random.nextDouble() * 0.05);
             Sparks.Spark ember = new Sparks.Spark(random.nextGaussian() * 0.015, -0.03, random.nextGaussian() * 0.015,
-                Sparks.GRAVITY, 10 + random.nextInt(big ? 16 : 8), TAIL, TAIL_FADE, false, false, 0);
+                Sparks.GRAVITY, 10 + random.nextInt(big ? 16 : 8), TAIL, TAIL_FADE, false, false, 0, 0, false);
             book(1, ember.lifetime());
             stage.spark(shell.fromX() + at * (shell.x() - shell.fromX()), shell.fromY() + at * (shell.y() - shell.fromY()),
                 shell.fromZ() + at * (shell.z() - shell.fromZ()), ember, big ? 1.3f : 0.7f);
