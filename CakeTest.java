@@ -163,7 +163,8 @@ public final class CakeTest {
         places.put("bastion_treasure", CakeLoot.Source.BASTION);
         places.put("end_city_treasure", CakeLoot.Source.END_CITY);
         places.put("ancient_city_ice_box", CakeLoot.Source.ANCIENT_CITY);
-        assert places.size() == CakeLoot.Source.values().length;
+        assert CakeLoot.source(Workshop.CHEST).orElseThrow() == CakeLoot.Source.WORKSHOP;
+        assert places.size() + 1 == CakeLoot.Source.values().length;
         places.forEach((path, source) -> {
             assert CakeLoot.source("minecraft:chests/" + path).orElseThrow() == source : path;
         });

@@ -217,6 +217,28 @@ The four effects below also exist as a data pack that works without the mod.
 | Ring | A horizontal circle expanding to seven blocks | Alternating blue and gold | 32 |
 | Willow | A falling crown of 24 branches | Gold to amber | 46 |
 
+## The Pyrotechnician
+
+A villager without a job who finds a Pyrotechnic Table becomes a **Pyrotechnician** and
+trades in fireworks. A zombie villager keeps the job, also after it is cured. In a village
+you have defended from a raid the pyrotechnician throws stars to you.
+
+| Level | Buys | Sells |
+| --- | --- | --- |
+| Novice | 24 paper, 10 gunpowder | 2 plain stars for 1 emerald |
+| Apprentice | 12 of one dye | 3 rockets for 1, a small cake for 3 |
+| Journeyman | | A star with a modifier for 2, a medium cake for 7, a pattern for 6 |
+| Expert | | The mortar for 10, 2 eight-inch shells for 3 |
+| Master | | A grand cake for 24, 3 finale rockets for 6 |
+
+Everything bought pays one emerald. A villager offers two of the entries at each level, as
+in vanilla. Legendary cakes are never sold.
+
+**Workshops** with a table and a chest appear in new villages of all five kinds, about as
+often as other workshops. The chest holds firework supplies, sometimes a cake and rarely a
+diamond or a pattern. `loot.in.workshop` in `config/skybloom.properties` turns the cakes
+there off. Villages that already exist do not change, but a table you place works everywhere.
+
 ## Build it
 
 Build with JDK 21 or newer and PowerShell 7.4+ from the project root.
