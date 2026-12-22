@@ -188,7 +188,7 @@ public final class Table {
             if (!modifiers.add(modifier) || !Modifier.compatible(modifiers)) return failed(null, Problem.SAME_MODIFIER);
             cost[slot] = 1;
         }
-        Star star = new Star(pattern.get().id(), colors, fades, settings.distribution(), modifiers, table.get(PATTERN).text());
+        Star star = new Star(pattern.get().id(), colors, fades, drawn ? Distribution.MIXED : settings.distribution(), modifiers, table.get(PATTERN).text());
         if (table.get(GUNPOWDER).count() < 1) return failed(star, Problem.NO_GUNPOWDER);
         cost[GUNPOWDER] = 1;
         return made(star, cost);

@@ -15,7 +15,7 @@ public final class DrawingBoard {
     private static final int GRID_X = 8, GRID_Y = 20, GRID = 128;
     private static final int SIDE_X = 144, WINDOW_Y = 72, WINDOW_WIDTH = 96, WINDOW_HEIGHT = 76;
     private static final int MAX_UNDO = 100;
-    /** The letters' key codes in the game. */
+    /** The game's key codes for the letters, which are also the letters themselves. */
     private static final int KEY_Y = 89, KEY_Z = 90;
 
     private static final int PANEL = 0xffc6c6c6, LIGHT = 0xffffffff, SHADE = 0xff555555, EDGE = 0xff000000;
@@ -81,6 +81,11 @@ public final class DrawingBoard {
         return Drawing.isDrawing(drawing) ? drawing : "";
     }
 
+    /** Whether there is something to save: a finished stroke that is not in {@code saved}. */
+    public boolean changed(String saved) {
+        return stroke == NO_STROKE && !drawing().equals(saved);
+    }
+
     /** Whether the player pressed Done. */
     public boolean done() {
         return done;
@@ -115,7 +120,10 @@ public final class DrawingBoard {
         show();
     }
 
-    /** @return whether the key did something */
+    /**
+     * @param code what the key says on the player's keyboard, not where it is
+     * @return whether the key did something
+     */
     public boolean key(int code, boolean control, boolean shift) {
         if (!control || code != KEY_Z && code != KEY_Y) return false;
         if (code == KEY_Z && !shift) step(before, after);
@@ -251,6 +259,14 @@ public final class DrawingBoard {
         c.fill(3, 3, WIDTH - 6, HEIGHT - 6, PANEL);
         c.text(TableView.Line.of("drawing.skybloom.title", TEXT), 8, 7);
         c.batch(() -> grid(c, mouseX, mouseY));
+        c.batch(() -> controls(c, mouseX, mouseY));
+        for (Button button : Button.values()) label(c, button);
+        c.fill(SIDE_X - 1, WINDOW_Y - 1, WINDOW_WIDTH + 2, WINDOW_HEIGHT + 2, DARK);
+        c.fill(SIDE_X, WINDOW_Y, WINDOW_WIDTH, WINDOW_HEIGHT, NIGHT);
+        c.batch(() -> preview.paint(c, SIDE_X, WINDOW_Y, WINDOW_WIDTH, WINDOW_HEIGHT, partial));
+    }
+
+    private void controls(TableView.Canvas c, int mouseX, int mouseY) {
         for (int i = 0; i < Dyes.COUNT; i++) {
             int x = SIDE_X + i % 8 * 12, y = GRID_Y + i / 8 * 12;
             boolean chosen = i == dye && !erase;
@@ -259,9 +275,6 @@ public final class DrawingBoard {
             c.fill(x + (chosen ? 2 : 1), y + (chosen ? 2 : 1), chosen ? 8 : 10, chosen ? 8 : 10, 0xff000000 | Dyes.glow(i));
         }
         for (Button button : Button.values()) paint(c, button, button.has(mouseX, mouseY));
-        c.fill(SIDE_X - 1, WINDOW_Y - 1, WINDOW_WIDTH + 2, WINDOW_HEIGHT + 2, DARK);
-        c.fill(SIDE_X, WINDOW_Y, WINDOW_WIDTH, WINDOW_HEIGHT, NIGHT);
-        c.batch(() -> preview.paint(c, SIDE_X, WINDOW_Y, WINDOW_WIDTH, WINDOW_HEIGHT, partial));
     }
 
     private void grid(TableView.Canvas c, int mouseX, int mouseY) {
@@ -298,14 +311,17 @@ public final class DrawingBoard {
         };
         c.fill(b.x, b.y, b.width, b.height, on ? COPPER : hover && usable ? LIGHT : SHADE);
         c.fill(b.x + 1, b.y + 1, b.width - 2, b.height - 2, on ? ON : usable ? OFF : UNUSABLE);
-        int color = usable ? TEXT : FAINT;
         if (b.ordinal() < ICONS.length) {
             String[] icon = ICONS[b.ordinal()];
             for (int y = 0; y < icon.length; y++) {
-                for (int x = 0; x < icon[y].length(); x++) if (icon[y].charAt(x) == '#') c.fill(b.x + 3 + x, b.y + 3 + y, 1, 1, color);
+                for (int x = 0; x < icon[y].length(); x++) if (icon[y].charAt(x) == '#') c.fill(b.x + 3 + x, b.y + 3 + y, 1, 1, usable ? TEXT : FAINT);
             }
-            return;
         }
+    }
+
+    private void label(TableView.Canvas c, Button b) {
+        if (b.ordinal() < ICONS.length) return;
+        int color = usable(b) ? TEXT : FAINT;
         TableView.Line label = b.size() > 0 ? TableView.Line.of("table.skybloom.number", color, b.size()) : TableView.Line.of(b.key(), color);
         c.text(label, b.x + (b.width - c.width(label) + 1) / 2, b.y + 3);
     }

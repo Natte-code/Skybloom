@@ -103,7 +103,7 @@ public final class TablePreview {
         List<Sparks.Spark> all = new ArrayList<>();
         for (int i = 0; i < stage.size(); i++) {
             Star star = stage.get(i);
-            List<Sparks.Spark> burst = Sparks.of(star.shape(), star, FACING, random.nextLong());
+            List<Sparks.Spark> burst = Sparks.of(star.shape(), star, FACING, random.nextLong(), 2 * MAX_SPARKS / stars);
             if (Shapes.isWord(star.shape())) {
                 // Whole, or it could not be read; several words are rows, wherever the stage is.
                 double y = lifts[first + i] == 0 ? height : lifts[first + i];

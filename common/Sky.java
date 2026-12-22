@@ -23,6 +23,8 @@ public final class Sky {
     /** Blocks within which a rocket-sized burst has every spark; bigger ones keep them longer. */
     private static final double FULL_DETAIL = 64;
     private static final float WORD_SPARKS = 1.6f, DRAWING_SPARKS = 2.6f;
+    /** A drawing takes at most this part of the sparks that are left; the next one needs some too. */
+    private static final int DRAWING_SHARE = 6;
     private static final int TAIL = 0xFFD9A0, TAIL_FADE = 0xB3541E;
     private static final BurstSound LIFT = new BurstSound("minecraft:entity.firework_rocket.launch", 2, 1.25f);
     /** Under the blast of a big shell: deep, and at full strength for whoever stands by the mortar. */
@@ -113,14 +115,15 @@ public final class Sky {
         boolean word = Shapes.isWord(shape);
         for (int layer = 0; layer < (word ? 1 : caliber.layers); layer++) {
             double size = caliber.spread * (1 - 0.25 * layer);
-            for (Sparks.Spark s : Sparks.of(shape, star, basis, random.nextLong())) all.add(scale(s, size, caliber));
+            for (Sparks.Spark s : Sparks.of(shape, star, basis, random.nextLong(), (MAX_LIVE - live) / DRAWING_SHARE)) all.add(scale(s, size, caliber));
         }
         int color = all.getFirst().color();
         double detail = Math.min(1, FULL_DETAIL * Math.max(1, caliber.spread) / Math.max(1, eye.distance(x, y, z)));
         List<Sparks.Spark> kept = thin(all, detail, word);
         float size = caliber.sparkSize * (float) Math.min(1.6, Math.sqrt(word ? 1 / detail : (double) all.size() / Math.max(1, kept.size())));
         // Larger sparks turn the dots of a letter into strokes, and those of a drawing into areas.
-        if (word) size *= shape == Shapes.DRAWING ? DRAWING_SPARKS : WORD_SPARKS;
+        if (word) size *= shape == Shapes.DRAWING
+            ? DRAWING_SPARKS * (float) Math.sqrt((double) Drawing.sparks(star.text()) / all.size()) : WORD_SPARKS;
         for (int part = 0; part < caliber.openTicks; part++) {
             List<Sparks.Spark> sparks = new ArrayList<>();
             for (int i = part; i < kept.size(); i += caliber.openTicks) sparks.add(kept.get(i));

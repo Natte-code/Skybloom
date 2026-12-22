@@ -20,7 +20,7 @@ public final class TableTest {
             return a.id().equals(b.id()) && Objects.equals(a.star(), b.star()) && Objects.equals(a.rocket(), b.rocket());
         }
         public Table.Item copy(Table.Item s, int count) {
-            return count == 0 ? EMPTY : new Table.Item(s.id(), count, s.star(), s.rocket());
+            return count == 0 ? EMPTY : new Table.Item(s.id(), count, s.star(), s.rocket(), s.text());
         }
         public Table.Item empty() { return EMPTY; }
     };
@@ -259,6 +259,20 @@ public final class TableTest {
         s = WORK.fill(t, inv, STARS);
         check(s != null && rocket.equals(Table.outcome(t, s).design()) && WORK.craftAll(t, inv, s) == 1, "rocket blueprint");
         check(count(inv, Crafting.STAR_ITEM) == 2, "one red left in each stack");
+
+        // A plain drawing takes only gunpowder, whatever dyes lie in the color slots.
+        String heart = Drawing.EXAMPLES.getFirst();
+        t = empty(Table.INPUTS);
+        inv = empty(36);
+        t.set(Table.BLUEPRINT, drawn(Showcase.drawing(heart)));
+        t.set(Table.COLORS, item("minecraft:red_dye", 1));
+        inv.set(0, new Table.Item(Patterns.DRAWING.itemId(), 1, null, null, heart));
+        inv.set(1, item(Crafting.GUNPOWDER, 3));
+        s = WORK.fill(t, inv, ROCKETS);
+        check(s != null && Showcase.drawing(heart).equals(Table.outcome(t, s).design()) && t.get(Table.GUNPOWDER).count() == 1, "one drawing");
+        t.set(Table.COLORS, item("minecraft:red_dye", 1));
+        check(WORK.fill(t, inv, s) != null && t.get(Table.GUNPOWDER).count() == 2, "and one more");
+        check(WORK.craftAll(t, inv, s) == 2 && t.get(Table.COLORS).count() == 1, "the dye is not used");
     }
 
     /** Full and overfull stacks, and things already lying in the shared slots. */

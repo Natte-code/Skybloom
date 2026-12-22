@@ -35,6 +35,7 @@ class DrawingTest {
         making();
         table();
         bursts();
+        crowded();
         board();
         strokes();
         System.out.println("DrawingTest passed");
@@ -153,6 +154,35 @@ class DrawingTest {
         assert !new TableView.State(plan, has, Table.Settings.DEFAULT).canFill();
         has.set(3, table.get(Table.PATTERN));
         assert Table.needs(plan, has).size() == 3 && new TableView.State(plan, has, Table.Settings.DEFAULT).canFill();
+    }
+
+    private static void crowded() {
+        // Less room makes a picture coarser, never broken or smaller.
+        for (String drawing : List.of(full(), Drawing.resize(Drawing.EXAMPLES.get(2), 32), Drawing.EXAMPLES.get(1))) {
+            double wide = Drawing.dots(drawing).stream().mapToDouble(Drawing.Dot::x).max().orElseThrow();
+            for (int most : new int[] {2000, 700, 300, 100, 1}) {
+                List<Drawing.Dot> dots = Drawing.dots(drawing, most);
+                assert dots.size() <= Math.max(most, 64) : dots.size();
+                assert Math.abs(dots.stream().mapToDouble(Drawing.Dot::x).max().orElseThrow() - wide) < 2.5;
+            }
+        }
+        // However many burst at once, each of them is whole.
+        int[] count = new int[1];
+        Sky sky = new Sky(1);
+        Sky.Stage stage = new Sky.Stage() {
+            @Override public void spark(double x, double y, double z, Sparks.Spark s, float size) { count[0]++; }
+            @Override public void flash(double x, double y, double z, int color) {}
+            @Override public void sound(BurstSound sound, double x, double y, double z) {}
+        };
+        Star star = Showcase.drawing(full());
+        for (int i = 0; i < 40; i++) {
+            count[0] = 0;
+            sky.burst(Shapes.DRAWING, star, Caliber.ROCKET, 0, 100, 0, 10, new Sky.Eye(0, 100, 40, 180), stage);
+            assert count[0] == 1024 || count[0] == 256 || count[0] == 64 : i + ": " + count[0];
+        }
+        // A line one spark high still takes a row of its own.
+        Star line = Showcase.drawing("3".repeat(32) + ".".repeat(992));
+        assert Volley.of(Rocket.single(1, List.of(line, line, line)), 0, 80, 0, 0, 0, 0, 0).stream().mapToDouble(LaunchEvent::y).distinct().count() == 3;
     }
 
     private static void bursts() {

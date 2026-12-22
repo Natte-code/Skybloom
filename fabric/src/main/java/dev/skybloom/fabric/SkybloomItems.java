@@ -174,7 +174,7 @@ public final class SkybloomItems {
     }
 
     /** Puts the drawing on the pattern in that hand, if there still is one. */
-    static void draw(net.minecraft.entity.player.PlayerEntity player, DrawingEdit edit) {
+    public static void draw(net.minecraft.entity.player.PlayerEntity player, DrawingEdit edit) {
         ItemStack stack = player.getStackInHand(edit.offHand() ? net.minecraft.util.Hand.OFF_HAND : net.minecraft.util.Hand.MAIN_HAND);
         if (!stack.isOf(DRAWING_PATTERN)) return;
         if (edit.drawing().isEmpty()) stack.remove(DRAWING);

@@ -23,7 +23,7 @@ public final class Sparks {
     public static final int SPLIT_AGE = 13;
     /** Size of the inner burst of {@link Distribution#CORE}. */
     private static final double CORE_SIZE = 0.45;
-    /** Most sparks one star throws. */
+    /** Most sparks one star throws; only a drawing throws more, up to 1024. */
     public static final int MAX_SPARKS = 400;
 
     /**
@@ -57,6 +57,8 @@ public final class Sparks {
     private final List<Double> places = new ArrayList<>();
     /** The color of the drawing's pixel that is being thrown. */
     private int pixel;
+    /** Sparks there is room for; only a drawing asks. */
+    private int most = Integer.MAX_VALUE;
 
     private Sparks(int shape, Star star, double[] basis, long seed) {
         this.shape = shape;
@@ -72,7 +74,13 @@ public final class Sparks {
      * @param seed  the same seed gives the same burst
      */
     public static List<Spark> of(int shape, Star star, double[] basis, long seed) {
+        return of(shape, star, basis, seed, Integer.MAX_VALUE);
+    }
+
+    /** @param most sparks there is room for; a drawing becomes coarser to fit, other shapes ignore it */
+    static List<Spark> of(int shape, Star star, double[] basis, long seed, int most) {
         Sparks s = new Sparks(shape, star, Shapes.isFlat(shape) ? basis : null, seed);
+        s.most = most;
         s.burst();
         if (s.placed()) s.colorByPlace();
         s.applyModifiers(seed);
@@ -257,7 +265,7 @@ public final class Sparks {
 
     /** The star's drawing, which moves like a word. Every spark has the color of its pixel. */
     private void drawing() {
-        List<Drawing.Dot> dots = Drawing.dots(star.text());
+        List<Drawing.Dot> dots = Drawing.dots(star.text(), most);
         for (int i = 0; i < dots.size(); i++) {
             Drawing.Dot dot = dots.get(i);
             pixel = Dyes.glow(dot.dye());

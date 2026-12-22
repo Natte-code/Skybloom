@@ -3,6 +3,7 @@ package dev.skybloom.fabric.client;
 import dev.skybloom.DrawingBoard;
 import dev.skybloom.DrawingEdit;
 import dev.skybloom.fabric.DrawingPayload;
+import dev.skybloom.fabric.SkybloomItems;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -10,19 +11,23 @@ import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
 /** Shows a {@link DrawingBoard} and sends the drawing to the server when it closes, however it closes. */
 final class DrawingScreen extends Screen {
     private final DrawingBoard board;
-    private final String original;
+    /** Saved now and then, since dying or losing the connection closes the screen too late to do it. */
+    private static final int SAVE_TICKS = 20;
+    private String saved;
+    private int ticks;
     private final Hand hand;
 
     DrawingScreen(String drawing, Hand hand) {
         super(Text.translatable("drawing.skybloom.title"));
         board = new DrawingBoard(drawing);
-        original = drawing;
+        saved = drawing;
         this.hand = hand;
     }
 
@@ -36,6 +41,7 @@ final class DrawingScreen extends Screen {
 
     @Override public void tick() {
         board.tick();
+        if (++ticks % SAVE_TICKS == 0 && board.changed(saved)) save();
     }
 
     @Override public void render(DrawContext context, int mouseX, int mouseY, float delta) {
@@ -67,7 +73,9 @@ final class DrawingScreen extends Screen {
     }
 
     @Override public boolean keyPressed(int key, int scan, int modifiers) {
-        return board.key(key, hasControlDown(), hasShiftDown()) || super.keyPressed(key, scan, modifiers);
+        String name = GLFW.glfwGetKeyName(key, scan);
+        boolean letter = name != null && name.length() == 1 && name.charAt(0) >= 'a' && name.charAt(0) <= 'z';
+        return board.key(letter ? Character.toUpperCase(name.charAt(0)) : key, hasControlDown(), hasShiftDown()) || super.keyPressed(key, scan, modifiers);
     }
 
     @Override public boolean shouldPause() {
@@ -75,8 +83,16 @@ final class DrawingScreen extends Screen {
     }
 
     @Override public void removed() {
+        save();
+    }
+
+    private void save() {
         String drawing = board.drawing();
-        if (drawing.equals(original) || client.getNetworkHandler() == null || !ClientPlayNetworking.canSend(DrawingPayload.ID)) return;
-        ClientPlayNetworking.send(new DrawingPayload(new DrawingEdit(hand == Hand.OFF_HAND, drawing).encode()));
+        if (drawing.equals(saved) || client.player == null || client.getNetworkHandler() == null || !ClientPlayNetworking.canSend(DrawingPayload.ID)) return;
+        DrawingEdit edit = new DrawingEdit(hand == Hand.OFF_HAND, drawing);
+        // Here too, so that nothing on this side still sees the old one until the server answers.
+        SkybloomItems.draw(client.player, edit);
+        ClientPlayNetworking.send(new DrawingPayload(edit.encode()));
+        saved = drawing;
     }
 }

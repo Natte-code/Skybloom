@@ -27,12 +27,14 @@ public final class Volley {
         List<Star> stars = rocket.stages().stream().flatMap(List::stream).toList();
         double[] lifts = new double[stars.size()];
         double up = 0, below = 0;
+        boolean lowest = true;
         for (int i = stars.size() - 1; i >= 0; i--) {
             if (!Shapes.isWord(stars.get(i).shape())) continue;
             double half = half(stars.get(i));
-            if (below > 0) up += below + WORD_GAP + half;
+            if (!lowest) up += below + WORD_GAP + half;
             lifts[i] = up;
             below = half;
+            lowest = false;
         }
         return lifts;
     }

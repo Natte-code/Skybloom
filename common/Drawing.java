@@ -108,8 +108,7 @@ public final class Drawing {
     }
 
     static int encodedSize(String drawing) {
-        int filled = (int) drawing.chars().filter(c -> c != EMPTY).count();
-        return 1 + drawing.length() / 8 + (filled + 1) / 2;
+        return 1 + drawing.length() / 8 + (filled(drawing) + 1) / 2;
     }
 
     /** Also takes an empty drawing. */
@@ -173,9 +172,36 @@ public final class Drawing {
         return size == 8 ? 3 : size == 16 ? 2 : 1;
     }
 
-    /** The sparks of a picture, with what is drawn in the middle wherever it was on the grid. */
+    /** Pixels with a color. */
+    static int filled(String drawing) {
+        return (int) drawing.chars().filter(c -> c != EMPTY).count();
+    }
+
+    /** How many sparks the picture has when nothing holds it back. */
+    static int sparks(String drawing) {
+        return filled(drawing) * fine(size(drawing)) * fine(size(drawing));
+    }
+
+    /** All sparks of a picture. */
     public static List<Dot> dots(String drawing) {
-        int size = size(drawing), fine = fine(size), left = size, right = 0, top = size, bottom = 0;
+        return dots(drawing, Integer.MAX_VALUE);
+    }
+
+    /**
+     * The sparks of a picture, with what is drawn in the middle wherever it was on the grid. With
+     * too little room for all of them it gets coarser but stays whole and as large.
+     *
+     * @param most sparks there is room for; the coarsest picture may have a few more
+     */
+    public static List<Dot> dots(String drawing, int most) {
+        double width = width(drawing);
+        int fine = fine(size(drawing));
+        while (filled(drawing) * fine * fine > most) {
+            if (fine > 1) fine--;
+            else if (size(drawing) > SIZES.getFirst()) drawing = resize(drawing, size(drawing) / 2);
+            else break;
+        }
+        int size = size(drawing), left = size, right = 0, top = size, bottom = 0;
         for (int i = 0; i < drawing.length(); i++) {
             if (dye(drawing, i) < 0) continue;
             left = Math.min(left, i % size);
@@ -183,7 +209,7 @@ public final class Drawing {
             top = Math.min(top, i / size);
             bottom = Math.max(bottom, i / size);
         }
-        double step = spacing(size), part = step / fine;
+        double step = width / size, part = step / fine;
         List<Dot> dots = new ArrayList<>();
         for (int i = 0; i < drawing.length(); i++) {
             int dye = dye(drawing, i);

@@ -175,10 +175,11 @@ public final class TableWork<T> {
             return null;
         }
 
-        if (design.equals(Table.outcome(look(slots), next).design())) {
+        boolean again = design.equals(Table.outcome(look(slots), next).design());
+        if (again) {
             for (int slot = 0; slot < Table.INPUTS; slot++) {
                 T there = slots.get(slot);
-                if (!own(slot, next.tab()) || slot == Table.PATTERN || stacks.look(there).isEmpty()) continue;
+                if (!used(slot, design, next.tab()) || slot == Table.PATTERN || stacks.look(there).isEmpty()) continue;
                 if (!move(items, slots, slot, 1, stack -> stacks.same(stack, there))) return null;
             }
         } else {
@@ -194,9 +195,11 @@ public final class TableWork<T> {
         int sets = Integer.MAX_VALUE;
         for (int slot = 0; slot < Table.INPUTS; slot++) {
             int count = stacks.look(slots.get(slot)).count();
-            if (own(slot, next.tab()) && slot != Table.PATTERN && count > 0) sets = Math.min(sets, count);
+            if (used(slot, design, next.tab()) && slot != Table.PATTERN && count > 0) sets = Math.min(sets, count);
         }
-        if (sets == Integer.MAX_VALUE) return null;
+        // A plain drawing needs nothing but gunpowder; an empty rocket is nothing at all.
+        if (sets == Integer.MAX_VALUE && !(design instanceof Star)) return null;
+        if (sets == Integer.MAX_VALUE) sets = again ? stacks.look(slots.get(Table.GUNPOWDER)).count() + 1 : 1;
         boolean rocket = next.tab() == Table.Tab.ROCKETS;
         if (!topUp(items, slots, Table.GUNPOWDER, Crafting.GUNPOWDER, sets * (rocket ? next.flight() : 1))) return null;
         if (rocket && !topUp(items, slots, Table.PAPER, Crafting.PAPER, sets)) return null;
@@ -233,6 +236,13 @@ public final class TableWork<T> {
 
     private Predicate<T> is(String id, Star star) {
         return stack -> Table.is(stacks.look(stack), id, star);
+    }
+
+    /** Slots only this tab uses and the design takes something from; a drawing ignores dyes for the color. */
+    private static boolean used(int slot, Object design, Table.Tab tab) {
+        boolean ignored = slot >= Table.COLORS && slot < Table.COLORS + Star.MAX_COLORS
+            && design instanceof Star star && Table.dyesFor(star).isEmpty();
+        return own(slot, tab) && !ignored;
     }
 
     /** Slots only this tab uses. */
