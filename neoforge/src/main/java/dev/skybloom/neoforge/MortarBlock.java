@@ -1,7 +1,7 @@
 package dev.skybloom.neoforge;
 
-import dev.skybloom.Noise;
 import com.mojang.serialization.MapCodec;
+import dev.skybloom.Noise;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;

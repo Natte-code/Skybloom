@@ -33,6 +33,10 @@ class VillagePartyTest {
         ShowPlace place = w.library.playing().get("skybloom:village_party_3").place();
         check(place.x() == 0.5 && place.y() == 75 && place.z() == 0.5 && place.yaw() == 90, "over the roofs around the bell: " + place);
         check(w.library.celebrating().size() == 1 && w.library.celebrating().get(0).y() == 64, "they gather at the bell");
+        w.library.player("skybloom:village_party_3").pause(true);
+        check(w.library.celebrating().isEmpty(), "nobody is kept awake by a paused show");
+        w.library.player("skybloom:village_party_3").pause(false);
+        check(w.library.celebrating().size() == 1, "and then it goes on");
         expect(ring(w, 20, DUSK + 10, 3), VillageParty.Answer.SILENT, 0, "another bell of the same village, meanwhile");
         // A village far away has the same pyrotechnician's level, and later another one.
         expect(ring(w, 500, DUSK, 3), VillageParty.Answer.BUSY, 0, "the same show elsewhere");

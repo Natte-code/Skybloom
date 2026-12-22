@@ -52,9 +52,9 @@ public final class VillageParties {
         int skill = skill(level, bell);
         if (skill == 0) return;
         int roof = bell.getY() + 1;
-        for (int x = -VillageParty.STAGE; x <= VillageParty.STAGE; x += 2) {
-            for (int z = -VillageParty.STAGE; z <= VillageParty.STAGE; z += 2) {
-                int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bell.getX() + x, bell.getZ() + z);
+        for (int x = -VillageParty.STAGE; x <= VillageParty.STAGE; x++) {
+            for (int z = -VillageParty.STAGE; z <= VillageParty.STAGE; z++) {
+                int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING, bell.getX() + x, bell.getZ() + z);
                 if (x == 0 && z == 0 && top > bell.getY() + VillageParty.HIGHEST_ROOF) return;
                 roof = Math.max(roof, Math.min(top + 1, bell.getY() + VillageParty.HIGHEST_ROOF));
             }

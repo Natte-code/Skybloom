@@ -78,12 +78,12 @@ public final class VillageParty {
         return new Reply(Answer.STARTED, 0);
     }
 
-    /** The bells of the parties going on right now. */
+    /** The bells of the parties going on right now. While its show is paused nobody celebrates. */
     static List<Bell> celebrating(ShowLibrary library, List<Bell> bells) {
         List<Bell> now = new ArrayList<>();
         library.playing().forEach((name, player) -> {
             ShowPlace place = player.place();
-            if (name.startsWith(SHOW)) bells.stream().filter(bell -> bell.dimension.equals(place.dimension())
+            if (name.startsWith(SHOW) && !player.paused()) bells.stream().filter(bell -> bell.dimension.equals(place.dimension())
                 && bell.x + 0.5 == place.x() && bell.z + 0.5 == place.z()).forEach(now::add);
         });
         return now;

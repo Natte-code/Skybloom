@@ -1,5 +1,8 @@
 # Skybloom · Design and release plan
 
+This is the plan the mod was built from. The paragraphs that start with "Implemented" say how far it has come;
+README describes what is there now.
+
 ## A player's first evening
 
 Keep ordinary rockets and stars craftable as usual. Craft a Pyrotechnic Table
@@ -44,6 +47,23 @@ A journal records discoveries. Add copyable patterns to structures and trading.
 Try Jellyfish in shipwrecks, Echo in ancient cities and Helix in end cities.
 Keep core recipes available without rare loot. No holiday-exclusive progression.
 
+Implemented: the journal, amethyst chimes, gold glitter, honeycomb persistence and phantom membrane slow fall,
+patterns in chests and trading, and a guide book with every recipe. Skybloom's sounds play vanilla's recordings
+with subtitles of their own, and thirteen shapes sound like what they show.
+
+## Cakes, mortars and villages
+
+Added to the plan on the way. Cakes are boxes that play a small show of their own, in four sizes and several
+rarities, crafted or found in chests. Mortars throw shells of 3, 5, 8, 16 and 32 inches; the two largest need a
+large mortar. A shell is seen and heard but hurts nobody and leaves no entity.
+
+A Pyrotechnician trades in fireworks at the Pyrotechnic Table and has a workshop in new villages. Ring the bell in
+the evening and the village gathers for a show of about a minute, better with the Pyrotechnician's level, every
+third day at most.
+
+Implemented: all of it. Left out on purpose: a remote igniter, fireworks that stay on the ground and light cast on
+the ground.
+
 ## Writing in the sky
 
 Glyphs use A-Z, a-z, digits, punctuation, hearts and other symbols. Let players
@@ -52,6 +72,8 @@ with density limits. Scatter outward, hold for readability, then dissolve.
 Support fixed, audience-facing, billboard and rotating layouts. Sequence words
 as bursts, waves or one letter at a time. Consider PNG import later.
 
+Implemented: letters, outlined letters and drawings on 8, 16 and 32 squares. The grid of 64 and PNG import are not.
+
 ## Two ways to conduct the same show
 
 Survival tubes take hopper input, face an angle and report fill via comparators.
@@ -59,6 +81,9 @@ Racks have nine slots and sequential, simultaneous, random, wave, mirror and
 signal-select modes. Trigger once on the rising edge. Define signals 1-9 as
 slots and ignore 10-15 initially. Include slow, standard, fast and waterproof
 fuses and a multichannel sequencer. Test dispenser compatibility.
+
+Implemented: the launch rack with all six modes, its fuses and angles, and racks that light each other. The
+multichannel sequencer is not; the timeline does that.
 
 Creative commands under /skybloom will manage points, presets, launch, explode,
 text and show create/add/play/pause/resume/loop/stop. Support RGB, suggestions,
@@ -71,7 +96,7 @@ export, import and data packs, and the timeline editor. Presets are not.
 
 ## Advancements
 
-One tab with seven tasks, two goals and a challenge, plus a hidden challenge.
+One tab with seven tasks, three goals and a challenge, plus a hidden challenge.
 All must work in Survival.
 
 | Title | Trigger |
@@ -85,6 +110,7 @@ All must work in Survival.
 | Going Up! | Launch a staged rocket |
 | Light the Fuse (goal) | Trigger a redstone launch |
 | Grand Finale (goal) | Launch 25 rockets in ten seconds |
+| The Whole Village (goal) | Ring a village's bell in the evening where a Pyrotechnician lives |
 | Master of the Skies (challenge) | Discover every core pattern |
 | A Reason to Celebrate (hidden) | Launch within 12 hours of a celebration |
 
