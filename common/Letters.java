@@ -59,8 +59,12 @@ public final class Letters {
 
     private Letters() {}
 
-    /** Where one spark ends up, in blocks from the middle: x to the reader's right, y up. */
-    public record Dot(double x, double y) {}
+    /**
+     * Where one spark ends up, in blocks from the middle: x to the reader's right, y up.
+     *
+     * @param letter which of the text's letters it belongs to, spaces not counted
+     */
+    public record Dot(double x, double y, int letter) {}
 
     /**
      * The text a name gives: capitals, without what cannot be written, at most
@@ -130,13 +134,14 @@ public final class Letters {
 
         if (outline) return edges(best, size, most);
         List<int[]> lit = new ArrayList<>();
-        int top = 0;
+        int top = 0, letter = 0;
         for (String line : best) {
             // In half steps, so every line can be centered.
             int left = -width(line, false);
             if (marked(line)) top += 2;
             for (char c : line.toCharArray()) {
-                for (int[] at : glyph(c)) lit.add(new int[] {left + 2 * at[0], -2 * (top + at[1])});
+                for (int[] at : glyph(c)) lit.add(new int[] {left + 2 * at[0], -2 * (top + at[1]), letter});
+                if (c != ' ') letter++;
                 left += 2 * (advance(c) + 1);
             }
             top += 9;
@@ -150,19 +155,20 @@ public final class Letters {
                 boolean diagonal = step[0] != 0 && step[1] != 0;
                 if (!all.contains(new int[] {p[0] + step[0], p[1] + step[1]})) continue;
                 if (diagonal && (all.contains(new int[] {p[0] + step[0], p[1]}) || all.contains(new int[] {p[0], p[1] + step[1]}))) continue;
-                joined.add(new int[] {p[0] + step[0] / 2, p[1] + step[1] / 2});
+                joined.add(new int[] {p[0] + step[0] / 2, p[1] + step[1] / 2, p[2]});
             }
         }
         double middle = height(best, false) - 1;
         double half = size / 2;
         List<Dot> dots = new ArrayList<>();
-        for (int[] p : joined.size() <= most ? joined : all) dots.add(new Dot((p[0] + 1) * half, (p[1] + middle) * half));
+        for (int[] p : joined.size() <= most ? joined : all) dots.add(new Dot((p[0] + 1) * half, (p[1] + middle) * half, p[2]));
         return dots;
     }
 
     private static List<Dot> edges(List<String> lines, double size, int most) {
         List<List<Dot>> loops = new ArrayList<>();
         double top = (height(lines, true) - 1) / 2.0;
+        int letter = 0;
         for (String line : lines) {
             double left = -(width(line, true) - 1) / 2.0;
             if (marked(line)) top -= 2;
@@ -170,8 +176,10 @@ public final class Letters {
                 if (c != ' ') {
                     for (List<Dot> loop : EDGES.computeIfAbsent(c, Letters::trace)) {
                         double x = left, y = top;
-                        loops.add(loop.stream().map(d -> new Dot((d.x() + x) * size, (d.y() + y) * size)).toList());
+                        int of = letter;
+                        loops.add(loop.stream().map(d -> new Dot((d.x() + x) * size, (d.y() + y) * size, of)).toList());
                     }
+                    letter++;
                 }
                 left += advance(c) + 2;
             }
@@ -190,7 +198,7 @@ public final class Letters {
                 double part = Math.hypot(b.x() - a.x(), b.y() - a.y());
                 for (; next < count && next * each < walked + part; next++) {
                     double at = (next * each - walked) / part;
-                    dots.add(new Dot(a.x() + (b.x() - a.x()) * at, a.y() + (b.y() - a.y()) * at));
+                    dots.add(new Dot(a.x() + (b.x() - a.x()) * at, a.y() + (b.y() - a.y()) * at, a.letter()));
                 }
                 walked += part;
             }
@@ -244,7 +252,7 @@ public final class Letters {
                     if (da > 0 == db > 0) continue;
                     long key = 2L * (Math.min(a[0], b[0]) * 1000L + Math.min(a[1], b[1])) + (a[0] == b[0] ? 1 : 0);
                     double f = da / (da - db);
-                    at.putIfAbsent(key, new Dot((a[0] + f * (b[0] - a[0])) / cells - 1.503, (a[1] + f * (b[1] - a[1])) / cells - 8.003));
+                    at.putIfAbsent(key, new Dot((a[0] + f * (b[0] - a[0])) / cells - 1.503, (a[1] + f * (b[1] - a[1])) / cells - 8.003, 0));
                     crossed.add(key);
                 }
                 for (int k = 0; k + 1 < crossed.size(); k += 2) {

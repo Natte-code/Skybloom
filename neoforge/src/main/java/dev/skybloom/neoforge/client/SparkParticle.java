@@ -1,5 +1,6 @@
 package dev.skybloom.neoforge.client;
 
+import dev.skybloom.Flight;
 import dev.skybloom.Sparks;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
@@ -18,7 +19,8 @@ final class SparkParticle extends SimpleAnimatedParticle {
     private final ParticleEngine particles;
     private final Sparks.Spark spark;
     private final float size;
-    private boolean trail;
+    /** Null unless a modifier steers it. */
+    private final Flight flight;
     private int delay;
     private boolean spinning;
 
@@ -28,7 +30,7 @@ final class SparkParticle extends SimpleAnimatedParticle {
         this.particles = particles;
         this.spark = spark;
         this.size = size;
-        trail = spark.trail();
+        flight = Flight.of(spark);
         delay = spark.delay();
         spinning = spark.spinning();
         xd = spark.vx();
@@ -46,7 +48,7 @@ final class SparkParticle extends SimpleAnimatedParticle {
     @Override
     public void render(VertexConsumer vertices, Camera camera, float tickDelta) {
         if (delay > 0) return;
-        if (!spark.twinkle() || age < lifetime / 3 || (age + lifetime) / 3 % 2 == 0) {
+        if (spark.visible(age)) {
             super.render(vertices, camera, tickDelta);
         }
     }
@@ -62,22 +64,26 @@ final class SparkParticle extends SimpleAnimatedParticle {
             xd = Sparks.Spark.turnX(xSpeed, zd);
             zd = Sparks.Spark.turnZ(xSpeed, zd);
         }
+        if (flight != null) {
+            flight.step(xd, yd, zd);
+            xd = flight.vx;
+            yd = flight.vy;
+            zd = flight.vz;
+        }
         super.tick();
         if (removed) return;
-        if (spark.split() > 0 && age == Sparks.SPLIT_AGE) {
+        if (flight != null) move(flight.dx, flight.dy, flight.dz);
+        int color = spark.colorAt(age);
+        if (color >= 0) setColor(color);
+        int pieces = spark.pieces(age);
+        if (pieces > 0) {
             Random random = new Random();
-            for (int i = 0; i < spark.split(); i++) {
+            for (int i = 0; i < pieces; i++) {
                 particles.add(new SparkParticle(particles, level, sprites, x, y, z, Sparks.piece(spark, random), size));
             }
             remove();
-        } else if (trail && age < lifetime / 2 && (age + lifetime) % 2 == 0) {
-            SparkParticle left = new SparkParticle(particles, level, sprites, x, y, z, spark, size);
-            left.trail = false;
-            left.delay = 0;
-            left.spinning = false;
-            left.xd = left.yd = left.zd = 0;
-            left.gravity = Sparks.GRAVITY;
-            left.lifetime = 48 + random.nextInt(12);
+        } else if (spark.sheds(age)) {
+            SparkParticle left = new SparkParticle(particles, level, sprites, x, y, z, spark.shed(48 + random.nextInt(12)), size);
             left.age = left.lifetime / 2;
             left.rCol = rCol;
             left.gCol = gCol;

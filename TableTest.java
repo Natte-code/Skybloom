@@ -174,7 +174,7 @@ public final class TableTest {
         for (int data = -300; data < 1000; data++) Table.Settings.unpack(data);
         for (int button = -50; button < 200; button++) {
             Table.Settings s = STARS.press(button);
-            boolean known = button == 0 || button == 1 || button >= 10 && button < 16 || button > 20 && button <= 23;
+            boolean known = button == 0 || button == 1 || button >= 10 && button < 18 || button > 20 && button <= 23;
             check(s != null == known, "button " + button);
         }
     }
@@ -458,7 +458,7 @@ public final class TableTest {
             Set<Integer> buttons = new HashSet<>();
             Table.Settings s = new Table.Settings(tab, Distribution.CORE, 3);
             for (int x = 0; x < TableView.WIDTH; x++) for (int y = 0; y < TableView.HEIGHT; y++) buttons.add(TableView.buttonAt(s, x, y));
-            check(buttons.size() == (tab == Table.Tab.STARS ? 10 : 7), "all buttons reachable " + buttons);
+            check(buttons.size() == (tab == Table.Tab.STARS ? 12 : 7), "all buttons reachable " + buttons);
             for (List<Table.Item> t : List.of(empty(Table.INPUTS), starTable(1, 1), rocketTable(1))) {
                 List<Table.Item> table = new ArrayList<>(t);
                 table.set(Table.BLUEPRINT, drawn(RED));

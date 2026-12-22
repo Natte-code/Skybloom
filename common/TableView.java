@@ -80,7 +80,11 @@ public final class TableView {
     private static final int SLOT = 0xff8b8b8b, SLOT_DARK = 0xff373737;
     private static final int COPPER = 0xffb36c43, NIGHT = 0xff0b0d1a;
     private static final int TEXT = 0xff404040, FAINT = 0xff6a6a6a, BAD = 0xffa02020, WHITE = 0xffffffff;
-    private static final int GRAY = 0xffaaaaaa, RED = 0xffff5555, GREEN = 0xff55ff55;
+    private static final int GRAY = 0xffaaaaaa, RED = 0xffff5555, GREEN = 0xff55ff55, GOLD = 0xffffaa00;
+
+    /** The modifiers' items that the game names as blocks. */
+    private static final java.util.Set<String> BLOCKS = java.util.Set.of("minecraft:iron_block", "minecraft:repeater", "minecraft:comparator",
+        "minecraft:redstone_lamp", "minecraft:gravel", "minecraft:scaffolding", "minecraft:lily_pad", "minecraft:sand", "minecraft:white_wool", "minecraft:lightning_rod");
 
     /** Sample dyes for the color pattern buttons. */
     private static final int[] SAMPLE = {0xffb3312c, 0xffdecf2a, 0xff6689d3};
@@ -125,7 +129,7 @@ public final class TableView {
         for (Table.Tab t : Table.Tab.values()) boxes.add(new Box(Table.BUTTON_TAB + t.ordinal(), 8 + t.ordinal() * 60, 5, 58, 14));
         if (tab == Table.Tab.STARS) {
             for (Distribution d : Distribution.values()) {
-                boxes.add(new Box(Table.BUTTON_DISTRIBUTION + d.id(), 86 + d.id() % 3 * 18, 90 + d.id() / 3 * 11, 17, 10));
+                boxes.add(new Box(Table.BUTTON_DISTRIBUTION + d.id(), 86 + d.id() % 4 * 15, 90 + d.id() / 4 * 11, 14, 10));
             }
         } else {
             for (int flight = Rocket.MIN_FLIGHT; flight <= Rocket.MAX_FLIGHT; flight++) {
@@ -217,18 +221,20 @@ public final class TableView {
         c.text(label, box.x() + (box.width() - c.width(label) + 1) / 2, box.y() + 3);
     }
 
-    /** A 15 by 8 picture of how the colors spread. */
+    /** A 12 by 8 picture of how the colors spread. */
     private static void sample(Canvas c, Distribution distribution, int x, int y) {
         for (int py = 0; py < 8; py++) {
-            for (int px = 0; px < 15; px++) {
-                double dx = (px - 7) / 7.5, dy = (py - 3.5) / 4;
+            for (int px = 0; px < 12; px++) {
+                double dx = (px - 5.5) / 6, dy = (py - 3.5) / 4;
                 int color = switch (distribution) {
                     case MIXED -> SAMPLE[(px * 7 + py * 5 + px * py) % 3];
                     case ALTERNATING -> SAMPLE[px / 2 % 3];
-                    case GRADIENT -> 0xff000000 | Colors.gradient(new int[] {SAMPLE[0] & 0xffffff, SAMPLE[1] & 0xffffff, SAMPLE[2] & 0xffffff}, px / 14.0);
+                    case GRADIENT -> 0xff000000 | Colors.gradient(new int[] {SAMPLE[0] & 0xffffff, SAMPLE[1] & 0xffffff, SAMPLE[2] & 0xffffff}, px / 11.0);
                     case RADIAL -> SAMPLE[Math.min(2, (int) ((Math.atan2(dy, dx) / (2 * Math.PI) + 0.5) * 3))];
                     case LAYERED -> SAMPLE[py * 3 / 8];
                     case CORE -> dx * dx * 4 + dy * dy * 2.5 < 1 ? SAMPLE[0] : SAMPLE[1 + (px + py) % 2];
+                    case SPLIT -> SAMPLE[px / 4];
+                    case SPIRAL -> SAMPLE[Math.floorMod((int) Math.floor(3 * (Math.atan2(dy, dx) / Math.PI + 1.1 * Math.hypot(dx, dy))), 3)];
                 };
                 c.fill(x + px, y + py, 1, 1, color);
             }
@@ -273,7 +279,12 @@ public final class TableView {
                 : slot == Table.COPY ? "copy" : slot == Table.RESULT ? "result" : "star";
             lines.add(Line.of("table.skybloom.slot." + name, WHITE));
             if (name.equals("modifier")) {
-                for (Modifier m : Modifier.values()) lines.add(Line.of("table.skybloom.item", GRAY, itemName(Table.modifierItem(m))));
+                // Two in each line, so that the list fits on small screens.
+                Modifier[] all = Modifier.values();
+                for (int i = 0; i < all.length; i += 2) {
+                    Line first = pair(all[i]);
+                    lines.add(i + 1 < all.length ? Line.of("table.skybloom.pairs", GRAY, first, pair(all[i + 1])) : first);
+                }
             }
             return lines;
         }
@@ -295,12 +306,34 @@ public final class TableView {
         return lines;
     }
 
+    private static Line pair(Modifier modifier) {
+        return Line.of("table.skybloom.pair", GRAY, itemName(Table.modifierItem(modifier)), Line.of(modifier.translation(), WHITE));
+    }
+
+    /** What to add to an item's own tooltip while the table is open: what it does to a star. Empty for most items. */
+    public static List<Line> modifierTooltip(String itemId) {
+        Modifier modifier = Crafting.MODIFIER_ITEMS.get(itemId);
+        if (modifier == null) return List.of();
+        List<Line> lines = new ArrayList<>();
+        lines.add(Line.of("table.skybloom.modifier", GOLD, Line.of(modifier.translation(), GOLD)));
+        lines.add(Line.of("modifier.skybloom." + modifier.key() + ".hint", GRAY));
+        if (!ModifierCatalog.fits(modifier, Shapes.LETTERS)) lines.add(Line.of("table.skybloom.shapes_only", GRAY));
+        if (!ModifierCatalog.fits(modifier, Shapes.PEONY)) lines.add(Line.of("table.skybloom.words_only", GRAY));
+        // One line for each two, as above.
+        List<Line> not = java.util.Arrays.stream(Modifier.values()).filter(m -> m != modifier && !ModifierCatalog.compatible(m.key(), modifier.key()))
+            .map(m -> Line.of(m.translation(), RED)).toList();
+        for (int i = 0; i < not.size(); i += 2) {
+            lines.add(i + 1 < not.size() ? Line.of("table.skybloom.not_with.two", GRAY, not.get(i), not.get(i + 1)) : Line.of("table.skybloom.not_with", GRAY, not.get(i)));
+        }
+        return lines;
+    }
+
     /** Translation key of a color pattern. */
     public static String key(Distribution distribution) {
         return "distribution.skybloom." + distribution.name().toLowerCase(java.util.Locale.ROOT);
     }
 
     private static Line itemName(String id) {
-        return Line.of("item." + id.replace(':', '.'), WHITE);
+        return Line.of((BLOCKS.contains(id) ? "block." : "item.") + id.replace(':', '.'), WHITE);
     }
 }

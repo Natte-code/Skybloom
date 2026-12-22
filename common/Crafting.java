@@ -35,14 +35,16 @@ public final class Crafting {
     /** Stars one crafting-table rocket can carry; they all burst together in one stage. */
     public static final int MAX_ROCKET_STARS = Rocket.MAX_STARS_PER_STAGE;
 
-    /** The crafting-table modifier items. More can be added; a star holds at most three. */
-    public static final Map<String, Modifier> MODIFIER_ITEMS = Map.of(
-        "minecraft:diamond", Modifier.TRAIL,
-        "minecraft:glowstone_dust", Modifier.TWINKLE,
-        "minecraft:amethyst_shard", Modifier.AMETHYST_CHIME,
-        "minecraft:gold_nugget", Modifier.GOLD_GLITTER,
-        "minecraft:honeycomb", Modifier.HONEYCOMB_PERSISTENCE,
-        "minecraft:phantom_membrane", Modifier.PHANTOM_SLOW_FALL);
+    /** The crafting-table modifier items. In the order of the ids; a star holds at most three. */
+    public static final Map<String, Modifier> MODIFIER_ITEMS = modifierItems();
+
+    private static Map<String, Modifier> modifierItems() {
+        Map<String, Modifier> items = new java.util.LinkedHashMap<>();
+        items.put("minecraft:diamond", Modifier.TRAIL);
+        items.put("minecraft:glowstone_dust", Modifier.TWINKLE);
+        for (var spec : ModifierCatalog.entries()) items.put(spec.ingredient(), Modifier.valueOf(spec.key().toUpperCase(java.util.Locale.ROOT)));
+        return Collections.unmodifiableMap(items);
+    }
 
     private static final Map<String, Integer> DYE_ITEMS = new HashMap<>();
 
@@ -158,7 +160,7 @@ public final class Crafting {
     /**
      * Star recipe: exactly one pattern item, exactly one gunpowder, 1 to {@value Star#MAX_COLORS}
      * dyes (the base colors, in reading order, repeats allowed) and up to
-     * {@value Star#MAX_MODIFIERS} distinct modifier items from {@link #MODIFIER_ITEMS}. Nothing
+     * {@value Star#MAX_MODIFIERS} distinct modifier items from {@link #MODIFIER_ITEMS} that do something to its shape. Nothing
      * else may be in the grid. The star has the pattern's shape, no fades and
      * {@link Distribution#MIXED}; fades and other distributions come from the fade recipe and
      * the Pyrotechnic Table. The pattern stays in the grid, see {@link #remainders}.
@@ -225,7 +227,7 @@ public final class Crafting {
                 return Optional.empty();
             }
         }
-        if (pattern == null || gunpowder != 1) {
+        if (pattern == null || gunpowder != 1 || !ModifierCatalog.fit(modifiers, pattern.id())) {
             return Optional.empty();
         }
         if (pattern == Patterns.DRAWING) {

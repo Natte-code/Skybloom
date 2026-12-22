@@ -19,7 +19,7 @@ public final class ModifierCatalogTest {
 
     public static void main(String[] args) {
         test("existing wire ids remain unchanged", ModifierCatalogTest::legacyIds);
-        test("four vanilla modifier definitions and bilingual labels", ModifierCatalogTest::catalogEntries);
+        test("modifier definitions and labels", ModifierCatalogTest::catalogEntries);
         test("catalog views and compatibility metadata are immutable", ModifierCatalogTest::immutableMetadata);
         test("known modifier combinations and three-slot limit", ModifierCatalogTest::compatibility);
         test("unknown modifier keys are rejected", ModifierCatalogTest::unknownKeys);
@@ -65,7 +65,7 @@ public final class ModifierCatalogTest {
 
     private static void catalogEntries() {
         List<ModifierSpec> entries = ModifierCatalog.entries();
-        require(entries.size() == 4, "expected exactly four new modifiers");
+        require(entries.size() == Modifier.values().length - 2, "every modifier but vanilla's two has an entry");
         Set<String> keys = new HashSet<>();
         Set<String> ingredients = new HashSet<>();
         for (ModifierSpec spec : entries) {
@@ -76,9 +76,17 @@ public final class ModifierCatalogTest {
             require(ModifierCatalog.find(spec.key()).orElseThrow().equals(spec),
                 "key lookup failed for " + spec.key());
         }
-        require(keys.equals(Set.of(
-            "amethyst_chime", "gold_glitter", "honeycomb_persistence", "phantom_slow_fall")),
-            "catalog keys changed: " + keys);
+        // The names are in saved items and the numbers in packets; neither may ever change.
+        List<String> all = List.of("trail", "twinkle", "amethyst_chime", "gold_glitter", "honeycomb_persistence", "phantom_slow_fall",
+            "small", "large", "giant", "delayed", "double_burst", "strobe", "crackle", "color_shift", "heavy", "rising", "wind", "spin",
+            "swarm", "piece_by_piece", "wave", "hold", "scatter", "silent", "whistle", "thunder");
+        for (int id = 0; id < all.size(); id++) require(Modifier.byId(id).key().equals(all.get(id)), "id " + id + " changed");
+        require(entries.stream().map(ModifierSpec::key).toList().equals(all.subList(2, all.size())), "catalog keys changed: " + keys);
+        for (ModifierSpec spec : entries) for (String other : spec.incompatibleKeys())
+            require(all.contains(other), spec.key() + " excludes the unknown " + other);
+        // A pattern's clue would be confusing here; only the gold nugget has always been both.
+        for (var pattern : java.util.stream.Stream.concat(dev.skybloom.Patterns.ALL.stream(), dev.skybloom.Patterns.OWN.stream()).toList())
+            require(!ingredients.contains(pattern.clueItemId()) || pattern.clueItemId().equals("minecraft:gold_nugget"), pattern.clueItemId() + " is also a clue");
         checkDefinition("amethyst_chime", "minecraft:amethyst_shard", "Amethyst Chime");
         checkDefinition("gold_glitter", "minecraft:gold_nugget", "Gold Glitter");
         checkDefinition("honeycomb_persistence", "minecraft:honeycomb", "Honeycomb");
@@ -102,8 +110,7 @@ public final class ModifierCatalogTest {
     }
 
     private static void compatibility() {
-        List<String> allKeys = List.of(
-            "trail", "twinkle", "amethyst_chime", "gold_glitter", "honeycomb_persistence", "phantom_slow_fall");
+        List<String> allKeys = java.util.Arrays.stream(Modifier.values()).map(Modifier::key).toList();
         for (String first : allKeys) {
             for (String second : allKeys) {
                 require(ModifierCatalog.compatible(first, second)

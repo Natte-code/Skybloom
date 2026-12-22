@@ -24,33 +24,30 @@ public final class TablePreview {
 
     private static final class Flying {
         final Sparks.Spark spark;
-        final boolean trail;
         final int lifetime;
         double x, y, z, oldX, oldY, oldZ, vx, vy, vz;
         float gravity;
         int age;
         int delay;
+        final Flight flight;
         boolean spinning;
         int color;
 
-        Flying(Sparks.Spark spark, double x, double y, double z, boolean left, int lifetime) {
+        Flying(Sparks.Spark spark, double x, double y, double z, boolean left) {
             this.spark = spark;
             this.x = oldX = x;
             this.y = oldY = y;
             this.z = oldZ = z;
-            this.lifetime = lifetime;
-            trail = spark.trail() && !left;
+            lifetime = spark.lifetime();
             color = spark.color();
-            gravity = left ? Sparks.GRAVITY : spark.gravity();
-            if (left) {
-                age = lifetime / 2;
-            } else {
-                delay = spark.delay();
-                spinning = spark.spinning();
-                vx = spark.vx();
-                vy = spark.vy();
-                vz = spark.vz();
-            }
+            gravity = spark.gravity();
+            if (left) age = lifetime / 2;
+            delay = spark.delay();
+            spinning = spark.spinning();
+            flight = Flight.of(spark);
+            vx = spark.vx();
+            vy = spark.vy();
+            vz = spark.vz();
         }
     }
 
@@ -72,9 +69,10 @@ public final class TablePreview {
         double highest = java.util.Arrays.stream(lifts).max().orElse(0);
         for (int i = 0; i < lifts.length; i++) if (highest > 0 && Shapes.isWord(stars.get(i).shape())) lifts[i] -= highest / 2;
         double tallest = stars.stream().mapToDouble(Volley::half).max().orElse(0);
-        blocksHigh = Math.max(BLOCKS_HIGH, 2 * tallest + 6) + highest;
-        blocksWide = stars.stream().mapToDouble(star -> star.shape() == Shapes.DRAWING ? Drawing.width(star.text()) + 5
-            : Shapes.isWord(star.shape()) ? WORDS_WIDE : 0).max().orElse(0);
+        double widest = stars.stream().filter(star -> !Shapes.isWord(star.shape())).mapToDouble(Effects::size).max().orElse(1);
+        blocksHigh = Math.max(BLOCKS_HIGH * Math.max(1, widest), 2 * tallest + 6) + highest;
+        blocksWide = stars.stream().mapToDouble(star -> star.shape() == Shapes.DRAWING ? (Drawing.width(star.text()) + 5) * Effects.size(star)
+            : Shapes.isWord(star.shape()) ? WORDS_WIDE * Effects.size(star) : 0).max().orElse(0);
         restart();
     }
 
@@ -104,10 +102,16 @@ public final class TablePreview {
         for (int i = 0; i < stage.size(); i++) {
             Star star = stage.get(i);
             List<Sparks.Spark> burst = Sparks.of(star.shape(), star, FACING, random.nextLong(), 2 * MAX_SPARKS / stars);
+            int wait = Effects.wait(star);
+            if (Effects.has(star, Modifier.DOUBLE_BURST)) {
+                List<Sparks.Spark> second = Sparks.of(star.shape(), star, FACING, random.nextLong());
+                for (int k = 0; k < second.size(); k += (int) (1 / Effects.SECOND_SHARE)) all.add(late(second.get(k), Effects.SECOND_SIZE, wait + Effects.SECOND));
+            }
+            if (wait > 0) burst = burst.stream().map(spark -> late(spark, 1, wait)).toList();
             if (Shapes.isWord(star.shape())) {
                 // Whole, or it could not be read; several words are rows, wherever the stage is.
                 double y = lifts[first + i] == 0 ? height : lifts[first + i];
-                for (Sparks.Spark spark : burst) sparks.add(new Flying(spark, 0, y, 0, false, spark.lifetime()));
+                for (Sparks.Spark spark : burst) sparks.add(new Flying(spark, 0, y, 0, false));
             } else {
                 all.addAll(burst);
             }
@@ -115,8 +119,13 @@ public final class TablePreview {
         int step = Math.max(1, (int) Math.ceil(all.size() / (double) stage.size() * stars / MAX_SPARKS));
         for (Sparks.Spark spark : all) {
             // At random: every fourth spark could be the same color all over.
-            if (random.nextInt(step) == 0) sparks.add(new Flying(spark, 0, height, 0, false, spark.lifetime()));
+            if (random.nextInt(step) == 0) sparks.add(new Flying(spark, 0, height, 0, false));
         }
+    }
+
+    private static Sparks.Spark late(Sparks.Spark s, double size, int wait) {
+        return new Sparks.Spark(s.vx() * size, s.vy() * size, s.vz() * size, s.gravity(), s.lifetime(), s.color(), s.fade(), s.trail(), s.twinkle(),
+            s.split(), s.delay() + wait, s.spinning(), s.style().scaled(size, 1));
     }
 
     private void step(Flying f, List<Flying> next) {
@@ -134,6 +143,15 @@ public final class TablePreview {
         f.oldY = f.y;
         f.oldZ = f.z;
         if (f.age++ >= f.lifetime) return;
+        if (f.flight != null) {
+            f.flight.step(f.vx, f.vy, f.vz);
+            f.vx = f.flight.vx;
+            f.vy = f.flight.vy;
+            f.vz = f.flight.vz;
+            f.x += f.flight.dx;
+            f.y += f.flight.dy;
+            f.z += f.flight.dz;
+        }
         f.vy -= 0.04 * f.gravity;
         f.x += f.vx;
         f.y += f.vy;
@@ -142,16 +160,21 @@ public final class TablePreview {
         f.vy *= Sparks.DRAG;
         f.vz *= Sparks.DRAG;
         if (f.age > f.lifetime / 2) f.color = towards(f.color, f.spark.fade());
-        if (f.spark.split() > 0 && f.age == Sparks.SPLIT_AGE) {
-            for (int i = 0; i < f.spark.split(); i++) {
+        int shifted = f.spark.colorAt(f.age);
+        if (shifted >= 0) f.color = shifted;
+        int pieces = f.spark.pieces(f.age);
+        if (pieces > 0) {
+            for (int i = 0; i < pieces; i++) {
                 Sparks.Spark piece = Sparks.piece(f.spark, random);
-                next.add(new Flying(piece, f.x, f.y, f.z, false, piece.lifetime()));
+                next.add(new Flying(piece, f.x, f.y, f.z, false));
             }
             return;
         }
         next.add(f);
-        if (f.trail && f.age < f.lifetime / 2 && (f.age + f.lifetime) % 2 == 0 && next.size() < MAX_LEFT_BEHIND) {
-            next.add(new Flying(f.spark, f.x, f.y, f.z, true, 48 + random.nextInt(12)));
+        if (f.spark.sheds(f.age) && next.size() < MAX_LEFT_BEHIND) {
+            Flying left = new Flying(f.spark.shed(48 + random.nextInt(12)), f.x, f.y, f.z, true);
+            left.color = f.color;
+            next.add(left);
         }
     }
 
@@ -170,8 +193,7 @@ public final class TablePreview {
         if (blocksWide > 0) scale = Math.min(scale, width / blocksWide);
         double sin = Math.sin(TILT), cos = Math.cos(TILT);
         for (Flying f : sparks) {
-            if (f.delay > 0) continue;
-            if (f.spark.twinkle() && f.age >= f.lifetime / 3 && (f.age + f.lifetime) / 3 % 2 != 0) continue;
+            if (f.delay > 0 || !f.spark.visible(f.age)) continue;
             double x = f.oldX + (f.x - f.oldX) * partial;
             double y = f.oldY + (f.y - f.oldY) * partial;
             double z = f.oldZ + (f.z - f.oldZ) * partial;

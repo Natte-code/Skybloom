@@ -7,10 +7,13 @@ import dev.skybloom.neoforge.TableMenu;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** Shows the Pyrotechnic Table; {@link TableView} decides what is where. */
@@ -53,6 +56,15 @@ public final class TableScreen extends AbstractContainerScreen<TableMenu> {
     /** The shared view writes its own labels. */
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {}
+
+    /** Says what an item would do to a star. */
+    @Override
+    protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
+        List<Component> lines = new ArrayList<>(super.getTooltipFromContainerItem(stack));
+        TableView.modifierTooltip(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString())
+                .forEach(line -> lines.add(Painter.text(line).withColor(line.color() & 0xffffff)));
+        return lines;
+    }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {

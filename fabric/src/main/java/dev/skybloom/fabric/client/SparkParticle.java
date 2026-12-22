@@ -1,5 +1,6 @@
 package dev.skybloom.fabric.client;
 
+import dev.skybloom.Flight;
 import dev.skybloom.Sparks;
 import net.minecraft.client.particle.AnimatedParticle;
 import net.minecraft.client.particle.ParticleManager;
@@ -16,7 +17,8 @@ final class SparkParticle extends AnimatedParticle {
     private final Sparks.Spark spark;
     /** Times as large as a rocket's spark. */
     private final float size;
-    private boolean trail;
+    /** Null unless a modifier steers it. */
+    private final Flight flight;
     private int delay;
     private boolean spinning;
 
@@ -26,7 +28,7 @@ final class SparkParticle extends AnimatedParticle {
         this.particles = particles;
         this.spark = spark;
         this.size = size;
-        trail = spark.trail();
+        flight = Flight.of(spark);
         delay = spark.delay();
         spinning = spark.spinning();
         velocityX = spark.vx();
@@ -43,7 +45,7 @@ final class SparkParticle extends AnimatedParticle {
 
     @Override public void buildGeometry(VertexConsumer vertices, Camera camera, float tickDelta) {
         if (delay > 0) return;
-        if (!spark.twinkle() || age < maxAge / 3 || (age + maxAge) / 3 % 2 == 0) {
+        if (spark.visible(age)) {
             super.buildGeometry(vertices, camera, tickDelta);
         }
     }
@@ -58,22 +60,26 @@ final class SparkParticle extends AnimatedParticle {
             velocityX = Sparks.Spark.turnX(xSpeed, velocityZ);
             velocityZ = Sparks.Spark.turnZ(xSpeed, velocityZ);
         }
+        if (flight != null) {
+            flight.step(velocityX, velocityY, velocityZ);
+            velocityX = flight.vx;
+            velocityY = flight.vy;
+            velocityZ = flight.vz;
+        }
         super.tick();
         if (dead) return;
-        if (spark.split() > 0 && age == Sparks.SPLIT_AGE) {
+        if (flight != null) move(flight.dx, flight.dy, flight.dz);
+        int color = spark.colorAt(age);
+        if (color >= 0) setColor(color);
+        int pieces = spark.pieces(age);
+        if (pieces > 0) {
             Random random = new Random();
-            for (int i = 0; i < spark.split(); i++) {
+            for (int i = 0; i < pieces; i++) {
                 particles.addParticle(new SparkParticle(particles, world, spriteProvider, x, y, z, Sparks.piece(spark, random), size));
             }
             markDead();
-        } else if (trail && age < maxAge / 2 && (age + maxAge) % 2 == 0) {
-            SparkParticle left = new SparkParticle(particles, world, spriteProvider, x, y, z, spark, size);
-            left.trail = false;
-            left.delay = 0;
-            left.spinning = false;
-            left.velocityX = left.velocityY = left.velocityZ = 0;
-            left.gravityStrength = Sparks.GRAVITY;
-            left.maxAge = 48 + random.nextInt(12);
+        } else if (spark.sheds(age)) {
+            SparkParticle left = new SparkParticle(particles, world, spriteProvider, x, y, z, spark.shed(48 + random.nextInt(12)), size);
             left.age = left.maxAge / 2;
             left.red = red;
             left.green = green;
