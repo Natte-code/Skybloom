@@ -8,6 +8,10 @@ class VillagerResources {
     static final String[][] TEXTS = {
         {"entity.minecraft.villager.pyrotechnician", "Pyrotechnician"},
         {"entity.minecraft.villager.skybloom.pyrotechnician", "Pyrotechnician"},
+        {"party.skybloom.started", "The village celebrates!"},
+        {"party.skybloom.too_early", "Ring again in the evening and the village will celebrate"},
+        {"party.skybloom.resting", "The village has celebrated lately. Days until the next party: %s"},
+        {"party.skybloom.busy", "Another village is celebrating right now"},
     };
 
     /** Item, weight and the most of it in one stack. */

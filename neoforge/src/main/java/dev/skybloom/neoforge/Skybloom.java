@@ -82,6 +82,7 @@ public final class Skybloom {
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class,
                 event -> activeServer = event.getServer());
         shows.register();
+        VillageParties.register(shows);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerAboutToStartEvent.class, event -> shows.server(event.getServer()));
         Ignition.listen(lit -> LaunchAwards.ignition(lit, (owner, key) -> {
             if (activeServer == null) return;
@@ -90,6 +91,7 @@ public final class Skybloom {
         }));
         modEventBus.addListener(this::registerPayloadHandlers);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class, event -> {
+            if (event.getLevel() instanceof ServerLevel at && !event.loadedFromDisk() && event.getEntity() instanceof FireworkRocketEntity firework) VillageParties.victory(at, firework);
             if (!(event.getLevel() instanceof ServerLevel level) || event.loadedFromDisk()
                     || !(event.getEntity() instanceof FireworkRocketEntity rocket) || rocket.tickCount != 0
                     || !(rocket.getOwner() instanceof ServerPlayer player)) return;
@@ -123,7 +125,7 @@ public final class Skybloom {
         System.getLogger("Skybloom").log(System.Logger.Level.INFO, "Skybloom | First Light");
     }
 
-    private static void grant(MinecraftServer server, ServerPlayer player, String key) {
+    static void grant(MinecraftServer server, ServerPlayer player, String key) {
         var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("skybloom", key);
         var entry = server.getAdvancements().get(id);
         if (entry != null) player.getAdvancements().award(entry, "earned");
@@ -294,6 +296,7 @@ public final class Skybloom {
         blasts.clear();
         due.forEach(Skybloom::hurt);
         shows.endTick();
+        VillageParties.tick(server);
 
         // The data pack clears the tag on /reload, and channels can be negotiated after login.
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {

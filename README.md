@@ -370,6 +370,12 @@ you have defended from a raid the pyrotechnician throws stars to you.
 Everything bought pays one emerald. A villager offers two of the entries at each level, as
 in vanilla. Legendary cakes are never sold.
 
+**Village parties**: ring the bell in the evening, after sunset, in a village where a Pyrotechnician lives.
+The villagers come out to the bell and watch fireworks over the roofs for about a minute, more and bigger ones the
+more skilled the Pyrotechnician is; a master ends with a sixteen-inch shell. Nothing can hurt the villagers meanwhile,
+and the fireworks hurt nobody. A village celebrates every third day at most. When you win a raid, the villagers' own rockets
+become Skybloom's too, if a Pyrotechnician lives there. A data pack can replace the shows `skybloom:village_party_1` to `5`.
+
 **Workshops** with a table and a chest appear in new villages of all five kinds, about as
 often as other workshops. The chest holds firework supplies, sometimes a cake and rarely a
 diamond or a pattern. `loot.in.workshop` in `config/skybloom.properties` turns the cakes

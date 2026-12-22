@@ -44,7 +44,7 @@ class LaunchAwardsTest {
         for (int i = 0; i < 24; i++) a.launch(p, rocket, 200, plain, zone, results::add);
         a.launch(p, rocket, 400, plain, zone, results::add);
         assert !results.contains("grand_finale");
-        assert AdvancementResources.ALL.size() == 11;
+        assert AdvancementResources.ALL.size() == 12;
         System.out.println("LaunchAwardsTest passed");
     }
 }

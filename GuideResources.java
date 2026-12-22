@@ -75,6 +75,7 @@ class GuideResources {
             new Section("words", "Words and Art", List.of("Paper, gunpowder and:", "", "Letters: feather", "Outline: ink sac", "Drawing: painting", "",
                 "Name letters in an anvil. Use the drawing to draw. Then craft a star with it.")),
             new Section("more", "And More", List.of("Pyrotechnicians in villages trade in fireworks.", "",
+                "Ring the bell there in the evening, and the village will celebrate.", "",
                 "With cheats on, /skybloom show plays every shape.", "",
                 "Lost this book? Craft a book with gunpowder.")));
     }

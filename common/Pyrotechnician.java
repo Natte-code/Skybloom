@@ -46,11 +46,11 @@ public final class Pyrotechnician {
         star(Shapes.PEONY, RED), star(Shapes.PEONY, LIGHT_BLUE), star(Shapes.RING, YELLOW), star(Shapes.RING, MAGENTA),
         star(Shapes.WILLOW, ORANGE), star(Shapes.PALM, LIME), star(Shapes.COMET, WHITE), star(Shapes.SPIRAL, PURPLE));
 
-    private static final List<Star> ROCKET_STARS = List.of(
+    static final List<Star> ROCKET_STARS = List.of(
         star(Shapes.PEONY, PINK, WHITE), star(Shapes.PALM, GREEN, YELLOW), star(Shapes.DOUBLE_RING, CYAN, ORANGE),
         star(Shapes.WILLOW, YELLOW, ORANGE), star(Shapes.CROSSETTE, RED, WHITE), star(Shapes.SPIRAL, BLUE, PINK));
 
-    private static final List<Star> FINE_STARS = List.of(
+    static final List<Star> FINE_STARS = List.of(
         star(Shapes.WILLOW, Modifier.TRAIL, YELLOW, ORANGE), star(Shapes.PALM, Modifier.TRAIL, RED, YELLOW),
         star(Shapes.DANDELION, Modifier.TWINKLE, YELLOW, WHITE), star(Shapes.CROSSETTE, Modifier.TWINKLE, PURPLE, PINK),
         star(Shapes.RING, Modifier.AMETHYST_CHIME, PURPLE, WHITE), star(Shapes.PEONY, Modifier.GOLD_GLITTER, RED, MAGENTA),

@@ -59,6 +59,7 @@ public final class ShowLibrary {
     private final Map<String, ShowPlayer> playing = new LinkedHashMap<>();
     /** Whoever has an editor open, and for which show. */
     private final Map<UUID, String> editors = new HashMap<>();
+    private final List<VillageParty.Bell> bells = new ArrayList<>();
     private final Deque<Waiting> waiting = new ArrayDeque<>();
     private final LaunchLimiter limiter = new LaunchLimiter(MAX_STARS, WINDOW_TICKS);
     /** Stars the limiter has let through for an event that needs more. */
@@ -300,6 +301,28 @@ public final class ShowLibrary {
         if (events.isEmpty()) throw new IllegalArgumentException("nothing of that can burst there");
         if (!allows(events.size(), stage.tick())) throw new IllegalArgumentException("too many bursts, try again in a second");
         events.forEach(event -> stage.burst(place.dimension(), event));
+    }
+
+    // Villages.
+
+    /** A player rings a village's bell, see {@link VillageParty#ring}. */
+    public VillageParty.Reply ringBell(String dimension, int x, int y, int z, long timeOfDay, int level, double roof, double yaw) {
+        return VillageParty.ring(this, bells, dimension, x, y, z, timeOfDay, level, roof, yaw);
+    }
+
+    /** Bells of the villages that celebrate right now. */
+    public List<VillageParty.Bell> celebrating() {
+        return playing.isEmpty() ? List.of() : VillageParty.celebrating(this, bells);
+    }
+
+    /** Bells of the villages that celebrated lately. */
+    public List<VillageParty.Bell> bells() {
+        return Collections.unmodifiableList(bells);
+    }
+
+    /** For a saved world. */
+    public void restore(VillageParty.Bell bell) {
+        bells.add(bell);
     }
 
     // Editors.

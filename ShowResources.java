@@ -52,6 +52,7 @@ class ShowResources {
         SHOWS.put("opening_night", openingNight());
         SHOWS.put("winter_sky", winterSky());
         SHOWS.put("grand_finale", grandFinale());
+        for (int level = 1; level <= Pyrotechnician.LEVELS; level++) SHOWS.put("village_party_" + level, villageParty(level));
     }
 
     private static final class Script {
@@ -166,6 +167,32 @@ class ShowResources {
         // The last word: thrown while everything else still goes off below.
         s.shell(17, 0, 0, Caliber.SIXTEEN_INCH, brocade);
         return s.plan();
+    }
+
+    /** Around the bell, seen from right below: a calm minute that gets busier with the pyrotechnician's skill. */
+    static ShowPlan villageParty(int level) {
+        List<ShowPlan.Event> events = new ArrayList<>();
+        Random random = new Random(level);
+        List<Star> stars = VillageParty.stars(level);
+        double end = 46;
+        int turn = 0;
+        for (double at = 2; at < end - 2; at += 4.2 - 0.6 * level) events.add(partyRocket(at, turn++, 2, stars.get(random.nextInt(stars.size()))));
+        if (level >= 3) events.add(new ShowPlan.Event(24 * 20, 0, 24, 14, new ShowPlan.Burst(words("Hooray!", YELLOW, ORANGE, PINK))));
+        // The end: everyone's favorites at once.
+        for (int i = 0; i < 6 + 5 * level; i++) events.add(partyRocket(end + i * 7.0 / (6 + 5 * level), turn++, 1 + i % 2, stars.get(i % stars.size())));
+        List<Caliber> shells = level < 4 ? List.of() : level == 4 ? List.of(Caliber.THREE_INCH, Caliber.THREE_INCH, Caliber.FIVE_INCH)
+            : List.of(Caliber.FIVE_INCH, Caliber.FIVE_INCH, Caliber.EIGHT_INCH, Caliber.SIXTEEN_INCH);
+        for (int i = 0; i < shells.size(); i++) {
+            Star star = i == shells.size() - 1 ? Showcase.star(Shapes.BROCADE) : stars.get(i);
+            events.add(new ShowPlan.Event((int) ((end + 3 + i * 1.6) * 20), 0, 0, 0, new ShowPlan.Shell(shells.get(i), Rocket.single(Rocket.MAX_FLIGHT, List.of(star)), i == shells.size() - 1 ? 0 : i % 2 == 0 ? -12 : 12)));
+        }
+        return new ShowPlan(events);
+    }
+
+    /** From one of eight places in a ring. */
+    private static ShowPlan.Event partyRocket(double seconds, int turn, int flight, Star star) {
+        double angle = Math.toRadians(turn * 135);
+        return new ShowPlan.Event((int) Math.round(seconds * 20), Math.sin(angle) * 14, 0, Math.cos(angle) * 14, new ShowPlan.Launch(Rocket.single(flight, List.of(star))));
     }
 
     static void write(Path root) throws Exception {

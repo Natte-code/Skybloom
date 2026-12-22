@@ -537,7 +537,7 @@ class ShowTest {
             w.run(plan.length() + 1);
             check(w.bursts.size() + w.launches.size() + w.shells.size() == plan.events().size() && w.library.playing().isEmpty(), show.getKey() + " plays whole");
             double seconds = plan.length() / 20.0;
-            check(seconds >= 15 && seconds <= (show.getKey().equals("gallery") ? 60 : 40), show.getKey() + " takes " + seconds);
+            check(seconds >= 15 && seconds <= (show.getKey().equals("gallery") ? 60 : show.getKey().startsWith("village") ? 72 : 40), show.getKey() + " takes " + seconds);
             // A finale: more in the last third than in the first.
             int third = plan.events().getLast().tick() / 3;
             long first = plan.events().stream().filter(e -> e.tick() < third).count(), last = plan.events().stream().filter(e -> e.tick() >= 2 * third).count();

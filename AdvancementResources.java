@@ -30,7 +30,9 @@ final class AdvancementResources {
         new Entry("master_of_the_skies", "weeping_willow", "skybloom:star_pattern", "challenge",
             "Master of the Skies", "Collect all " + Patterns.COUNT + " core patterns"),
         new Entry("a_reason_to_celebrate", "first_light", "minecraft:gold_ingot", "task",
-            "A Reason to Celebrate", "Launch a rocket within 12 hours of a celebration")
+            "A Reason to Celebrate", "Launch a rocket within 12 hours of a celebration"),
+        new Entry("village_party", "the_pyrotechnician", "minecraft:bell", "goal",
+            "The Whole Village", "Ring a village's bell in the evening where a Pyrotechnician lives")
     );
 
     static void translations(StringJoiner lang) {

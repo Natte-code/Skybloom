@@ -87,6 +87,7 @@ public final class Skybloom implements ModInitializer {
         SkybloomVillagers.register();
         ServerLifecycleEvents.SERVER_STARTED.register(server -> activeServer = server);
         shows.register();
+        VillageParties.register(shows);
         ServerLifecycleEvents.SERVER_STARTING.register(shows::server);
         Ignition.listen(lit -> LaunchAwards.ignition(lit, (owner, key) -> {
             if (activeServer == null) return;
@@ -96,6 +97,7 @@ public final class Skybloom implements ModInitializer {
         TableMenu.register();
         ServerEntityEvents.ENTITY_UNLOAD.register(this::burst);
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+            if (entity instanceof FireworkRocketEntity firework) VillageParties.victory(world, firework);
             if (!(entity instanceof FireworkRocketEntity rocket) || rocket.age != 0 || ((BoostingRocket) rocket).skybloom$life() != 0
                     || !(rocket.getOwner() instanceof ServerPlayerEntity player)) return;
             Rocket design = rocket.getStack().get(SkybloomItems.ROCKET_DESIGN);
@@ -152,7 +154,7 @@ public final class Skybloom implements ModInitializer {
         });
     }
 
-    private static void grant(MinecraftServer server, ServerPlayerEntity player, String key) {
+    static void grant(MinecraftServer server, ServerPlayerEntity player, String key) {
         var entry = server.getAdvancementLoader().get(SkybloomItems.id(key));
         if (entry != null) player.getAdvancementTracker().grantCriterion(entry, "earned");
     }
@@ -214,6 +216,7 @@ public final class Skybloom implements ModInitializer {
         blasts.clear();
         due.forEach(Skybloom::hurt);
         shows.endTick();
+        VillageParties.tick(server);
 
         // Reload clears the tag, and channel negotiation can finish after JOIN.
         for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {

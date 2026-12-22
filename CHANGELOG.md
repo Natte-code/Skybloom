@@ -32,6 +32,7 @@ The first full version. Everything can be crafted in Survival.
 
 ### The Pyrotechnician
 - A villager who trades in fireworks, and workshops with a table and a chest in new villages.
+- Village parties: ring the bell in the evening and the village gathers for fireworks.
 
 ### Progress
 - An advancement tab, a pattern journal with ranks, and patterns to find in structures and buy from cartographers.

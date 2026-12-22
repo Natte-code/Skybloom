@@ -85,6 +85,10 @@ public final class Shows implements ShowCommands.Host<CommandSourceStack> {
         return rocket.getTags().contains(TAG);
     }
 
+    static void makeHarmless(FireworkRocketEntity rocket) {
+        rocket.addTag(TAG);
+    }
+
     private static void warn(String problem) {
         LOG.log(System.Logger.Level.WARNING, problem);
     }
@@ -134,7 +138,7 @@ public final class Shows implements ShowCommands.Host<CommandSourceStack> {
         return server.getWorldPath(LevelResource.ROOT).resolve("skybloom").resolve("shows");
     }
 
-    private ServerLevel level(String dimension) {
+    ServerLevel level(String dimension) {
         ResourceLocation id = ResourceLocation.tryParse(dimension);
         return id == null ? null : server.getLevel(ResourceKey.create(Registries.DIMENSION, id));
     }
@@ -173,7 +177,7 @@ public final class Shows implements ShowCommands.Host<CommandSourceStack> {
         rocket.addAdditionalSaveData(nbt);
         nbt.putInt("LifeTime", launch.lifetime());
         rocket.readAdditionalSaveData(nbt);
-        rocket.addTag(TAG);
+        makeHarmless(rocket);
         level.addFreshEntity(rocket);
     }
 

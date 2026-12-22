@@ -30,6 +30,11 @@ public final class ShowSave {
         Codec.INT.fieldOf("position").forGetter(Playing::position), Codec.BOOL.optionalFieldOf("paused", false).forGetter(Playing::paused),
         Codec.BOOL.optionalFieldOf("loop", false).forGetter(Playing::loop)).apply(i, Playing::new));
 
+    private static final Codec<VillageParty.Bell> BELL = RecordCodecBuilder.create(i -> i.group(
+        Codec.STRING.fieldOf("dimension").forGetter(VillageParty.Bell::dimension), Codec.INT.fieldOf("x").forGetter(VillageParty.Bell::x),
+        Codec.INT.fieldOf("y").forGetter(VillageParty.Bell::y), Codec.INT.fieldOf("z").forGetter(VillageParty.Bell::z),
+        Codec.LONG.fieldOf("day").forGetter(VillageParty.Bell::day)).apply(i, VillageParty.Bell::new));
+
     private static final ShowLibrary.Stage NOBODY = new ShowLibrary.Stage() {
         @Override public long tick() {
             return 0;
@@ -88,6 +93,7 @@ public final class ShowSave {
             Playing p = one.read(PLAYING).getOrThrow(IllegalArgumentException::new);
             library.restore(p.name(), new ShowPlayer(p.place(), p.position(), p.paused(), p.loop()));
         });
+        each(data, "parties", new ArrayList<>(), one -> library.restore(one.read(BELL).getOrThrow(IllegalArgumentException::new)));
         library.saved();
     }
 
@@ -111,7 +117,8 @@ public final class ShowSave {
         Stream<T> playing = library.playing().entrySet().stream().map(e -> PLAYING.encodeStart(ops, new Playing(e.getKey(), e.getValue().place(),
             e.getValue().position(), e.getValue().paused(), e.getValue().loop())).getOrThrow());
         return empty.set("version", empty.createInt(VERSION))
-            .set("points", list(ops, points, brokenPoints)).set("shows", list(ops, shows, brokenShows)).set("playing", list(ops, playing, List.of())).getValue();
+            .set("points", list(ops, points, brokenPoints)).set("shows", list(ops, shows, brokenShows)).set("playing", list(ops, playing, List.of()))
+            .set("parties", list(ops, library.bells().stream().map(bell -> BELL.encodeStart(ops, bell).getOrThrow()), List.of())).getValue();
     }
 
     private <T> T show(DynamicOps<T> ops, String name, ShowLibrary.Entry show) {
