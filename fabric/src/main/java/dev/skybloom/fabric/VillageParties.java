@@ -68,23 +68,24 @@ public final class VillageParties {
     }
 
     static void tick(net.minecraft.server.MinecraftServer server) {
-        if (server.getTicks() % EVERY != 0) return;
+        boolean lead = server.getTicks() % EVERY == 0;
         for (VillageParty.Bell at : shows.library().celebrating()) {
             BlockPos bell = new BlockPos(at.x(), at.y(), at.z());
             ServerWorld world = shows.world(at.dimension());
-            if (world != null && world.shouldTickEntity(bell)) villagers(world, bell).forEach(villager -> celebrate(world, villager, bell));
+            if (world != null && world.shouldTickEntity(bell)) villagers(world, bell).forEach(villager -> celebrate(world, villager, bell, lead));
         }
     }
 
-    private static void celebrate(ServerWorld world, VillagerEntity villager, BlockPos bell) {
+    private static void celebrate(ServerWorld world, VillagerEntity villager, BlockPos bell, boolean lead) {
         // It is night, and they are only outside because of us.
-        villager.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 6 * EVERY, 4, false, false, false));
+        if (lead) villager.addStatusEffect(new StatusEffectInstance(StatusEffects.RESISTANCE, 6 * EVERY, 4, false, false, false));
         if (villager.isSleeping()) villager.wakeUp();
         if (villager.hasCustomer()) return;
         var brain = villager.getBrain();
-        // A bell otherwise sends them home to hide, and so does the hour.
+        // A bell otherwise sends them home to hide. So does the hour, once a second, which is why this is done every tick.
         brain.forget(MemoryModuleType.HEARD_BELL_TIME);
         brain.doExclusively(Activity.IDLE);
+        if (!lead) return;
         if (villager.squaredDistanceTo(bell.toCenterPos()) > NEAR * NEAR) {
             brain.remember(MemoryModuleType.WALK_TARGET, new WalkTarget(bell, 0.6f, NEAR - 2));
             return;
