@@ -72,6 +72,7 @@ public final class Skybloom {
     private final Set<UUID> active = new HashSet<>();
 
     public Skybloom(IEventBus modEventBus) {
+        SkybloomSounds.register(modEventBus);
         SkybloomItems.register(modEventBus);
         SkybloomCakes.register(modEventBus);
         SkybloomRack.register(modEventBus);

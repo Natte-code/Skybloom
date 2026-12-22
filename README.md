@@ -305,6 +305,9 @@ NeoForge use the Config button in the list of mods. They are kept in
   drawings get coarser and lose their trails, but never a part.
 - **Burst Distance**, **Burst Volume** and **Sound Delay**, which lets you hear distant bursts late.
 
+Skybloom's own sounds play vanilla's recordings and have subtitles. A resource pack can replace them in
+`assets/skybloom/sounds.json`.
+
 ## Playing together
 
 The server and everyone who joins need the mod, in the same version. Bursts are seen within 160 blocks, those

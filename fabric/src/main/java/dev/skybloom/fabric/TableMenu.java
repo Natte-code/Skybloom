@@ -1,6 +1,7 @@
 package dev.skybloom.fabric;
 
 import dev.skybloom.Crafting;
+import dev.skybloom.Noise;
 import dev.skybloom.Rocket;
 import dev.skybloom.Star;
 import dev.skybloom.Table;
@@ -72,6 +73,8 @@ public final class TableMenu extends ScreenHandler {
     private Table.Settings settings = Table.Settings.DEFAULT;
     /** Set while several slots change together, so the results are worked out once, at the end. */
     private boolean busy;
+    /** When something was last taken; many things taken at once are heard once. */
+    private long heard = -1;
 
     /** On the client. */
     TableMenu(int syncId, PlayerInventory player) {
@@ -180,12 +183,21 @@ public final class TableMenu extends ScreenHandler {
         return ItemStack.EMPTY;
     }
 
+    /** Only the server's menu knows where the table is. */
+    private void heard() {
+        context.run((world, pos) -> {
+            if (heard != world.getTime()) SkybloomSounds.play(world, pos, Noise.CRAFT, 1, 1);
+            heard = world.getTime();
+        });
+    }
+
     private void craft(PlayerEntity player, boolean blueprint, ItemStack made) {
         List<ItemStack> table = table(), items = new ArrayList<>(this.player.main);
         int crafts = blueprint ? WORK.copyOne(table, items, settings) ? 1 : 0 : WORK.craftAll(table, items, settings);
         if (crafts == 0) return;
         write(table, items);
         made.onCraftByPlayer(player.getWorld(), player, made.getCount() * crafts);
+        heard();
     }
 
     private void shift(Slot slot, int from, int to, boolean backwards) {
@@ -282,6 +294,7 @@ public final class TableMenu extends ScreenHandler {
                 return;
             }
             stack.onCraftByPlayer(player.getWorld(), player, stack.getCount());
+            heard();
             write(table, null);
         }
     }

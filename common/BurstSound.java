@@ -91,9 +91,9 @@ public record BurstSound(String sound, float volume, float pitch) {
         return Math.max(0, Math.min(1, 1 - distance / (16 * Math.max(1, volume)))) * Math.min(1, volume);
     }
 
-    /** The game plays every sound at a volume of its own on top of the one asked for: this for the chime, 1 for the others. */
+    /** The game plays every sound at a volume of its own on top of the one asked for. */
     double recorded() {
-        return sound.equals(CHIME) ? 0.2 : 1;
+        return sound.equals(CHIME) ? 0.2 : Noise.recorded(sound);
     }
 
     /** From 0 to 1, evenly spread and the same for the same burst. */
@@ -163,15 +163,20 @@ public record BurstSound(String sound, float volume, float pitch) {
             if (!blasts) hear(big ? LARGE_BLAST : BLAST, 0.6 * level, pitch, start, ear);
             // The last places are for the blasts of other bursts.
             if (pending.size() >= capacity - capacity / 4) return added;
-            if (caliber.bang > 0) hear(EXPLODE, caliber.bang, 0.86 * caliber.pitch, start, ear);
+            if (caliber.bang > 0) hear(Noise.BOOM.id(), caliber.bang, 0.86 * caliber.pitch, start, ear);
             // The very largest roll on over the land.
-            if (caliber.bang >= 2) hear("minecraft:entity.lightning_bolt.thunder", 0.5 * caliber.bang, 0.5, start + 4, ear);
+            if (caliber.bang >= 2) hear(Noise.RUMBLE.id(), 0.5 * caliber.bang, 0.5, start + 4, ear);
             if (caliber.bang == 0 && wide == 2) hear(EXPLODE, 0.7, 0.8, start, ear);
             // It comes back from the hills, the later the further away it is. A cake has too many shots for that.
             if (caliber != Caliber.CAKE && wide >= 1) {
                 int echo = 7 + (int) Math.min(8, ear.distance() / 24);
                 hear(LARGE_BLAST, 0.2 * level, 0.72 * pitch, start + echo, ear);
                 if (shell) hear(LARGE_BLAST, 0.1 * level, 0.6 * pitch, start + 2L * echo, ear);
+            }
+            // Some shapes sound like what they show. In a cake that would be too much of it.
+            Noise.Accent accent = caliber == Caliber.CAKE || Shapes.isWord(effect) ? null : Noise.ACCENTS.get(Shapes.key(effect));
+            if (accent != null) for (int after : accent.ticks()) {
+                hear(accent.noise().id(), accent.level() * level, accent.pitch() * (0.94 + 0.12 * share(seed + after, z)), start + after, ear);
             }
             if (Effects.has(star, Modifier.DOUBLE_BURST)) hear(shape.sound, 0.7 * level, 1.2 * shape.pitch * pitch, start + Effects.SECOND, ear);
             if (star == null) return added;
@@ -199,9 +204,10 @@ public record BurstSound(String sound, float volume, float pitch) {
         /** What is heard where a cake or a mortar throws its shot. */
         void lift(Caliber caliber, double x, double y, double z, long tick, double lx, double ly, double lz) {
             Ear ear = new Ear(x, y, z, lx, ly, lz);
-            double vary = 0.95 + 0.1 * share(tick, x);
             boolean mortar = caliber.isShell();
-            if (mortar) hear(EXPLODE, caliber.volume / Caliber.EIGHT_INCH.volume, 0.79 * caliber.pitch, tick, ear);
+            // The tubes of a cake are never quite alike.
+            double vary = mortar ? 0.95 + 0.1 * share(tick, x) : 0.85 + 0.3 * share(tick, x);
+            if (mortar) hear(Noise.FIRE.id(), caliber.volume / Caliber.EIGHT_INCH.volume, 0.79 * caliber.pitch, tick, ear);
             // A thud, and then nothing until it bursts.
             if (caliber == Caliber.THIRTY_TWO_INCH) return;
             hear("minecraft:entity.firework_rocket.launch", mortar ? 0.8 : 0.45, (mortar ? 0.7 : 1.25) * vary, tick, ear);

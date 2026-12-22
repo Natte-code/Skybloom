@@ -1,13 +1,12 @@
 package dev.skybloom.neoforge;
 
 import dev.skybloom.Ignition;
+import dev.skybloom.Noise;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -52,7 +51,8 @@ abstract class FuseBlockEntity extends BlockEntity implements FuseBlock.Lightabl
 
     /** The hiss, and telling everyone who wants to know. */
     static void burn(ServerLevel level, BlockPos pos, Ignition.Kind kind, Ignition.Cause cause, @Nullable UUID player, int shots) {
-        level.playSound(null, pos, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 1, 1);
+        // The fuse of a mortar is short.
+        SkybloomSounds.play(level, pos, Noise.FUSE, 1, kind == Ignition.Kind.MORTAR ? 1.4f : 1);
         level.gameEvent(GameEvent.PRIME_FUSE, pos, GameEvent.Context.of(level.getBlockState(pos)));
         new Ignition(kind, cause, player, shots, level.getServer().getTickCount()).tell();
     }

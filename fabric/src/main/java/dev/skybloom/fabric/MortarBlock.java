@@ -1,5 +1,6 @@
 package dev.skybloom.fabric;
 
+import dev.skybloom.Noise;
 import com.mojang.serialization.MapCodec;
 import dev.skybloom.Ignition;
 import net.minecraft.block.Block;
@@ -119,6 +120,7 @@ final class MortarBlock extends BlockWithEntity {
         }
         if (MortarBlockEntity.isShell(stack) && !takes(stack)) {
             if (!world.isClient) player.sendMessage(Text.translatable("mortar.skybloom.too_small"), true);
+            SkybloomSounds.play(world, pos, Noise.REFUSE, 1, 1);
             return ItemActionResult.CONSUME;
         }
         if (!MortarBlockEntity.isShell(stack) || state.get(LOADED) || state.get(LIT)) {
@@ -126,6 +128,7 @@ final class MortarBlock extends BlockWithEntity {
         }
         if (!world.isClient && world.getBlockEntity(pos) instanceof MortarBlockEntity mortar && mortar.isValid(0, stack)) {
             mortar.setStack(stack.splitUnlessCreative(1, player));
+            SkybloomSounds.play(world, pos, Noise.LOAD, 1, large ? 0.7f : 0.9f);
         }
         return ItemActionResult.success(world.isClient);
     }
@@ -134,6 +137,7 @@ final class MortarBlock extends BlockWithEntity {
         if (!state.get(LOADED) || state.get(LIT) || !player.getMainHandStack().isEmpty()) return ActionResult.PASS;
         if (!world.isClient && world.getBlockEntity(pos) instanceof MortarBlockEntity mortar) {
             player.setStackInHand(Hand.MAIN_HAND, mortar.removeStack(0));
+            SkybloomSounds.play(world, pos, Noise.UNLOAD, 0.8f, large ? 0.8f : 1);
         }
         return ActionResult.success(world.isClient);
     }

@@ -50,4 +50,6 @@ The first full version. Everything can be crafted in Survival.
 ### Changed since the alphas
 - The license is now the Skybloom License: give credit, and keep it free.
 - Bursts sound deeper and softer with distance, with an echo for the bigger ones.
+- Thirteen shapes sound like what they show, such as bees that buzz and a dragon that growls.
+- Loading a mortar, working at the table and a cake that burns out are heard, and all of it has subtitles.
 - All text is in English.

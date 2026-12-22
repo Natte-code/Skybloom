@@ -420,7 +420,7 @@ public final class CakeTest {
             for (long t = 100; t < 148; t++) loud.tick(t, near, listen);
             assert heard.isEmpty() : heard;
             for (long t = 148; t < 160; t++) loud.tick(t, near, listen);
-            assert heard.contains("minecraft:entity.generic.explode") == (caliber != Caliber.CAKE && caliber != Caliber.THREE_INCH) && heard.stream().anyMatch(s -> s.contains("blast")) : heard;
+            assert heard.contains(Noise.BOOM.id()) == (caliber != Caliber.CAKE && caliber != Caliber.THREE_INCH) && heard.stream().anyMatch(s -> s.contains("blast")) : heard;
         }
 
         // Late, early and too many shots are dropped; a new world starts empty.

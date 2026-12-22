@@ -74,6 +74,7 @@ class Generate {
         RackResources.write(root);
         ShowResources.write(root);
         GuideResources.write(root);
+        SoundResources.write(root);
         write(root, "assets/skybloom/lang/en_us.json", lang(ENGLISH, "%s Pattern", "Skybloom Star",
             "Skybloom Rocket", "Finale Rocket", "Reusable: you keep it when you craft a star", "Stage %s"));
     }
@@ -196,6 +197,7 @@ class Generate {
         CakeResources.texts(lang);
         for (String[] text : SettingsResources.TEXTS) lang.add("  " + quote(text[0]) + ": " + quote(text[1]));
         VillagerResources.texts(lang);
+        SoundResources.texts(lang);
         RackResources.texts(lang);
         ShowResources.texts(lang);
         GuideResources.texts(lang);

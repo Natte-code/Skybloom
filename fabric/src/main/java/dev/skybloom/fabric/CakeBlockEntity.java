@@ -4,6 +4,7 @@ import dev.skybloom.Cake;
 import dev.skybloom.CakeCodecs;
 import dev.skybloom.CakePlan;
 import dev.skybloom.Ignition;
+import dev.skybloom.Noise;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.component.ComponentMap;
@@ -81,6 +82,7 @@ final class CakeBlockEntity extends BlockEntity implements Fuse.Lightable {
         }
         if (plan.done(age)) {
             server.removeBlock(pos, false);
+            SkybloomSounds.play(server, pos, Noise.BURN_OUT, 0.4f, 0.8f);
             server.spawnParticles(ParticleTypes.LARGE_SMOKE, pos.getX() + 0.5, pos.getY() + 0.3, pos.getZ() + 0.5,
                 8, 0.25, 0.15, 0.25, 0.01);
         }

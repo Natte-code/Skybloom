@@ -3,6 +3,7 @@ package dev.skybloom.fabric;
 import com.google.common.collect.ImmutableSet;
 import dev.skybloom.Cake;
 import dev.skybloom.HousePools;
+import dev.skybloom.Noise;
 import dev.skybloom.Pyrotechnician;
 import dev.skybloom.Rocket;
 import dev.skybloom.Showcase;
@@ -20,7 +21,6 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.structure.pool.StructurePool;
 import net.minecraft.structure.pool.StructurePoolElement;
 import net.minecraft.text.Text;
@@ -36,7 +36,7 @@ final class SkybloomVillagers {
         RegistryKey.of(RegistryKeys.POINT_OF_INTEREST_TYPE, SkybloomItems.id(Pyrotechnician.ID));
     static final VillagerProfession PYROTECHNICIAN = Registry.register(Registries.VILLAGER_PROFESSION, JOB_SITE.getValue(),
         new VillagerProfession(Pyrotechnician.ID, site -> site.matchesKey(JOB_SITE), site -> site.matchesKey(JOB_SITE),
-            ImmutableSet.of(), ImmutableSet.of(), SoundEvents.ENTITY_VILLAGER_WORK_CARTOGRAPHER));
+            ImmutableSet.of(), ImmutableSet.of(), SkybloomSounds.of(Noise.WORK)));
 
     private SkybloomVillagers() {}
 

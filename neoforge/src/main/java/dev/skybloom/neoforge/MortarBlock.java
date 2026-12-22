@@ -1,5 +1,6 @@
 package dev.skybloom.neoforge;
 
+import dev.skybloom.Noise;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -102,6 +103,7 @@ final class MortarBlock extends FuseBlock {
                                               InteractionHand hand, BlockHitResult hit) {
         if (MortarBlockEntity.isShell(stack) && !takes(stack)) {
             if (!level.isClientSide) player.displayClientMessage(Component.translatable("mortar.skybloom.too_small"), true);
+            SkybloomSounds.play(level, pos, Noise.REFUSE, 1, 1);
             return ItemInteractionResult.CONSUME;
         }
         if (!MortarBlockEntity.isShell(stack) || state.getValue(LOADED) || state.getValue(LIT)) {
@@ -109,6 +111,7 @@ final class MortarBlock extends FuseBlock {
         }
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof MortarBlockEntity mortar && mortar.canPlaceItem(0, stack)) {
             mortar.setTheItem(stack.consumeAndReturn(1, player));
+            SkybloomSounds.play(level, pos, Noise.LOAD, 1, large ? 0.7f : 0.9f);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -119,6 +122,7 @@ final class MortarBlock extends FuseBlock {
         if (!player.getMainHandItem().isEmpty() || !canLight(state)) return InteractionResult.PASS;
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof MortarBlockEntity mortar) {
             player.setItemInHand(InteractionHand.MAIN_HAND, mortar.removeTheItem());
+            SkybloomSounds.play(level, pos, Noise.UNLOAD, 0.8f, large ? 0.8f : 1);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

@@ -1,6 +1,7 @@
 package dev.skybloom.fabric;
 
 import dev.skybloom.Ignition;
+import dev.skybloom.Noise;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -10,8 +11,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.stat.Stats;
 import net.minecraft.util.Hand;
 import net.minecraft.util.ItemActionResult;
@@ -59,7 +58,8 @@ final class Fuse {
     }
 
     static void hiss(World world, BlockPos pos, BlockState state) {
-        world.playSound(null, pos, SoundEvents.ENTITY_TNT_PRIMED, SoundCategory.BLOCKS, 1, 1);
+        // The fuse of a mortar is short.
+        SkybloomSounds.play(world, pos, Noise.FUSE, 1, state.getBlock() instanceof MortarBlock ? 1.4f : 1);
         world.emitGameEvent(GameEvent.PRIME_FUSE, pos, GameEvent.Emitter.of(state));
     }
 

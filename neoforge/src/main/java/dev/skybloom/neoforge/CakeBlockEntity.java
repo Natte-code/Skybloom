@@ -5,6 +5,7 @@ import dev.skybloom.Cake;
 import dev.skybloom.CakeCodecs;
 import dev.skybloom.CakePlan;
 import dev.skybloom.Ignition;
+import dev.skybloom.Noise;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
@@ -75,6 +76,7 @@ final class CakeBlockEntity extends FuseBlockEntity {
         for (CakePlan.Shot shot : plan.at(age)) Shells.fire(level, () -> shot.fire(x, y, z, yaw, now));
         if (plan.done(age)) {
             level.removeBlock(worldPosition, false);
+            SkybloomSounds.play(level, worldPosition, Noise.BURN_OUT, 0.4f, 0.8f);
             smoke(level, x, y, z, 12);
         } else if (age < CakePlan.FUSE_TICKS && age % 3 == 0) {
             smoke(level, x, y, z, 1);

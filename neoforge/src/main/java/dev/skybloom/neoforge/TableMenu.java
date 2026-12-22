@@ -1,6 +1,7 @@
 package dev.skybloom.neoforge;
 
 import dev.skybloom.Crafting;
+import dev.skybloom.Noise;
 import dev.skybloom.Rocket;
 import dev.skybloom.Star;
 import dev.skybloom.Table;
@@ -80,6 +81,8 @@ public final class TableMenu extends AbstractContainerMenu {
     private Table.Settings settings = Table.Settings.DEFAULT;
     /** Set while several slots change together, so the results are worked out once, at the end. */
     private boolean busy;
+    /** When something was last taken; many things taken at once are heard once. */
+    private long heard = -1;
 
     private TableMenu(int id, Inventory inventory) {
         this(id, inventory, ContainerLevelAccess.NULL);
@@ -194,6 +197,14 @@ public final class TableMenu extends AbstractContainerMenu {
         return true;
     }
 
+    /** Only the server's menu knows where the table is. */
+    private void heard() {
+        access.execute((level, pos) -> {
+            if (heard != level.getGameTime()) SkybloomSounds.play(level, pos, Noise.CRAFT, 1, 1);
+            heard = level.getGameTime();
+        });
+    }
+
     /** Always returns empty: one shift-click is one action, which vanilla must not repeat. */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
@@ -207,6 +218,7 @@ public final class TableMenu extends AbstractContainerMenu {
             if (crafts == 0) return ItemStack.EMPTY;
             write(table, mine);
             made.onCraftedBy(player.level(), player, made.getCount() * crafts);
+            heard();
             return ItemStack.EMPTY;
         }
         if (index >= Table.PLAYER) {
@@ -306,6 +318,7 @@ public final class TableMenu extends AbstractContainerMenu {
             List<ItemStack> table = inputs();
             if (WORK.pay(table, settings, blueprint)) {
                 stack.onCraftedBy(player.level(), player, stack.getCount());
+                heard();
             } else {
                 stack.setCount(0);
             }

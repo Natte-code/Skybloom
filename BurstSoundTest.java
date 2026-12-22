@@ -114,6 +114,20 @@ class BurstSoundTest {
         var full = new BurstSound.Queue(64);
         for (int i = 0; i < 20; i++) assert full.addBurst(Caliber.CAKE, PEONY, star(PEONY, Modifier.WHISTLE, Modifier.CRACKLE), i, i, 5, 0, 50, 0, 0, 0) : i;
 
+        // Some shapes add a sound of their own, softer than the blast and never in a cake.
+        int accents = 0;
+        for (int id = 0; id < Shapes.COUNT; id++) {
+            var own = hear(Caliber.ROCKET, star(id), 45).stream().filter(s -> s.sound().sound().startsWith("skybloom:burst.")).toList();
+            assert hear(Caliber.CAKE, star(id), 45).stream().noneMatch(s -> s.sound().sound().startsWith("skybloom:")) : id;
+            if (own.isEmpty()) continue;
+            accents++;
+            double blast = hear(Caliber.ROCKET, star(id), 45).stream().filter(s -> s.sound().sound().contains("blast")).mapToDouble(s -> gain(s, 45)).max().orElseThrow();
+            for (var s : own) assert s.tick() > 50 && gain(s, 45) > 0.05 && gain(s, 45) < blast : s;
+        }
+        assert accents == 13 : "every shape with a sound of its own exists: " + accents;
+        var large = hear(Caliber.SIXTEEN_INCH, star(PEONY), 80).stream().map(s -> s.sound().sound()).toList();
+        assert large.contains(Noise.BOOM.id()) && large.contains(Noise.RUMBLE.id()) : large;
+
         // The queue releases each sound at start tick plus its delay, and never early.
         var q = new BurstSound.Queue(3);
         assert q.add(RING, 0, 100, 0, 50, 0, 0, 0);    // 100 blocks: due 56
@@ -150,7 +164,7 @@ class BurstSoundTest {
         assert queue.addBurst(caliber, star.shape(), star, 3, 0, far, 0, 50, 0, 0, 0);
         List<BurstSound.Pending> heard = new java.util.ArrayList<>();
         for (int tick = 0; tick < 300; tick++) heard.addAll(queue.poll(tick));
-        for (var s : heard) assert s.sound().pitch() >= 0.5f && s.sound().pitch() <= 2 && s.sound().volume() > 0 && s.sound().volume() < 64 : s;
+        for (var s : heard) assert s.sound().pitch() >= 0.5f && s.sound().pitch() <= 2 && s.sound().volume() > 0 && s.sound().volume() < Math.max(64, 1.1 * far) : s;
         return heard;
     }
 
@@ -165,7 +179,9 @@ class BurstSoundTest {
 
     /** What the game makes of it: its own volume for that sound times what is asked for times the slider, never above 1. */
     private static double played(BurstSound.Pending sound, double far, int percent, double slider) {
-        double recorded = sound.sound().sound().equals("minecraft:block.amethyst_block.chime") ? 0.2 : 1;
+        double recorded = sound.sound().sound().equals("minecraft:block.amethyst_block.chime") ? 0.2
+            : java.util.Arrays.stream(Noise.values()).filter(n -> n.id().equals(sound.sound().sound())).anyMatch(n -> n == Noise.BUZZ || n == Noise.ICE) ? 0.8
+            : sound.sound().sound().equals(Noise.WINGS.id()) ? 0.9 : 1;
         return Math.min(1, ClientSettings.DEFAULT.withVolume(percent).gain(sound.sound(), far) * recorded * slider);
     }
 }

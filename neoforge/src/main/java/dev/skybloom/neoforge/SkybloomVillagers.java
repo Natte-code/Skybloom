@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableSet;
 import com.mojang.logging.LogUtils;
 import dev.skybloom.Cake;
 import dev.skybloom.HousePools;
+import dev.skybloom.Noise;
 import dev.skybloom.Pyrotechnician;
 import dev.skybloom.Rocket;
 import dev.skybloom.Showcase;
@@ -16,7 +17,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.item.Item;
@@ -48,7 +48,7 @@ final class SkybloomVillagers {
             () -> new PoiType(Set.copyOf(SkybloomItems.TABLE.get().getStateDefinition().getPossibleStates()), 1, 1));
     static final DeferredHolder<VillagerProfession, VillagerProfession> PYROTECHNICIAN = PROFESSIONS.register(Pyrotechnician.ID,
             () -> new VillagerProfession(Pyrotechnician.ID, site -> site.is(JOB_SITE.getKey()), site -> site.is(JOB_SITE.getKey()),
-                    ImmutableSet.of(), ImmutableSet.of(), SoundEvents.VILLAGER_WORK_CARTOGRAPHER));
+                    ImmutableSet.of(), ImmutableSet.of(), SkybloomSounds.of(Noise.WORK)));
 
     private SkybloomVillagers() {}
 
