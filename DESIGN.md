@@ -66,6 +66,9 @@ execute, command blocks and datapacks. Store versioned designs and relative
 positions with tick offsets. Use the same timeline for graphical editing,
 preview, copy and export. Validate permissions, event counts and duration.
 
+Implemented: points, explode, text, shows with every command above, saved per world,
+export, import and data packs, and the timeline editor. Presets are not.
+
 ## Advancements
 
 One tab with seven tasks, two goals and a challenge, plus a hidden challenge.

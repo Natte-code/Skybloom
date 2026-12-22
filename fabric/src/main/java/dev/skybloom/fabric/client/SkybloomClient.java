@@ -10,6 +10,7 @@ import dev.skybloom.Dyes;
 import dev.skybloom.Star;
 import dev.skybloom.fabric.LaunchPayload;
 import dev.skybloom.fabric.ShellPayload;
+import dev.skybloom.fabric.ShowPayload;
 import dev.skybloom.fabric.SkybloomItems;
 import dev.skybloom.fabric.SkybloomRack;
 import dev.skybloom.fabric.TableMenu;
@@ -74,6 +75,7 @@ public final class SkybloomClient implements ClientModInitializer {
             syncWorld(context.client().world);
             receive(payload);
         });
+        ClientPlayNetworking.registerGlobalReceiver(ShowPayload.VIEW, (payload, context) -> ShowScreen.receive(context.client(), payload));
         ClientPlayNetworking.registerGlobalReceiver(ShellPayload.ID, (payload, context) -> {
             syncWorld(context.client().world);
             receive(payload);

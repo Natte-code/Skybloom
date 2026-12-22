@@ -58,7 +58,7 @@ public final class Pyrotechnician {
 
     /** Patterns that are neither treasure nor sold by cartographers. */
     private static final List<Patterns.Pattern> PATTERNS = Patterns.ALL.stream().filter(p -> !PatternJournal.TRADES.contains(p.id())
-        && !Set.of(Patterns.HELIX, Patterns.JELLYFISH, Patterns.ECHO).contains(p.id())).toList();
+        && !PatternJournal.TREASURES.contains(p.id())).toList();
 
     public static final List<Offer> OFFERS = List.of(
         buy(1, 2, List.of(new Goods(Crafting.PAPER, 24, null))),

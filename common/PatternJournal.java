@@ -31,6 +31,10 @@ public record PatternJournal(Set<String> discovered) {
         return "beginner";
     }
 
+    /** Found in structures, see {@link #treasure}, and not sold by anyone. */
+    public static final Set<Integer> TREASURES = Set.of(Patterns.HELIX, Patterns.JELLYFISH, Patterns.ECHO,
+        Patterns.DRAGON, Patterns.VOLCANO, Patterns.MOON);
+
     public static int treasure(String table) {
         return switch (table) {
             case "minecraft:chests/end_city_treasure" -> Patterns.HELIX;

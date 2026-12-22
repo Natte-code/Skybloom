@@ -61,7 +61,10 @@ class VillagerTest {
         for (int level = 1; level <= Pyrotechnician.LEVELS; level++) assert Pyrotechnician.offers(level).size() >= 2 : level;
         assert bought.get(1).equals(Set.of(Crafting.PAPER, Crafting.GUNPOWDER)) && bought.get(2).size() == Dyes.COUNT && bought.size() == 2 : bought;
         assert sold.get(1).equals(Set.of(Crafting.STAR_ITEM)) && sold.get(2).equals(Set.of(Crafting.ROCKET_ITEM, "skybloom:small_cake")) : sold;
-        assert sold.get(3).containsAll(Set.of(Crafting.STAR_ITEM, "skybloom:medium_cake", "skybloom:palm_pattern")) && sold.get(3).size() == 2 + 18 : sold;
+        assert sold.get(3).containsAll(Set.of(Crafting.STAR_ITEM, "skybloom:medium_cake", "skybloom:palm_pattern")) && sold.get(3).size()
+            == 2 + Patterns.COUNT - PatternJournal.TREASURES.size() - PatternJournal.TRADES.size() : sold;
+        for (String table : List.of("end_city_treasure", "shipwreck_treasure", "ancient_city", "stronghold_library", "nether_bridge", "desert_pyramid"))
+            assert PatternJournal.TREASURES.contains(PatternJournal.treasure("minecraft:chests/" + table)) : table;
         assert sold.get(4).equals(Set.of("skybloom:mortar", "skybloom:eight_inch_shell")) : sold;
         assert sold.get(5).equals(Set.of("skybloom:grand_cake", Crafting.ROCKET_ITEM)) : sold;
         for (Star star : Pyrotechnician.SIMPLE_STARS) assert star.modifiers().isEmpty() && star.colors().size() == 1 : star;

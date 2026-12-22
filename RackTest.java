@@ -224,12 +224,34 @@ public final class RackTest {
             double[] above = Boost.burst(1, 64, 2, v[0], v[1], v[2]);
             assert above[0] == 1 && above[1] > 70 && above[2] == 2 : Arrays.toString(v);
         }
-        // No shape reaches the glider, wherever they are heading: without gravity a spark ends 1 / 0.09 steps away.
+        // No shape reaches the glider, wherever they are heading.
         double[] at = Boost.burst(0, 0, 0, 0.5, 0.6, -0.7);
         double away = Math.sqrt(at[0] * at[0] + at[1] * at[1] + at[2] * at[2]), most = 0;
-        for (int shape = 0; shape < Shapes.COUNT; shape++)
-            for (Sparks.Spark s : Sparks.of(shape, Showcase.star(shape), new double[] {1, 0, 0, 0, 1, 0, 0, 0, 1}, 1))
-                most = Math.max(most, Math.sqrt(s.vx() * s.vx() + s.vy() * s.vy() + s.vz() * s.vz()) / (1 - Sparks.DRAG));
+        java.util.Random random = new java.util.Random(1);
+        for (int shape = 0; shape < Shapes.COUNT; shape++) for (int seed = 0; seed < 5; seed++)
+            for (Sparks.Spark s : Sparks.of(shape, Showcase.star(shape), new double[] {1, 0, 0, 0, 1, 0, 0, 0, 1}, seed))
+                most = Math.max(most, reach(s, 0, 0, 0, random));
+        assert most > 10;
         assert away > most : "a burst reaches " + most;
+    }
+
+    /** How far from the middle a spark or the pieces it breaks into get. */
+    private static double reach(Sparks.Spark s, double x, double y, double z, java.util.Random random) {
+        double vx = s.vx(), vy = s.vy(), vz = s.vz(), most = 0;
+        for (int i = 0, swim = s.swim(), end = s.split() > 0 ? Sparks.SPLIT_AGE : s.lifetime(); i < end; i++) {
+            if (swim != 0) {
+                double[] v = Sparks.Spark.steer(swim++, vx, vy, vz);
+                vx = v[0];
+                vy = v[1];
+                vz = v[2];
+            }
+            vy -= 0.04 * s.gravity();
+            most = Math.max(most, Math.sqrt((x += vx) * x + (y += vy) * y + (z += vz) * z));
+            vx *= Sparks.DRAG;
+            vy *= Sparks.DRAG;
+            vz *= Sparks.DRAG;
+        }
+        for (int i = 0; i < s.split(); i++) most = Math.max(most, reach(Sparks.piece(s, random), x, y, z, random));
+        return most;
     }
 }

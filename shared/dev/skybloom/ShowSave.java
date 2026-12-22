@@ -1,0 +1,115 @@
+package dev.skybloom;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.Dynamic;
+import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
+
+/**
+ * One world's {@link ShowLibrary} as saved data: {@code {version, points, shows, playing}}. An entry
+ * that cannot be read is reported and skipped, and written back as it was, so that nothing is lost by
+ * opening a world with an older version.
+ */
+public final class ShowSave {
+    public static final int VERSION = 1;
+
+    private record Point(String name, ShowPlace place) {}
+
+    private static final Codec<Point> POINT = RecordCodecBuilder.create(i -> i.group(
+        Codec.STRING.fieldOf("name").forGetter(Point::name), ShowCodecs.PLACE.fieldOf("place").forGetter(Point::place)).apply(i, Point::new));
+
+    private record Playing(String name, ShowPlace place, int position, boolean paused, boolean loop) {}
+
+    private static final Codec<Playing> PLAYING = RecordCodecBuilder.create(i -> i.group(
+        Codec.STRING.fieldOf("name").forGetter(Playing::name), ShowCodecs.PLACE.fieldOf("place").forGetter(Playing::place),
+        Codec.INT.fieldOf("position").forGetter(Playing::position), Codec.BOOL.optionalFieldOf("paused", false).forGetter(Playing::paused),
+        Codec.BOOL.optionalFieldOf("loop", false).forGetter(Playing::loop)).apply(i, Playing::new));
+
+    private static final ShowLibrary.Stage NOBODY = new ShowLibrary.Stage() {
+        @Override public long tick() {
+            return 0;
+        }
+
+        @Override public long time(String dimension) {
+            return 0;
+        }
+
+        @Override public void burst(String dimension, LaunchEvent event) {}
+
+        @Override public void launch(String dimension, ShowPlan.Launch launch, double[] at, double[] velocity) {}
+
+        @Override public void send(java.util.UUID player, ShowMessage message) {}
+    };
+
+    private final ShowLibrary library;
+    private final Consumer<String> log;
+    /** A whole file from a newer version, or null. */
+    private Dynamic<?> newer;
+    private final List<Dynamic<?>> brokenPoints = new ArrayList<>(), brokenShows = new ArrayList<>();
+
+    public ShowSave(ShowLibrary library, Consumer<String> log) {
+        this.library = library;
+        this.log = log;
+    }
+
+    public ShowLibrary library() {
+        return library;
+    }
+
+    public void read(Dynamic<?> data) {
+        int version = data.get("version").asInt(0);
+        if (version != VERSION) {
+            log.accept("Skybloom shows of version " + version + " cannot be read; they are kept as they are until something new is saved");
+            newer = data;
+            return;
+        }
+        each(data, "points", brokenPoints, one -> {
+            Point point = one.read(POINT).getOrThrow(IllegalArgumentException::new);
+            library.setPoint(point.name(), point.place());
+        });
+        each(data, "shows", brokenShows, one -> {
+            String name = one.get("name").asString("");
+            ShowPlace home = one.get("home").read(ShowCodecs.PLACE).getOrThrow(IllegalArgumentException::new);
+            library.put(name, ShowCodecs.read(one, problem -> log.accept("Skybloom show " + name + ", " + problem)), home, false, NOBODY);
+        });
+        each(data, "playing", new ArrayList<>(), one -> {
+            Playing p = one.read(PLAYING).getOrThrow(IllegalArgumentException::new);
+            library.restore(p.name(), new ShowPlayer(p.place(), p.position(), p.paused(), p.loop()));
+        });
+        library.saved();
+    }
+
+    private void each(Dynamic<?> data, String key, List<Dynamic<?>> broken, Consumer<Dynamic<?>> read) {
+        data.get(key).asStream().forEach(one -> {
+            try {
+                read.accept(one);
+            } catch (IllegalArgumentException e) {
+                log.accept("Skipped one of the Skybloom " + key + " in this world: " + e.getMessage());
+                broken.add(one);
+            }
+        });
+    }
+
+    public <T> T write(DynamicOps<T> ops) {
+        library.saved();
+        Dynamic<T> empty = new Dynamic<>(ops, ops.emptyMap());
+        if (newer != null && library.shows().isEmpty() && library.points().isEmpty()) return newer.convert(ops).getValue();
+        Stream<T> points = library.points().entrySet().stream().map(e -> POINT.encodeStart(ops, new Point(e.getKey(), e.getValue())).getOrThrow());
+        Stream<T> shows = library.shows().entrySet().stream().map(e -> ShowCodecs.write(ops, e.getValue().draft().plan())
+            .set("name", empty.createString(e.getKey()))
+            .set("home", new Dynamic<>(ops, ShowCodecs.PLACE.encodeStart(ops, e.getValue().home()).getOrThrow())).getValue());
+        Stream<T> playing = library.playing().entrySet().stream().map(e -> PLAYING.encodeStart(ops, new Playing(e.getKey(), e.getValue().place(),
+            e.getValue().position(), e.getValue().paused(), e.getValue().loop())).getOrThrow());
+        return empty.set("version", empty.createInt(VERSION))
+            .set("points", list(ops, points, brokenPoints)).set("shows", list(ops, shows, brokenShows)).set("playing", list(ops, playing, List.of())).getValue();
+    }
+
+    private static <T> Dynamic<T> list(DynamicOps<T> ops, Stream<T> entries, List<Dynamic<?>> broken) {
+        return new Dynamic<>(ops, ops.createList(Stream.concat(entries, broken.stream().map(one -> one.convert(ops).getValue()))));
+    }
+}

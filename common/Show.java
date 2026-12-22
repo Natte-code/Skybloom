@@ -4,54 +4,21 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A choreographed show in front of an audience: every shape once, then a finale. Driven by game
- * ticks. One instance per performance; call {@link #due} once per tick until {@link #done}.
+ * The gallery: every shape once, then a finale. {@code /skybloom show} plays it in front of whoever
+ * asks, from the data pack show {@code skybloom:gallery} that the build writes from this.
  */
 public final class Show {
     /** Blocks between the audience and the middle of the show. */
     public static final double DISTANCE = 34;
 
     /** @param right blocks to the audience's right; @param up blocks above them */
-    record Cue(int tick, double right, double up, Star star) {}
+    private record Cue(int tick, double right, double up, Star star) {}
 
-    static final List<Cue> CUES = cues();
+    private Show() {}
 
-    private final double x;
-    private final double y;
-    private final double z;
-    private final double rightX;
-    private final double rightZ;
-    private final long start;
-    private int next;
-
-    /** @param yaw the way the audience looks, in Minecraft degrees (0 = south, 90 = west) */
-    public Show(double x, double y, double z, double yaw, long start) {
-        double angle = Math.toRadians(yaw);
-        this.x = x - Math.sin(angle) * DISTANCE;
-        this.y = y;
-        this.z = z + Math.cos(angle) * DISTANCE;
-        rightX = -Math.cos(angle);
-        rightZ = -Math.sin(angle);
-        this.start = start;
-    }
-
-    /** The bursts to send at this tick; they start on the next one. */
-    public List<LaunchEvent> due(long now) {
-        List<LaunchEvent> events = new ArrayList<>();
-        for (; next < CUES.size() && start + CUES.get(next).tick() <= now; next++) {
-            Cue cue = CUES.get(next);
-            try {
-                events.add(new LaunchEvent(cue.star().shape(), x + rightX * cue.right(), y + cue.up(),
-                    z + rightZ * cue.right(), now + 1, 0, cue.star()));
-            } catch (IllegalArgumentException outsideTheWorld) {
-                // Too close to the edge of the world for this one; carry on with the show.
-            }
-        }
-        return events;
-    }
-
-    public boolean done() {
-        return next == CUES.size();
+    public static ShowPlan plan() {
+        return new ShowPlan(cues().stream()
+            .map(cue -> new ShowPlan.Event(20 + cue.tick(), cue.right(), cue.up(), DISTANCE, new ShowPlan.Burst(cue.star()))).toList());
     }
 
     private static List<Cue> cues() {

@@ -11,6 +11,7 @@ import dev.skybloom.Sparks;
 import dev.skybloom.Star;
 import dev.skybloom.neoforge.LaunchPayload;
 import dev.skybloom.neoforge.ShellPayload;
+import dev.skybloom.neoforge.ShowPayload;
 import dev.skybloom.neoforge.SkybloomItems;
 import dev.skybloom.neoforge.SkybloomRack;
 import dev.skybloom.neoforge.TableMenu;
@@ -88,7 +89,8 @@ public final class ClientRendererEvents {
                 .optional()
                 .executesOn(HandlerThread.MAIN)
                 .playToClient(LaunchPayload.TYPE, LaunchPayload.CODEC, this::onLaunch)
-                .playToClient(ShellPayload.TYPE, ShellPayload.CODEC, this::onShell);
+                .playToClient(ShellPayload.TYPE, ShellPayload.CODEC, this::onShell)
+                .playToClient(ShowPayload.VIEW, ShowPayload.VIEW_CODEC, (payload, context) -> ShowScreen.receive(Minecraft.getInstance(), payload));
     }
 
     private void onClientTick(ClientTickEvent.Post event) {

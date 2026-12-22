@@ -3,7 +3,7 @@ package dev.skybloom;
 /** Where a rocket bursts that has pushed someone gliding with an elytra: never in their face. */
 public final class Boost {
     /** Blocks between the glider and the burst; more than any rocket's burst reaches. */
-    static final double AWAY = 16;
+    static final double AWAY = 20;
     /** Below this speed, in blocks per tick, there is no clear "behind". */
     private static final double SLOW = 0.4;
 
