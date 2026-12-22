@@ -1,7 +1,7 @@
 # Skybloom
 **First Light · 0.1.0-alpha.3 · Minecraft Java 1.21 / 1.21.1 targets**
 
-Craft your own fireworks in Survival: 24 shapes, any dye, and rockets you can
+Craft your own fireworks in Survival: 32 shapes, any dye, and rockets you can
 fire by hand, from a dispenser or while gliding. The Pyrotechnic Table adds
 multi-stage rockets, more ways to spread the colors and blueprints. The show
 editor is on the [roadmap](DESIGN.md). This is an alpha; the textures are
@@ -44,10 +44,22 @@ These recipes are shapeless and need no table of their own.
 | Butterfly | Lilac |
 | Crown | Golden helmet |
 | Vortex | Ender eye |
+| Cube | Glass |
+| Spruce | Spruce sapling |
+| Moon | Calcite |
+| Lightning | Lightning rod |
+| Dragon | Dragon's breath |
+| Cluster | Glow berries |
+| Volcano | Magma block |
+| Bees | Honey bottle |
 
 A bursting rocket hurts whoever is within five blocks, as much as a vanilla rocket
 with one star. More stars and stages never add damage. Rockets cannot be loaded into a crossbow yet.
 Flat shapes such as the heart turn towards whoever is watching.
+
+Some shapes move. Bees swarm out and each flies its own crooked way, the Volcano keeps
+erupting for a second and a half, and the Cluster throws out eight shells that each open
+into a ball of their own. You get the bottle back from the honey and the dragon's breath.
 
 ## Write in the sky
 
@@ -62,7 +74,7 @@ sky, readable from every side.
 - Colors, fades and modifiers work as usual. The gradient runs along the word.
 - The **Outline Letters Pattern** (an ink sac instead of the feather) draws thick,
   hollow letters. They look best in short words.
-- They are not among the 24 patterns in the journal. Rename it to write something else.
+- They are not among the 32 patterns in the journal. Rename it to write something else.
 
 ## Draw your own
 
@@ -84,11 +96,12 @@ stars or stages. Cake shots and mortar shells do not count.
 ## Discoveries and modifiers
 
 Use a pattern in your hand to read your journal in chat. Your rank changes at
-4, 8 and 24 discovered patterns. The collection tracks each pattern separately
+4, 8, 24 and 32 discovered patterns. The collection tracks each pattern separately
 through vanilla advancements, so you can put your patterns away.
 
-You can still craft all 24. Shipwreck treasure can contain Jellyfish, ancient
-cities Echo and End cities Helix. Apprentice cartographers can offer Flower,
+You can still craft all 32. Shipwreck treasure can contain Jellyfish, ancient
+cities Echo, End cities Helix, stronghold libraries Dragon, Nether fortresses
+Volcano and desert pyramids Moon. Apprentice cartographers can offer Flower,
 Star or Rain.
 
 Combine up to three distinct modifiers on one star at either crafting station.

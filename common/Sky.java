@@ -138,7 +138,7 @@ public final class Sky {
     private static Sparks.Spark scale(Sparks.Spark s, double size, Caliber caliber) {
         if (caliber == Caliber.ROCKET) return s;
         return new Sparks.Spark(s.vx() * size, s.vy() * size, s.vz() * size, (float) (s.gravity() * Math.sqrt(caliber.spread)),
-            (int) Math.round(s.lifetime() * caliber.life), s.color(), s.fade(), s.trail(), s.twinkle(), s.split(), s.delay(), s.spinning());
+            (int) Math.round(s.lifetime() * caliber.life), s.color(), s.fade(), s.trail(), s.twinkle(), s.split(), s.delay(), s.spinning(), s.swim());
     }
 
     /**
@@ -158,7 +158,7 @@ public final class Sky {
         for (int i = 0; i < most; i++) {
             Sparks.Spark s = order.get(i);
             if (s.trail() && s.split() == 0 && random.nextDouble() > trails) {
-                s = new Sparks.Spark(s.vx(), s.vy(), s.vz(), s.gravity(), s.lifetime(), s.color(), s.fade(), false, s.twinkle(), 0, s.delay(), s.spinning());
+                s = new Sparks.Spark(s.vx(), s.vy(), s.vz(), s.gravity(), s.lifetime(), s.color(), s.fade(), false, s.twinkle(), 0, s.delay(), s.spinning(), s.swim());
             }
             int cost = cost(s);
             if (cost > room) continue;
@@ -204,6 +204,12 @@ public final class Sky {
                     vx = Sparks.Spark.turnX(vx, vz);
                     vz = Sparks.Spark.turnZ(oldX, vz);
                 }
+                if (s.swim() != 0) {
+                    double[] v = Sparks.Spark.steer(s.swim() + i, vx, vy, vz);
+                    vx = v[0];
+                    vy = v[1];
+                    vz = v[2];
+                }
                 vy -= 0.04 * s.gravity();
                 x += vx;
                 y += vy;
@@ -213,7 +219,8 @@ public final class Sky {
                 vz *= Sparks.DRAG;
             }
             stage.spark(x, y, z, part.behind == 0 ? s : new Sparks.Spark(vx, vy, vz, s.gravity(), s.lifetime() - elapsed,
-                s.color(), s.fade(), s.trail(), s.twinkle(), s.split(), Math.max(0, s.delay() - part.behind), s.spinning()), part.size);
+                s.color(), s.fade(), s.trail(), s.twinkle(), s.split(), Math.max(0, s.delay() - part.behind), s.spinning(),
+                s.swim() == 0 ? 0 : s.swim() + elapsed), part.size);
         }
     }
 

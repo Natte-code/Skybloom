@@ -130,6 +130,38 @@ class EngineTest {
                 Vortex p = Vortex.tip(i, t);
                 yield new double[]{p.x(), p.y(), p.z()};
             }
+            case CUBE -> {
+                Figures.Point p = Figures.at(Figures.CUBE, i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case SPRUCE -> {
+                Figures.Point p = Figures.at(Figures.SPRUCE, i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case MOON -> {
+                Figures.Point p = Figures.at(Figures.MOON, i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case LIGHTNING -> {
+                Figures.Point p = Figures.at(Figures.LIGHTNING, i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case DRAGON -> {
+                Figures.Point p = Figures.at(Figures.DRAGON, i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case CLUSTER -> {
+                Cluster p = Cluster.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case VOLCANO -> {
+                Volcano p = Volcano.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
+            case BEES -> {
+                Bees p = Bees.tip(i, t);
+                yield new double[]{p.x(), p.y(), p.z()};
+            }
         };
     }
 }

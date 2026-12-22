@@ -33,9 +33,9 @@ public final class PatternsTest {
     }
 
     public static void main(String[] args) {
-        test("24 patterns with ids 0..23 in order", () -> {
-            require(Patterns.ALL.size() == 24 && Patterns.COUNT == 24, "count");
-            for (int i = 0; i < 24; i++) {
+        test("32 patterns with ids 0..31 in order", () -> {
+            require(Patterns.ALL.size() == 32 && Patterns.COUNT == 32, "count");
+            for (int i = 0; i < 32; i++) {
                 require(Patterns.ALL.get(i).id() == i, "id " + i);
                 require(Patterns.byId(i) == Patterns.ALL.get(i), "byId " + i);
             }
@@ -44,8 +44,9 @@ public final class PatternsTest {
         test("fixed effect ids and keys", () -> {
             String[] keys = {"willow", "ring", "palm", "peony", "spiral", "saturn", "double_ring", "helix",
                 "comet", "crossette", "star", "flower", "rain", "snowflake", "dandelion", "heart",
-        "brocade", "jellyfish", "waterfall", "chrysanthemum", "echo", "butterfly", "crown", "vortex"};
-            for (int i = 0; i < 24; i++) {
+        "brocade", "jellyfish", "waterfall", "chrysanthemum", "echo", "butterfly", "crown", "vortex",
+                "cube", "spruce", "moon", "lightning", "dragon", "cluster", "volcano", "bees"};
+            for (int i = 0; i < 32; i++) {
                 require(Patterns.byId(i).key().equals(keys[i]), "key " + i + " = " + Patterns.byId(i).key());
             }
             require(Patterns.WILLOW == LaunchEvent.WILLOW && Patterns.RING == LaunchEvent.RING
@@ -72,8 +73,9 @@ public final class PatternsTest {
         test("clue items as decided", () -> {
             String[] clues = {"vine", "gold_nugget", "sugar_cane", "peony", "nautilus_shell", "ender_pearl", "chain",
                 "twisting_vines", "fire_charge", "flint", "glow_ink_sac", "oxeye_daisy", "pointed_dripstone",
-                "snowball", "dandelion", "pink_petals", "golden_carrot", "slime_ball", "kelp", "sunflower", "echo_shard", "lilac", "golden_helmet", "ender_eye"};
-            for (int i = 0; i < 24; i++) {
+                "snowball", "dandelion", "pink_petals", "golden_carrot", "slime_ball", "kelp", "sunflower", "echo_shard", "lilac", "golden_helmet", "ender_eye",
+                "glass", "spruce_sapling", "calcite", "lightning_rod", "dragon_breath", "glow_berries", "magma_block", "honey_bottle"};
+            for (int i = 0; i < 32; i++) {
                 require(Patterns.byId(i).clueItemId().equals("minecraft:" + clues[i]), "clue " + i);
             }
         });
@@ -94,7 +96,7 @@ public final class PatternsTest {
         });
 
         test("byId rejects out-of-range ids", () -> {
-            for (int id : new int[] {-1, 24, 255, Integer.MIN_VALUE}) {
+            for (int id : new int[] {-1, 32, 255, Integer.MIN_VALUE}) {
                 try {
                     Patterns.byId(id);
                     throw new AssertionError("accepted " + id);

@@ -172,7 +172,7 @@ public final class CraftingTest {
             none("paper", Crafting.star(grid(PEONY, GP, RED, PAPER)));
             none("skybloom star", Crafting.star(grid(PEONY, GP, RED, A)));
             none("clue item instead of pattern", Crafting.star(grid("minecraft:peony", GP, RED)));
-            none("unknown skybloom item", Crafting.star(grid("skybloom:moon_pattern", GP, RED)));
+            none("unknown skybloom item", Crafting.star(grid("skybloom:banana_pattern", GP, RED)));
             none("vanilla firework star recipe", Crafting.star(grid(GP, RED, "minecraft:fire_charge")));
         });
 

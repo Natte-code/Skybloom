@@ -278,7 +278,7 @@ class PackTest {
             assert line.matches("\"[A-Za-z_.]+\": \"[^\"]+\"" + (i < lines.size() - 2 ? "," : "")) : line;
             assert keys.add(line.substring(1, line.indexOf("\":"))) : "duplicate " + line;
         }
-        assert keys.size() == 6 + (Patterns.COUNT + Patterns.OWN.size()) * 2 + 2 + Generate.DRAWING.length + 53 + 4 + 6 + 2 * AdvancementResources.ALL.size()
+        assert keys.size() == 6 + (Patterns.COUNT + Patterns.OWN.size()) * 2 + 2 + Generate.DRAWING.length + 53 + 4 + 7 + 2 * AdvancementResources.ALL.size()
             + CakeResources.TEXTS.length + CakeThemes.ALL.size() : keys;
         for (var entry : AdvancementResources.ALL) {
             String prefix = "advancements.skybloom." + entry.key();

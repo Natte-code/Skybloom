@@ -35,7 +35,9 @@ Start with Willow, Ring and Palm. Add Peony, Brocade, Saturn, Spiral, Crossette,
 Helix, Waterfall and split clusters. Test silhouettes at a distance before
 expanding the catalog. Combine 16 dyes, fades, five sizes, eight distributions,
 ten particle styles, ten flight profiles, eight sound profiles and 25+ modifiers.
-Reject duplicates and visually redundant combinations. Prototype amethyst chimes,
+Reject duplicates and visually redundant combinations; Shapes32Test measures how
+much two silhouettes differ. There are 32 patterns now, of which Bees, Volcano,
+Cluster, Echo and Vortex move. Prototype amethyst chimes,
 gold glitter, honeycomb persistence and phantom membrane slow fall.
 
 A journal records discoveries. Add copyable patterns to structures and trading.

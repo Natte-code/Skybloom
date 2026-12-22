@@ -204,7 +204,8 @@ class Generate {
             {"beginner", "Beginner"},
             {"apprentice", "Apprentice"},
             {"artisan", "Artisan"},
-            {"master", "Master pyrotechnician"}
+            {"master", "Master pyrotechnician"},
+            {"grand_master", "Grand master pyrotechnician"}
         };
         for (String[] row : journal) lang.add(quote("journal.skybloom." + row[0]) + ": "
             + quote(row[1]));

@@ -21,6 +21,7 @@ final class SparkParticle extends SimpleAnimatedParticle {
     private boolean trail;
     private int delay;
     private boolean spinning;
+    private int swim;
 
     SparkParticle(ParticleEngine particles, ClientLevel level, SpriteSet sprites,
                   double x, double y, double z, Sparks.Spark spark, float size) {
@@ -31,6 +32,7 @@ final class SparkParticle extends SimpleAnimatedParticle {
         trail = spark.trail();
         delay = spark.delay();
         spinning = spark.spinning();
+        swim = spark.swim();
         xd = spark.vx();
         yd = spark.vy();
         zd = spark.vz();
@@ -62,6 +64,12 @@ final class SparkParticle extends SimpleAnimatedParticle {
             xd = Sparks.Spark.turnX(xSpeed, zd);
             zd = Sparks.Spark.turnZ(xSpeed, zd);
         }
+        if (swim != 0) {
+            double[] v = Sparks.Spark.steer(swim++, xd, yd, zd);
+            xd = v[0];
+            yd = v[1];
+            zd = v[2];
+        }
         super.tick();
         if (removed) return;
         if (spark.split() > 0 && age == Sparks.SPLIT_AGE) {
@@ -75,6 +83,7 @@ final class SparkParticle extends SimpleAnimatedParticle {
             left.trail = false;
             left.delay = 0;
             left.spinning = false;
+            left.swim = 0;
             left.xd = left.yd = left.zd = 0;
             left.gravity = Sparks.GRAVITY;
             left.lifetime = 48 + random.nextInt(12);

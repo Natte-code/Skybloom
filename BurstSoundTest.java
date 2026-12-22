@@ -18,7 +18,7 @@ class BurstSoundTest {
             "minecraft:entity.firework_rocket.launch",
             "minecraft:entity.firework_rocket.twinkle",
             "minecraft:entity.firework_rocket.twinkle_far");
-        for (int id = 0; id < 24; id++) {
+        for (int id = 0; id < Shapes.COUNT; id++) {
             var sound = BurstSound.of(id);
             assert vanilla.contains(sound.sound()) : id;
             assert sound.pitch() >= 0.5f && sound.pitch() <= 2 : id;
@@ -26,7 +26,7 @@ class BurstSoundTest {
         }
         assert BurstSound.of(8).sound().equals("minecraft:entity.firework_rocket.launch");
         assert BurstSound.of(12).sound().equals("minecraft:entity.firework_rocket.twinkle_far");
-        for (int bad : new int[] {-1, 24, Integer.MAX_VALUE}) {
+        for (int bad : new int[] {-1, Shapes.COUNT, Integer.MAX_VALUE}) {
             try { BurstSound.of(bad); assert false : bad; } catch (IllegalArgumentException expected) {}
         }
 
@@ -81,7 +81,7 @@ class BurstSoundTest {
         q.clear();
         assert q.size() == 0 && q.poll(500).isEmpty();
         try { BurstSound.of(RING); new BurstSound.Queue(0); assert false; } catch (IllegalArgumentException expected) {}
-        try { q.add(24, 0, 0, 0, 0, 0, 0, 0); assert false; } catch (IllegalArgumentException expected) {}
+        try { q.add(Shapes.COUNT, 0, 0, 0, 0, 0, 0, 0); assert false; } catch (IllegalArgumentException expected) {}
         assert q.size() == 0;
         System.out.println("BurstSoundTest: all tests passed");
     }

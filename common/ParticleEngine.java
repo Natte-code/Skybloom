@@ -99,7 +99,29 @@ public enum ParticleEngine {
     VORTEX(Vortex.TIPS, Vortex.TICKS, (i, t, out) -> {
         Vortex p = Vortex.tip(i, t);
         out.accept(i, p.x(), p.y(), p.z());
+    }),
+    CUBE(Figures.CUBE.size(), Figures.TICKS, (i, t, out) -> figure(Figures.CUBE, i, t, out)),
+    SPRUCE(Figures.SPRUCE.size(), Figures.TICKS, (i, t, out) -> figure(Figures.SPRUCE, i, t, out)),
+    MOON(Figures.MOON.size(), Figures.TICKS, (i, t, out) -> figure(Figures.MOON, i, t, out)),
+    LIGHTNING(Figures.LIGHTNING.size(), Figures.TICKS, (i, t, out) -> figure(Figures.LIGHTNING, i, t, out)),
+    DRAGON(Figures.DRAGON.size(), Figures.TICKS, (i, t, out) -> figure(Figures.DRAGON, i, t, out)),
+    CLUSTER(Cluster.TIPS, Cluster.TICKS, (i, t, out) -> {
+        Cluster p = Cluster.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
+    }),
+    VOLCANO(Volcano.TIPS, Volcano.TICKS, (i, t, out) -> {
+        Volcano p = Volcano.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
+    }),
+    BEES(Bees.TIPS, Bees.TICKS, (i, t, out) -> {
+        Bees p = Bees.tip(i, t);
+        out.accept(i, p.x(), p.y(), p.z());
     });
+
+    private static void figure(java.util.List<Figures.Point> figure, int index, int tick, Sink out) {
+        Figures.Point p = Figures.at(figure, index, tick);
+        out.accept(index, p.x(), p.y(), p.z());
+    }
 
     @FunctionalInterface
     private interface Source {

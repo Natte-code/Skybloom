@@ -17,6 +17,8 @@ public class PatternIcons {
     static final int[] SMILE = {12, 13, 14, 15, 16, 21, 27, 30, 38, 40, 43, 45, 48, 50, 58, 60, 62, 66, 68, 70, 73, 74, 75, 78, 81, 87, 92, 93, 94, 95, 96};
     static final java.util.List<Letters.Dot> LETTER = Letters.dots("A", 400), OUTLINE = Letters.dots("L", true, 400);
 
+    static final java.util.Set<String> HAND_DRAWN = java.util.Set.of("cube", "spruce", "moon", "lightning", "dragon", "cluster", "volcano", "bees");
+
     static final Icon[] ICONS = {
         new Icon("willow", Willow.BRANCHES, 0, 43, 8, 0, (i,t) -> {
             var v = Willow.tip(i,t);
@@ -115,10 +117,50 @@ public class PatternIcons {
             var v = Vortex.tip(i,t);
             return new Point(v.x(), v.y(), v.z());
         }),
+        pixels("cube",
+            "...#######.", "..#.....##.", ".#.....#.#.", "#######..#.",
+            "#.....#..#.", "#.....#..#.", "#.....#..#.", "#.....#.#..",
+            "#.....##...", "#######...."),
+        pixels("spruce",
+            "....#....", "...###...", "..#.#.#..", "....#....",
+            "...###...", "..#.#.#..", ".#..#..#.", "...###...",
+            "..#.#.#..", ".#..#..#.", "....#...."),
+        pixels("moon",
+            "...####..", ".###.....", ".##......", "###......",
+            "###......", "###......", "###.....#", ".###...##",
+            ".########", "...#####."),
+        pixels("lightning",
+            "...####", "..####.", "..###..", ".###...",
+            ".######", "...###.", "...##..", "..##...",
+            "..#....", ".#.....", "#......"),
+        pixels("dragon",
+            "....#.#....", "#...###...#", "##...#...##", "###..#..###",
+            "####.#.####", "###########", "#.#.###.#.#", "....###....",
+            ".....#.....", "....#......", "....##....."),
+        pixels("cluster",
+            ".#......#..", "###....###.", ".#......#..", "....#......",
+            "...###.....", "....#....#.", "........###", ".#.......#.",
+            "###..#.....", ".#..###....", ".....#....."),
+        pixels("volcano",
+            "..#.#..#..", ".#..#.#..#", "#..#.#.#..", "..#.##..#.",
+            "#...##...#", "....##....", ".#.####.#.", "...####...",
+            "..######..", ".########."),
+        pixels("bees",
+            "##........", "..##...##.", "....#.#...", "..........",
+            "#......##.", ".##...#...", "...#......", ".......##.",
+            "..##.....#", ".#........"),
         new Icon("letters", LETTER.size(), 0, 0, 0, 0, (i,t) -> new Point(LETTER.get(i).x(), LETTER.get(i).y(), 0)),
         new Icon("outline_letters", OUTLINE.size(), 0, 0, 0, 0, (i,t) -> new Point(OUTLINE.get(i).x(), OUTLINE.get(i).y(), 0)),
         new Icon("drawing", SMILE.length, 0, 0, 0, 0, (i,t) -> new Point(SMILE[i] % 10, -SMILE[i] / 10, 0))
     };
+
+    /** An icon that is drawn by hand, because its shape is too fine or too deep for so few pixels. */
+    static Icon pixels(String key, String... rows) {
+        var points = new ArrayList<Point>();
+        for (int y = 0; y < rows.length; y++)
+            for (int x = 0; x < rows[y].length(); x++) if (rows[y].charAt(x) == '#') points.add(new Point(x, -y, 0));
+        return new Icon(key, points.size(), 0, 0, 0, 0, (i,t) -> points.get(i));
+    }
 
     static BufferedImage paper() {
         var image = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
@@ -166,6 +208,7 @@ public class PatternIcons {
             }
         }
         double scale = (icon.key.equals("star") ? 10.5 : 10) / Math.max(right-left,top-bottom);
+        if (HAND_DRAWN.contains(icon.key)) scale = 1;
         for (Pixel p : points) {
             int x = 7 + (int) Math.round((p.x - (left+right)/2)*scale);
             int y = 7 - (int) Math.round((p.y - (top+bottom)/2)*scale);
@@ -181,10 +224,10 @@ public class PatternIcons {
         Path textures = Files.createDirectories(Path.of("art/textures/item"));
         Path models = Files.createDirectories(Path.of("art/models/item"));
         Path preview = Files.createDirectories(Path.of("art/preview"));
-        var sheet = new BufferedImage(1056, 920, BufferedImage.TYPE_INT_RGB);
+        var sheet = new BufferedImage(1056, 1104, BufferedImage.TYPE_INT_RGB);
         var g = sheet.createGraphics();
         g.setColor(new Color(0x192331));
-        g.fillRect(0,0,1056,920);
+        g.fillRect(0,0,1056,1104);
         g.setFont(new Font(Font.MONOSPACED, Font.BOLD, 16));
         for (int i = 0; i < ICONS.length; i++) {
             Icon icon = ICONS[i];

@@ -37,6 +37,14 @@ public final class Shapes {
     public static final int BUTTERFLY = 21;
     public static final int CROWN = 22;
     public static final int VORTEX = 23;
+    public static final int CUBE = 24;
+    public static final int SPRUCE = 25;
+    public static final int MOON = 26;
+    public static final int LIGHTNING = 27;
+    public static final int DRAGON = 28;
+    public static final int CLUSTER = 29;
+    public static final int VOLCANO = 30;
+    public static final int BEES = 31;
 
     /**
      * Words, see {@link Letters}. Not one of the {@value #COUNT} shapes that look the same every
@@ -50,7 +58,7 @@ public final class Shapes {
     public static final int DRAWING = 66;
 
     /** Number of ordinary shapes; their ids are {@code 0..COUNT-1}. */
-    public static final int COUNT = 24;
+    public static final int COUNT = 32;
 
     /** Indexed by id. Lowercase snake case, used for item ids, translation keys and commands. */
     private static final String[] KEYS = {
@@ -59,6 +67,7 @@ public final class Shapes {
         "comet", "crossette", "star", "flower",
         "rain", "snowflake", "dandelion", "heart",
         "brocade", "jellyfish", "waterfall", "chrysanthemum", "echo", "butterfly", "crown", "vortex",
+        "cube", "spruce", "moon", "lightning", "dragon", "cluster", "volcano", "bees",
     };
 
     static {
@@ -82,10 +91,11 @@ public final class Shapes {
         return isWord(id) || isKnown(id) && engineOrNull(id) != null;
     }
 
-    /** Whether the shape lies in one plane and should be turned towards the viewer. */
+    /** Whether the shape lies in one plane, or has a best side, and should be turned towards the viewer. */
     public static boolean isFlat(int id) {
         return id == SPIRAL || id == STAR || id == FLOWER || id == SNOWFLAKE || id == HEART
-            || id == BUTTERFLY || id == CROWN || id == WATERFALL || id == JELLYFISH || isWord(id);
+            || id == BUTTERFLY || id == CROWN || id == WATERFALL || id == JELLYFISH
+            || id == CUBE || id == SPRUCE || id == MOON || id == LIGHTNING || id == DRAGON || isWord(id);
     }
 
     /**
@@ -139,6 +149,14 @@ public final class Shapes {
             case BUTTERFLY -> ParticleEngine.BUTTERFLY;
             case CROWN -> ParticleEngine.CROWN;
             case VORTEX -> ParticleEngine.VORTEX;
+            case CUBE -> ParticleEngine.CUBE;
+            case SPRUCE -> ParticleEngine.SPRUCE;
+            case MOON -> ParticleEngine.MOON;
+            case LIGHTNING -> ParticleEngine.LIGHTNING;
+            case DRAGON -> ParticleEngine.DRAGON;
+            case CLUSTER -> ParticleEngine.CLUSTER;
+            case VOLCANO -> ParticleEngine.VOLCANO;
+            case BEES -> ParticleEngine.BEES;
             default -> null;
         };
     }

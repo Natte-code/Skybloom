@@ -6,7 +6,7 @@ import java.util.Set;
 /** One finished design per shape: the creative tab's rockets, the launch command and the show. */
 public final class Showcase {
     private static final int WHITE = 0, ORANGE = 1, MAGENTA = 2, LIGHT_BLUE = 3, YELLOW = 4, LIME = 5,
-        PINK = 6, CYAN = 9, PURPLE = 10, BLUE = 11, RED = 14;
+        PINK = 6, CYAN = 9, PURPLE = 10, BLUE = 11, GREEN = 13, RED = 14;
 
     private static final List<Star> STARS = List.of(
         star(Shapes.WILLOW, Distribution.MIXED, List.of(YELLOW, ORANGE), List.of(RED), Modifier.TRAIL, Modifier.TWINKLE),
@@ -32,7 +32,15 @@ public final class Showcase {
         star(Shapes.ECHO, Distribution.GRADIENT, List.of(PURPLE, CYAN), List.of(WHITE)),
         star(Shapes.BUTTERFLY, Distribution.RADIAL, List.of(MAGENTA, ORANGE), List.of(PINK)),
         star(Shapes.CROWN, Distribution.MIXED, List.of(YELLOW, WHITE), List.of(ORANGE), Modifier.TWINKLE),
-        star(Shapes.VORTEX, Distribution.GRADIENT, List.of(BLUE, CYAN, LIME), List.of(PURPLE)));
+        star(Shapes.VORTEX, Distribution.GRADIENT, List.of(BLUE, CYAN, LIME), List.of(PURPLE)),
+        star(Shapes.CUBE, Distribution.ALTERNATING, List.of(CYAN, WHITE), List.of(LIGHT_BLUE)),
+        star(Shapes.SPRUCE, Distribution.LAYERED, List.of(YELLOW, LIME, GREEN), List.of(), Modifier.TWINKLE),
+        star(Shapes.MOON, Distribution.MIXED, List.of(WHITE, YELLOW), List.of(LIGHT_BLUE)),
+        star(Shapes.LIGHTNING, Distribution.LAYERED, List.of(WHITE, YELLOW), List.of(ORANGE)),
+        star(Shapes.DRAGON, Distribution.LAYERED, List.of(MAGENTA, PURPLE), List.of(PINK)),
+        star(Shapes.CLUSTER, Distribution.ALTERNATING, List.of(RED, YELLOW, LIME, LIGHT_BLUE), List.of(WHITE)),
+        star(Shapes.VOLCANO, Distribution.MIXED, List.of(YELLOW, ORANGE), List.of(RED)),
+        star(Shapes.BEES, Distribution.MIXED, List.of(YELLOW, ORANGE), List.of(YELLOW)));
 
     /** Three stages, to show what a staged rocket does. */
     public static final Rocket FINALE = new Rocket(3, List.of(

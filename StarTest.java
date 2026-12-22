@@ -140,7 +140,7 @@ public final class StarTest {
     }
 
     private static void shapes() {
-        // Every one of the 24 pattern ids is a valid star shape, drawable yet or not.
+        // Every pattern id is a valid star shape, drawable yet or not.
         for (int id = 0; id < Shapes.COUNT; id++) {
             require(Star.isKnownShape(id), "known " + id);
             Star s = new Star(id, List.of(0), List.of(), Distribution.MIXED, Set.of());

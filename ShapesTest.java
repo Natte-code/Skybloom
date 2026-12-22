@@ -22,6 +22,7 @@ public final class ShapesTest {
         "willow", "ring", "palm", "peony", "spiral", "saturn", "double_ring", "helix",
         "comet", "crossette", "star", "flower", "rain", "snowflake", "dandelion", "heart",
         "brocade", "jellyfish", "waterfall", "chrysanthemum", "echo", "butterfly", "crown", "vortex",
+        "cube", "spruce", "moon", "lightning", "dragon", "cluster", "volcano", "bees",
     };
 
     private static void test(String name, Body body) {
@@ -58,7 +59,7 @@ public final class ShapesTest {
     public static void main(String[] args) {
         test("ids are fixed", ShapesTest::ids);
         test("keys are stable, unique and lowercase snake case", ShapesTest::keys);
-        test("known ids are exactly 0..23", ShapesTest::known);
+        test("known ids are exactly 0..31", ShapesTest::known);
         test("drawable ids have an engine, the rest throw", ShapesTest::drawable);
         test("the four original shapes keep their engines", ShapesTest::originalEngines);
 
@@ -74,8 +75,9 @@ public final class ShapesTest {
     private static void ids() {
         int[] ids = {Shapes.WILLOW, Shapes.RING, Shapes.PALM, Shapes.PEONY, Shapes.SPIRAL, Shapes.SATURN,
             Shapes.DOUBLE_RING, Shapes.HELIX, Shapes.COMET, Shapes.CROSSETTE, Shapes.STAR, Shapes.FLOWER,
-            Shapes.RAIN, Shapes.SNOWFLAKE, Shapes.DANDELION, Shapes.HEART, Shapes.BROCADE, Shapes.JELLYFISH, Shapes.WATERFALL, Shapes.CHRYSANTHEMUM, Shapes.ECHO, Shapes.BUTTERFLY, Shapes.CROWN, Shapes.VORTEX};
-        require(Shapes.COUNT == 24 && ids.length == Shapes.COUNT, "24 shapes");
+            Shapes.RAIN, Shapes.SNOWFLAKE, Shapes.DANDELION, Shapes.HEART, Shapes.BROCADE, Shapes.JELLYFISH, Shapes.WATERFALL, Shapes.CHRYSANTHEMUM, Shapes.ECHO, Shapes.BUTTERFLY, Shapes.CROWN, Shapes.VORTEX,
+            Shapes.CUBE, Shapes.SPRUCE, Shapes.MOON, Shapes.LIGHTNING, Shapes.DRAGON, Shapes.CLUSTER, Shapes.VOLCANO, Shapes.BEES};
+        require(Shapes.COUNT == 32 && ids.length == Shapes.COUNT, "32 shapes");
         for (int i = 0; i < ids.length; i++) {
             require(ids[i] == i, "constant number " + i + " is " + ids[i]);
         }

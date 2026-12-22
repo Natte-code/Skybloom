@@ -28,7 +28,7 @@ final class AdvancementResources {
         new Entry("grand_finale", "going_up", "minecraft:fire_charge", "goal",
             "Grand Finale", "Launch 25 rockets in ten seconds"),
         new Entry("master_of_the_skies", "weeping_willow", "skybloom:star_pattern", "challenge",
-            "Master of the Skies", "Collect all 24 core patterns"),
+            "Master of the Skies", "Collect all " + Patterns.COUNT + " core patterns"),
         new Entry("a_reason_to_celebrate", "first_light", "minecraft:gold_ingot", "task",
             "A Reason to Celebrate", "Launch a rocket within 12 hours of a celebration")
     );

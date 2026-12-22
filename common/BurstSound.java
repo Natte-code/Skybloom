@@ -42,6 +42,14 @@ public record BurstSound(String sound, float volume, float pitch) {
         new BurstSound("minecraft:entity.firework_rocket.twinkle", 4, 1.4f), // Butterfly
         new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 1.18f), // Crown
         new BurstSound("minecraft:entity.firework_rocket.launch", 4, 1.12f), // Vortex
+        new BurstSound("minecraft:entity.firework_rocket.blast", 4, 1.0f), // Cube
+        new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 0.88f), // Spruce
+        new BurstSound("minecraft:entity.firework_rocket.twinkle_far", 4, 1.2f), // Moon
+        new BurstSound("minecraft:entity.firework_rocket.blast", 4, 1.6f), // Lightning
+        new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 0.6f), // Dragon
+        new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 0.7f), // Cluster
+        new BurstSound("minecraft:entity.firework_rocket.launch", 4, 0.55f), // Volcano
+        new BurstSound("minecraft:entity.firework_rocket.twinkle", 4, 1.6f), // Bees
     };
 
     private static final BurstSound LETTERS = new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 1.2f);

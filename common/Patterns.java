@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * The 24 reusable explosion pattern items. A pattern decides a star's shape and is kept when the
+ * The {@value #COUNT} reusable explosion pattern items. A pattern decides a star's shape and is kept when the
  * star is crafted, so the player crafts each pattern once and reuses it.
  *
  * <p>Each pattern is crafted shapeless from paper, gunpowder and one clue item that hints at its
@@ -18,7 +18,7 @@ public final class Patterns {
     /**
      * One pattern item.
      *
-     * @param id          stable effect id, {@code 0..23}
+     * @param id          stable effect id, {@code 0..COUNT-1}
      * @param key         lowercase snake-case name, e.g. {@code "double_ring"}
      * @param itemId      item id, {@code "skybloom:<key>_pattern"}
      * @param clueItemId  the vanilla item that makes the recipe distinct
@@ -55,6 +55,14 @@ public final class Patterns {
     public static final int BUTTERFLY = 21;
     public static final int CROWN = 22;
     public static final int VORTEX = 23;
+    public static final int CUBE = 24;
+    public static final int SPRUCE = 25;
+    public static final int MOON = 26;
+    public static final int LIGHTNING = 27;
+    public static final int DRAGON = 28;
+    public static final int CLUSTER = 29;
+    public static final int VOLCANO = 30;
+    public static final int BEES = 31;
 
     /** Every pattern, indexed by id. */
     public static final List<Pattern> ALL = List.of(
@@ -81,9 +89,17 @@ public final class Patterns {
         pattern(ECHO, "echo", "minecraft:echo_shard"),
         pattern(BUTTERFLY, "butterfly", "minecraft:lilac"),
         pattern(CROWN, "crown", "minecraft:golden_helmet"),
-        pattern(VORTEX, "vortex", "minecraft:ender_eye"));
+        pattern(VORTEX, "vortex", "minecraft:ender_eye"),
+        pattern(CUBE, "cube", "minecraft:glass"),
+        pattern(SPRUCE, "spruce", "minecraft:spruce_sapling"),
+        pattern(MOON, "moon", "minecraft:calcite"),
+        pattern(LIGHTNING, "lightning", "minecraft:lightning_rod"),
+        pattern(DRAGON, "dragon", "minecraft:dragon_breath"),
+        pattern(CLUSTER, "cluster", "minecraft:glow_berries"),
+        pattern(VOLCANO, "volcano", "minecraft:magma_block"),
+        pattern(BEES, "bees", "minecraft:honey_bottle"));
 
-    public static final int COUNT = 24;
+    public static final int COUNT = 32;
 
     /**
      * Makes stars that write its own name in the sky; the player names it in an anvil. Not one of
@@ -116,7 +132,7 @@ public final class Patterns {
     private Patterns() {
     }
 
-    /** @throws IllegalArgumentException for an id outside {@code 0..23} that is not a {@linkplain Shapes#isWord word} */
+    /** @throws IllegalArgumentException for an id outside {@code 0..COUNT-1} that is not a {@linkplain Shapes#isWord word} */
     public static Pattern byId(int id) {
         if (Shapes.isWord(id)) return OWN.get(id - Shapes.LETTERS);
         if (id < 0 || id >= ALL.size()) {

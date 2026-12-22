@@ -30,6 +30,7 @@ public final class TablePreview {
         float gravity;
         int age;
         int delay;
+        int swim;
         boolean spinning;
         int color;
 
@@ -47,6 +48,7 @@ public final class TablePreview {
             } else {
                 delay = spark.delay();
                 spinning = spark.spinning();
+                swim = spark.swim();
                 vx = spark.vx();
                 vy = spark.vy();
                 vz = spark.vz();
@@ -129,6 +131,12 @@ public final class TablePreview {
             double vx = f.vx;
             f.vx = Sparks.Spark.turnX(vx, f.vz);
             f.vz = Sparks.Spark.turnZ(vx, f.vz);
+        }
+        if (f.swim != 0) {
+            double[] v = Sparks.Spark.steer(f.swim++, f.vx, f.vy, f.vz);
+            f.vx = v[0];
+            f.vy = v[1];
+            f.vz = v[2];
         }
         f.oldX = f.x;
         f.oldY = f.y;

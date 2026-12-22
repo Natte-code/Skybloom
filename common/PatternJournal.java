@@ -23,7 +23,9 @@ public record PatternJournal(Set<String> discovered) {
 
     public String rank() {
         int count = discovered.size();
-        if (count == Patterns.ALL.size()) return "master";
+        if (count == Patterns.COUNT) return "grand_master";
+        // All there were at first; whoever had those keeps the rank.
+        if (count >= 24) return "master";
         if (count >= 8) return "artisan";
         if (count >= 4) return "apprentice";
         return "beginner";
@@ -34,6 +36,9 @@ public record PatternJournal(Set<String> discovered) {
             case "minecraft:chests/end_city_treasure" -> Patterns.HELIX;
             case "minecraft:chests/shipwreck_treasure" -> Patterns.JELLYFISH;
             case "minecraft:chests/ancient_city" -> Patterns.ECHO;
+            case "minecraft:chests/stronghold_library" -> Patterns.DRAGON;
+            case "minecraft:chests/nether_bridge" -> Patterns.VOLCANO;
+            case "minecraft:chests/desert_pyramid" -> Patterns.MOON;
             default -> -1;
         };
     }

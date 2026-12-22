@@ -23,6 +23,8 @@ public final class Sparks {
     public static final int SPLIT_AGE = 13;
     /** Size of the inner burst of {@link Distribution#CORE}. */
     private static final double CORE_SIZE = 0.45;
+    /** Pieces of a cluster's shell; as many as this make a ball instead of a few loose stars. */
+    private static final int CLUSTER_SPLIT = 42;
     /** Most sparks one star throws; only a drawing throws more, up to 1024. */
     public static final int MAX_SPARKS = 400;
 
@@ -36,9 +38,33 @@ public final class Sparks {
      * @param fade     color it turns to in the second half, equal to {@code color} for none
      * @param trail    leaves sparks behind during the first half
      * @param split    breaks into this many sparks at {@link #SPLIT_AGE}, 0 for never
+     * @param swim     where it is on a crooked way of its own, see {@link #steer}; 0 flies straight
      */
     public record Spark(double vx, double vy, double vz, float gravity, int lifetime, int color, int fade,
-                        boolean trail, boolean twinkle, int split, int delay, boolean spinning) {
+                        boolean trail, boolean twinkle, int split, int delay, boolean spinning, int swim) {
+        /** Ticks a swimming spark keeps turning the same way, and how far each tick. */
+        private static final int BEND = 7;
+        private static final double TURN = 0.24, KEEP = 0.975 / DRAG;
+
+        public Spark(double vx, double vy, double vz, float gravity, int lifetime, int color, int fade,
+                     boolean trail, boolean twinkle, int split, int delay, boolean spinning) {
+            this(vx, vy, vz, gravity, lifetime, color, fade, trail, twinkle, split, delay, spinning, 0);
+        }
+
+        /**
+         * The next velocity of a spark that swims: it hardly slows down and bends another way every
+         * few ticks. Call it each tick with {@code swim} one higher; sparks with the same number
+         * and speed take the same way.
+         */
+        public static double[] steer(int swim, double x, double y, double z) {
+            Random bend = new Random(swim / BEND * 0x5DEECE66DL);
+            double up = 2 * bend.nextDouble() - 1, around = 2 * Math.PI * bend.nextDouble(), flat = Math.sqrt(1 - up * up);
+            double ax = flat * Math.cos(around), az = flat * Math.sin(around);
+            double cos = Math.cos(TURN), sin = Math.sin(TURN), along = (ax * x + up * y + az * z) * (1 - cos);
+            return new double[] {KEEP * (x * cos + (up * z - az * y) * sin + ax * along),
+                KEEP * (y * cos + (az * x - ax * z) * sin + up * along), KEEP * (z * cos + (ax * y - up * x) * sin + az * along)};
+        }
+
         // Rotate horizontal velocity without adding energy. Trails stay where they were shed.
         private static final double COS = StrictMath.cos(0.14);
         private static final double SIN = StrictMath.sin(0.14);
@@ -100,7 +126,7 @@ public final class Sparks {
                 double speed = gold ? params.glitterScale() : 1;
                 sparks.set(i, new Spark(s.vx * speed, s.vy * speed, s.vz * speed,
                     (float) (s.gravity * params.gravityScale()), s.lifetime + params.persistenceTicks(),
-                    gold ? 0xffd24a : s.color, gold ? 0xffea95 : s.fade, s.trail, gold || s.twinkle, s.split, s.delay, s.spinning));
+                    gold ? 0xffd24a : s.color, gold ? 0xffea95 : s.fade, s.trail, gold || s.twinkle, s.split, s.delay, s.spinning, s.swim));
             }
         }
     }
@@ -118,12 +144,19 @@ public final class Sparks {
         for (int i = 0; i < count; i++) {
             Spark s = sparks.get(order.get(i));
             sparks.set(order.get(i), new Spark(s.vx, s.vy, s.vz, s.gravity, s.lifetime, color(i, count, 0), color(i, count, 1),
-                s.trail, s.twinkle, s.split, s.delay, s.spinning));
+                s.trail, s.twinkle, s.split, s.delay, s.spinning, s.swim));
         }
     }
 
     /** One of the pieces a splitting spark breaks into. */
     public static Spark piece(Spark whole, Random random) {
+        if (whole.split() >= CLUSTER_SPLIT) {
+            // Enough of them for a ball, as large as the whole spark was fast.
+            double speed = 0.34 * Math.sqrt(whole.vx * whole.vx + whole.vy * whole.vy + whole.vz * whole.vz) * (1 + 0.05 * random.nextGaussian());
+            double up = 2 * random.nextDouble() - 1, flat = Math.sqrt(1 - up * up), angle = 2 * Math.PI * random.nextDouble();
+            return new Spark(speed * flat * Math.cos(angle), speed * up, speed * flat * Math.sin(angle),
+                GRAVITY, 34 + random.nextInt(12), whole.color(), whole.fade(), false, whole.twinkle(), 0, 0, false);
+        }
         return new Spark(random.nextGaussian() * 0.16, random.nextGaussian() * 0.16 + 0.04, random.nextGaussian() * 0.16,
             GRAVITY, 24 + random.nextInt(12), whole.color(), whole.fade(), false, whole.twinkle(), 0, 0, false);
     }
@@ -147,6 +180,12 @@ public final class Sparks {
             case Shapes.WATERFALL, Shapes.JELLYFISH -> figure(8, 5);
             case Shapes.CROWN, Shapes.BUTTERFLY -> figure(8.5, 5);
             case Shapes.VORTEX -> figure(10, 5);
+            case Shapes.CUBE -> figure(9.5, 5);
+            case Shapes.SPRUCE, Shapes.LIGHTNING, Shapes.MOON -> figure(8.5, 5);
+            case Shapes.DRAGON -> figure(10, 4);
+            case Shapes.CLUSTER -> cluster();
+            case Shapes.VOLCANO -> volcano();
+            case Shapes.BEES -> bees();
             default -> figure(8, 5);
         }
     }
@@ -229,6 +268,42 @@ public final class Sparks {
             double angle = i * golden + turn;
             add(i, count, 0.7 * flat * Math.cos(angle) + jitter(0.03), 0.7 * y + jitter(0.03),
                 0.7 * flat * Math.sin(angle) + jitter(0.03), GRAVITY, 48, true, 9);
+        }
+    }
+
+    /** Few fast shells that each open into a ball. */
+    private void cluster() {
+        double turn = random.nextDouble() * 2 * Math.PI, cos = Math.cos(turn), sin = Math.sin(turn);
+        for (int i = 0; i < Cluster.BALLS; i++) {
+            Cluster way = Cluster.direction(i, Cluster.BALLS);
+            double v = 0.88 * (1 + 0.04 * random.nextGaussian());
+            add(i, Cluster.BALLS, v * (way.x() * cos - way.z() * sin), v * way.y() + 0.04, v * (way.x() * sin + way.z() * cos),
+                GRAVITY, 48, true, CLUSTER_SPLIT);
+        }
+    }
+
+    /** One spark after the other, straight up and heavy. */
+    private void volcano() {
+        int count = 300;
+        for (int i = 0; i < count; i++) {
+            double angle = random.nextDouble() * 2 * Math.PI;
+            double wide = 0.6 * Math.pow(random.nextDouble(), 0.7);
+            add(i, count, wide * Math.cos(angle), 1.9 - 1.1 * wide + jitter(0.2), wide * Math.sin(angle),
+                1.1f, 46 + random.nextInt(14), i % 6 == 0, 0, i * Volcano.ERUPTS / count, 0);
+        }
+    }
+
+    /** Each bee is a short row of sparks that follow the first one. */
+    private void bees() {
+        double turn = random.nextDouble() * 2 * Math.PI, cos = Math.cos(turn), sin = Math.sin(turn);
+        for (int i = 0; i < Bees.TIPS; i++) {
+            Cluster way = Cluster.direction(i, Bees.TIPS);
+            double v = 0.42 + 0.2 * random.nextDouble();
+            int swim = 1 + random.nextInt(1 << 24), life = 58 + random.nextInt(24);
+            for (int k = 0; k < Bees.LENGTH; k++) {
+                add(i, Bees.TIPS, v * (way.x() * cos - way.z() * sin), v * way.y(), v * (way.x() * sin + way.z() * cos),
+                    0.02f, life, false, 0, k, swim);
+            }
         }
     }
 
@@ -360,6 +435,11 @@ public final class Sparks {
 
     private void add(int index, int count, double x, double y, double z, float gravity, int lifetime,
                      boolean trail, int split) {
+        add(index, count, x, y, z, gravity, lifetime, trail, split, shape == Shapes.ECHO && index >= Echo.TIPS / 2 ? Echo.ECHO_DELAY : 0, 0);
+    }
+
+    private void add(int index, int count, double x, double y, double z, float gravity, int lifetime,
+                     boolean trail, int split, int delay, int swim) {
         boolean word = Shapes.isWord(shape);
         // A smaller word inside the word could not be read, so there only the color differs.
         if (star != null && !word && star.distribution() == Distribution.CORE && StarPalette.isCore(index)) {
@@ -378,6 +458,6 @@ public final class Sparks {
         sparks.add(new Spark(x, y, z, gravity, lifetime, color(index, count, 0), color(index, count, 1),
             // A trail behind every spark of a word would fill in the letters.
             trail || has(Modifier.TRAIL) && (!word || index % (shape == Shapes.DRAWING ? 16 : 5) == 0), has(Modifier.TWINKLE), split,
-            shape == Shapes.ECHO && index >= Echo.TIPS / 2 ? Echo.ECHO_DELAY : 0, shape == Shapes.VORTEX));
+            delay, shape == Shapes.VORTEX, swim));
     }
 }

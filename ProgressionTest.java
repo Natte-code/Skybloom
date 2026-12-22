@@ -7,7 +7,14 @@ class ProgressionTest {
         assert PatternJournal.read(List.of("unknown")).discovered().isEmpty();
         assert PatternJournal.read(all.subList(0, 4)).rank().equals("apprentice");
         assert PatternJournal.read(all.subList(0, 8)).rank().equals("artisan");
-        assert PatternJournal.read(all).rank().equals("master");
+        // The first 24 were once all there were, and made one a master.
+        assert PatternJournal.read(all.subList(0, 23)).rank().equals("artisan");
+        assert PatternJournal.read(all.subList(0, 24)).rank().equals("master");
+        assert PatternJournal.read(all.subList(0, 31)).rank().equals("master");
+        assert PatternJournal.read(all).rank().equals("grand_master");
+        assert PatternJournal.treasure("minecraft:chests/stronghold_library") == Shapes.DRAGON;
+        assert PatternJournal.treasure("minecraft:chests/nether_bridge") == Shapes.VOLCANO;
+        assert PatternJournal.treasure("minecraft:chests/desert_pyramid") == Shapes.MOON;
         assert PatternJournal.treasure("minecraft:chests/end_city_treasure") == Shapes.HELIX;
         assert PatternJournal.treasure("other:chests/end_city_treasure") == -1;
         var grid = new ArrayList<>(List.of(Crafting.Slot.of("skybloom:ring_pattern"),

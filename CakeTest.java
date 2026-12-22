@@ -259,7 +259,7 @@ public final class CakeTest {
         public void spark(double x, double y, double z, Sparks.Spark s, float size) {
             assert Double.isFinite(x + y + z + s.vx() + s.vy() + s.vz()) && size > 0 && size < 4 && s.lifetime() > 0;
             if (s.delay() > 0) {
-                assert s.delay() >= 5 && s.delay() <= 8;
+                assert s.delay() > 0 && s.delay() <= 40;
                 delayed++;
             }
             if (s.spinning()) spinning++;
@@ -312,7 +312,7 @@ public final class CakeTest {
                     demo.tick(tick, near, seen);
                 }
                 assert seen.sparks > 0 && seen.chimes == 1 : Shapes.key(shape);
-                assert (seen.delayed > 0) == (shape == Shapes.ECHO);
+                assert (seen.delayed > 0) == (shape == Shapes.ECHO || shape == Shapes.VOLCANO || shape == Shapes.BEES);
                 assert (seen.spinning > 0) == (shape == Shapes.VORTEX);
             }
         }
