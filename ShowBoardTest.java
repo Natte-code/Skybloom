@@ -125,6 +125,12 @@ class ShowBoardTest {
         check(board.plan().events().stream().anyMatch(e -> e.act() instanceof ShowPlan.Launch l && l.lean() == -60), "leans as far as allowed");
         type(board, 4, "0");
         check(board.plan().events().stream().anyMatch(e -> e.act() instanceof ShowPlan.Launch l && l.straightUp()), "and straight again");
+        held = new ShowPlan.Shell(Caliber.SIXTEEN_INCH, Rocket.single(3, List.of(Showcase.star(Shapes.PEONY))), 0);
+        click(board, ADD);
+        ShowPlan.Event shell = board.plan().events().stream().filter(e -> e.act() instanceof ShowPlan.Shell).findFirst().orElseThrow();
+        check(shell.up() == 0 && ((ShowPlan.Shell) shell.act()).caliber() == Caliber.SIXTEEN_INCH, "a shell starts on the ground: " + shell);
+        type(board, 4, "35");
+        check(board.plan().events().stream().anyMatch(e -> e.act() instanceof ShowPlan.Shell s && s.lean() == 35 && s.caliber() == Caliber.SIXTEEN_INCH), "and can lean");
         while (!board.plan().events().isEmpty()) {
             int size = board.plan().events().size();
             click(board, UNDO);
@@ -176,7 +182,7 @@ class ShowBoardTest {
     static void monkey() {
         Random random = new Random(11);
         Canvas canvas = new Canvas();
-        List<Object> hands = Arrays.asList(null, Showcase.star(Shapes.PEONY), Showcase.WORD, Showcase.FINALE, Showcase.drawing(Drawing.EXAMPLES.get(0)), new Rocket(1, List.of()));
+        List<Object> hands = Arrays.asList(null, Showcase.star(Shapes.PEONY), Showcase.WORD, Showcase.FINALE, new ShowPlan.Shell(Caliber.THIRTY_TWO_INCH, Showcase.FINALE, 20), Showcase.drawing(Drawing.EXAMPLES.get(0)), new Rocket(1, List.of()));
         for (var show : ShowResources.SHOWS.values()) {
             ShowBoard board = board(show);
             for (int i = 0; i < 6000; i++) {
@@ -198,7 +204,7 @@ class ShowBoardTest {
                 board.outbox();
             }
         }
-        check(canvas.keys.contains("show.skybloom.none") && canvas.keys.contains("show.skybloom.empty") && canvas.keys.contains("show.skybloom.kind.words"), canvas.keys);
+        check(canvas.keys.contains("show.skybloom.none") && canvas.keys.contains("show.skybloom.empty") && canvas.keys.contains("show.skybloom.kind.words") && canvas.keys.contains("item.skybloom.thirty_two_inch_shell"), canvas.keys);
     }
 
     public static void main(String[] args) {

@@ -56,9 +56,12 @@ public final class SkybloomCakes {
     static final List<DeferredItem<CakeItem>> CAKES = CAKE_BLOCKS.stream()
             .map(block -> ITEMS.register(block.getId().getPath(), () -> new CakeItem(block.get()))).toList();
 
-    static final DeferredBlock<MortarBlock> MORTAR_BLOCK = BLOCKS.register("mortar", () -> new MortarBlock(
+    static final DeferredBlock<MortarBlock> MORTAR_BLOCK = BLOCKS.register("mortar", () -> new MortarBlock(false,
             BlockBehaviour.Properties.of().strength(3).sound(SoundType.COPPER).noOcclusion()));
     public static final DeferredItem<BlockItem> MORTAR = ITEMS.registerSimpleBlockItem(MORTAR_BLOCK);
+    static final DeferredBlock<MortarBlock> LARGE_MORTAR_BLOCK = BLOCKS.register("large_mortar", () -> new MortarBlock(true,
+            BlockBehaviour.Properties.of().strength(5).sound(SoundType.COPPER).noOcclusion()));
+    public static final DeferredItem<BlockItem> LARGE_MORTAR = ITEMS.registerSimpleBlockItem(LARGE_MORTAR_BLOCK);
     /** In the order of {@link Caliber#SHELLS}. Each carries the same data as a rocket. */
     static final List<DeferredItem<ShellItem>> SHELLS = Caliber.SHELLS.stream()
             .map(caliber -> ITEMS.register(caliber.item, () -> new ShellItem(caliber))).toList();
@@ -66,7 +69,7 @@ public final class SkybloomCakes {
     static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CakeBlockEntity>> CAKE_ENTITY = ENTITIES.register("cake",
             () -> BlockEntityType.Builder.of(CakeBlockEntity::new, CAKE_BLOCKS.stream().map(DeferredBlock::get).toArray(Block[]::new)).build(null));
     static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MortarBlockEntity>> MORTAR_ENTITY = ENTITIES.register("mortar",
-            () -> BlockEntityType.Builder.of(MortarBlockEntity::new, MORTAR_BLOCK.get()).build(null));
+            () -> BlockEntityType.Builder.of(MortarBlockEntity::new, MORTAR_BLOCK.get(), LARGE_MORTAR_BLOCK.get()).build(null));
     static final DeferredHolder<LootItemFunctionType<?>, LootItemFunctionType<RandomCakeFunction>> RANDOM_CAKE =
             FUNCTIONS.register("random_cake", () -> new LootItemFunctionType<>(RandomCakeFunction.CODEC));
 
@@ -107,6 +110,7 @@ public final class SkybloomCakes {
             }, theme.cake()));
         }
         output.accept(MORTAR);
+        output.accept(LARGE_MORTAR);
         for (int shape = 0; shape < Shapes.COUNT; shape++) {
             for (Caliber caliber : Caliber.SHELLS) output.accept(shell(caliber, Rocket.single(Rocket.MAX_FLIGHT, List.of(Showcase.star(shape))), 1));
         }

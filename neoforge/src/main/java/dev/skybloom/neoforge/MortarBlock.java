@@ -2,6 +2,7 @@ package dev.skybloom.neoforge;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Containers;
@@ -26,24 +27,34 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-/** A tube for one shell at a time. Redstone lights it when the power comes on, not while it stays on. */
+/** A tube for one shell at a time; only a large one takes the largest. Redstone lights it when the power comes on, not while it stays on. */
 final class MortarBlock extends FuseBlock {
     static final BooleanProperty POWERED = BlockStateProperties.POWERED;
     static final BooleanProperty LOADED = BooleanProperty.create("loaded");
-    private static final int PIXELS = 14;
-    /** In blocks. */
-    static final double HEIGHT = PIXELS / 16.0;
-    private static final MapCodec<MortarBlock> CODEC = simpleCodec(MortarBlock::new);
-    private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, PIXELS, 13);
+    private static final VoxelShape SMALL = Block.box(3, 0, 3, 13, 14, 13), LARGE = Block.box(0, 0, 0, 16, 24, 16);
 
-    MortarBlock(Properties properties) {
+    private final boolean large;
+    private final MapCodec<MortarBlock> codec;
+
+    MortarBlock(boolean large, Properties properties) {
         super(properties);
+        this.large = large;
+        codec = simpleCodec(same -> new MortarBlock(large, same));
         registerDefaultState(stateDefinition.any().setValue(LIT, false).setValue(POWERED, false).setValue(LOADED, false));
     }
 
     @Override
     protected MapCodec<MortarBlock> codec() {
-        return CODEC;
+        return codec;
+    }
+
+    /** Blocks from the ground to its mouth. */
+    double height() {
+        return large ? 1.5 : 14 / 16.0;
+    }
+
+    boolean takes(ItemStack stack) {
+        return MortarBlockEntity.isShell(stack) && (large || !((SkybloomCakes.ShellItem) stack.getItem()).caliber.isLarge());
     }
 
     @Override
@@ -58,7 +69,7 @@ final class MortarBlock extends FuseBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        return large ? LARGE : SMALL;
     }
 
     @Override
@@ -89,6 +100,10 @@ final class MortarBlock extends FuseBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
+        if (MortarBlockEntity.isShell(stack) && !takes(stack)) {
+            if (!level.isClientSide) player.displayClientMessage(Component.translatable("mortar.skybloom.too_small"), true);
+            return ItemInteractionResult.CONSUME;
+        }
         if (!MortarBlockEntity.isShell(stack) || state.getValue(LOADED) || state.getValue(LIT)) {
             return super.useItemOn(stack, state, level, pos, player, hand, hit);
         }

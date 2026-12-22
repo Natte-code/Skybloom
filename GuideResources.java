@@ -10,6 +10,7 @@ class GuideResources {
     /** What a page of a written book holds, in pixels and lines. */
     static final int WIDTH = 114, LINES = 14;
     static final String TITLE = "Skybloom Guide";
+    private static final String NEW_PAGE = "\f";
     private static final String KEY = "guide.skybloom.";
 
     /** What throws each shell. */
@@ -46,7 +47,7 @@ class GuideResources {
             LIFTS.get(caliber).forEach(item -> parts.merge(name(item), 1, Integer::sum));
             StringJoiner lift = new StringJoiner(", ");
             parts.forEach((item, count) -> lift.add(count + " " + item));
-            shells.add(inches(caliber) + " inch: " + lift);
+            shells.add(caliber.inches() + " inch: " + lift);
         }
         shells.addAll(List.of("", "Makes two, or one of the two largest."));
         List<String> cakes = new ArrayList<>(List.of("String, 1 to 4 stars and a box:", ""));
@@ -66,7 +67,8 @@ class GuideResources {
                 "See your firework before you craft it, stack stages and save blueprints.")),
             new Section("shells", "Mortar Shells", shells),
             new Section("mortar", "Mortar", List.of("Copper, empty, copper", "Copper, empty, copper", "Iron, smooth stone, iron", "",
-                "Takes every shell. Light it with flint and steel or redstone, and step back!")),
+                "Takes shells up to 8 inch. Light it with flint and steel or redstone, and step back!",
+                NEW_PAGE, "Large mortar, for every shell:", "", "Copper block, empty, copper block", "Copper block, mortar, copper block", "Three iron ingots")),
             new Section("cakes", "Firework Cakes", cakes),
             new Section("rack", "Launch Rack", List.of("Three paper", "Planks, redstone, planks", "Copper, planks, copper", "",
                 "Fires nine tubes of rockets by redstone, in the order you choose. Honeycomb keeps it dry.")),
@@ -75,17 +77,6 @@ class GuideResources {
             new Section("more", "And More", List.of("Pyrotechnicians in villages trade in fireworks.", "",
                 "With cheats on, /skybloom show plays every shape.", "",
                 "Lost this book? Craft a book with gunpowder.")));
-    }
-
-    static String inches(Caliber caliber) {
-        return switch (caliber) {
-            case THREE_INCH -> "3";
-            case FIVE_INCH -> "5";
-            case EIGHT_INCH -> "8";
-            case SIXTEEN_INCH -> "16";
-            case THIRTY_TWO_INCH -> "32";
-            default -> throw new IllegalArgumentException(caliber + " is no shell");
-        };
     }
 
     static String name(String item) {
@@ -105,6 +96,10 @@ class GuideResources {
                 StringJoiner text = new StringJoiner("\n");
                 // The title and an empty line come first.
                 for (int room = LINES - 2; !rest.isEmpty() && lines(rest.getFirst()) <= room; ) {
+                    if (rest.getFirst().equals(NEW_PAGE)) {
+                        rest.removeFirst();
+                        break;
+                    }
                     room -= lines(rest.getFirst());
                     text.add(rest.removeFirst());
                 }

@@ -52,7 +52,7 @@ public final class ShowCommands<S> {
         /** Degrees it looks down. */
         double pitch(S source);
 
-        /** The {@link Star} or {@link Rocket} whoever runs the command holds, or null. */
+        /** The {@link Star}, {@link Rocket} or {@link ShowPlan.Shell} whoever runs the command holds, or null. */
         Object held(S source);
 
         /** The player, if it is one who may use the editor. */
@@ -173,7 +173,7 @@ public final class ShowCommands<S> {
         return names;
     }
 
-    /** @return a {@link Star} or a {@link Rocket} */
+    /** @return a {@link Star}, a {@link Rocket} or a {@link ShowPlan.Shell} */
     private Object design(CommandContext<S> context) {
         String name = StringArgumentType.getString(context, "design");
         if (name.equals(HAND)) return held(context);
@@ -184,7 +184,7 @@ public final class ShowCommands<S> {
 
     private Object held(CommandContext<S> context) {
         Object held = host.held(context.getSource());
-        if (ShowBoard.act(held) == null) throw new IllegalArgumentException("hold a Skybloom star or a rocket with stars");
+        if (ShowBoard.act(held) == null) throw new IllegalArgumentException("hold a Skybloom star, or a rocket or shell with stars");
         return held;
     }
 

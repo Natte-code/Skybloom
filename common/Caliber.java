@@ -69,4 +69,21 @@ public enum Caliber {
     public boolean isShell() {
         return item != null;
     }
+
+    /** Whether only a large mortar can throw it. */
+    public boolean isLarge() {
+        return spread > EIGHT_INCH.spread;
+    }
+
+    /** What the shell is called after. */
+    public int inches() {
+        return switch (this) {
+            case THREE_INCH -> 3;
+            case FIVE_INCH -> 5;
+            case EIGHT_INCH -> 8;
+            case SIXTEEN_INCH -> 16;
+            case THIRTY_TWO_INCH -> 32;
+            default -> throw new IllegalStateException(this + " is no shell");
+        };
+    }
 }

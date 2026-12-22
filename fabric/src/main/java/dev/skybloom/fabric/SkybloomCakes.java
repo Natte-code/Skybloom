@@ -49,9 +49,13 @@ public final class SkybloomCakes {
         Registry.register(Registries.ITEM, SkybloomItems.id(block.size.id()), new CakeItem(block))).toList();
 
     static final Block MORTAR = Registry.register(Registries.BLOCK, SkybloomItems.id("mortar"),
-        new MortarBlock(AbstractBlock.Settings.create().strength(3).sounds(BlockSoundGroup.COPPER).nonOpaque()));
+        new MortarBlock(false, AbstractBlock.Settings.create().strength(3).sounds(BlockSoundGroup.COPPER).nonOpaque()));
     private static final Item MORTAR_ITEM = Registry.register(Registries.ITEM, SkybloomItems.id("mortar"),
         new BlockItem(MORTAR, new Item.Settings()));
+    static final Block LARGE_MORTAR = Registry.register(Registries.BLOCK, SkybloomItems.id("large_mortar"),
+        new MortarBlock(true, AbstractBlock.Settings.create().strength(5).sounds(BlockSoundGroup.COPPER).nonOpaque()));
+    private static final Item LARGE_MORTAR_ITEM = Registry.register(Registries.ITEM, SkybloomItems.id("large_mortar"),
+        new BlockItem(LARGE_MORTAR, new Item.Settings()));
     /** In the order of {@link Caliber#SHELLS}. Each carries the same data as a rocket. */
     static final List<ShellItem> SHELLS = Caliber.SHELLS.stream().map(caliber ->
         Registry.register(Registries.ITEM, SkybloomItems.id(caliber.item), new ShellItem(caliber))).toList();
@@ -59,7 +63,7 @@ public final class SkybloomCakes {
     static final BlockEntityType<CakeBlockEntity> CAKE_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE,
         SkybloomItems.id("cake"), BlockEntityType.Builder.create(CakeBlockEntity::new, CAKES.toArray(Block[]::new)).build(null));
     static final BlockEntityType<MortarBlockEntity> MORTAR_ENTITY = Registry.register(Registries.BLOCK_ENTITY_TYPE,
-        SkybloomItems.id("mortar"), BlockEntityType.Builder.create(MortarBlockEntity::new, MORTAR).build(null));
+        SkybloomItems.id("mortar"), BlockEntityType.Builder.create(MortarBlockEntity::new, MORTAR, LARGE_MORTAR).build(null));
 
     static final LootFunctionType<RandomCakeFunction> RANDOM_CAKE = Registry.register(Registries.LOOT_FUNCTION_TYPE,
         SkybloomItems.id("random_cake"), new LootFunctionType<>(RandomCakeFunction.CODEC));
@@ -101,6 +105,7 @@ public final class SkybloomCakes {
             }, theme.cake()));
         }
         entries.add(MORTAR_ITEM);
+        entries.add(LARGE_MORTAR_ITEM);
         for (int shape = 0; shape < Shapes.COUNT; shape++) {
             for (Caliber caliber : Caliber.SHELLS) entries.add(shell(caliber, Rocket.single(Rocket.MAX_FLIGHT, List.of(Showcase.star(shape))), 1));
         }

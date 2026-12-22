@@ -23,11 +23,11 @@ The first full version. Everything can be crafted in Survival.
 ### Cakes and mortars
 - Cakes in four sizes that play a whole show, with aims and finales. Themed ones are found in chests, from common to
   legendary, as often as the server's settings say.
-- A mortar that fires three-, five-, eight-, sixteen- and thirty-two-inch shells, all of them craftable, loaded by hand or hopper and lit by hand, fire or redstone.
+- A mortar for three-, five- and eight-inch shells and a large one that also fires sixteen and thirty-two inches, all of them craftable, loaded by hand or hopper and lit by hand, fire or redstone.
 
 ### Launch racks and shows
 - A launch rack for nine stacks of rockets, with six firing orders, fuses, angles and chains by redstone.
-- Shows on a timeline: build them with commands or in an editor, play, pause, loop, copy, and share them as files or in
+- Shows on a timeline, with rockets, bursts, words and shells of every size: build them with commands or in an editor, play, pause, loop, copy, and share them as files or in
   data packs. Four finished ones come with the mod.
 
 ### The Pyrotechnician

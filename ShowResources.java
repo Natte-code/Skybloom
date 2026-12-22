@@ -7,10 +7,10 @@ class ShowResources {
     static final String[][] TEXTS = {
         {"show.skybloom.title", "Show: %s"},
         {"show.skybloom.time", "%s / %s"},
-        {"show.skybloom.track.rockets", "Rockets"},
+        {"show.skybloom.track.launches", "Launch"},
         {"show.skybloom.track.bursts", "Bursts"},
         {"show.skybloom.track.words", "Words"},
-        {"show.skybloom.kind.rockets", "Rocket"},
+        {"show.skybloom.kind.launches", "Rocket"},
         {"show.skybloom.kind.bursts", "Burst"},
         {"show.skybloom.kind.words", "Words or drawing"},
         {"show.skybloom.field.time", "Time"},
@@ -22,8 +22,8 @@ class ShowResources {
         {"show.skybloom.field.right.hint", "Blocks to the audience's right (minus is left)"},
         {"show.skybloom.field.up.hint", "Blocks above the show's place"},
         {"show.skybloom.field.forward.hint", "Blocks away from the audience"},
-        {"show.skybloom.field.lean.hint", "Degrees the rocket leans to the right (0 climbs by itself)"},
-        {"show.skybloom.empty", "Hold a star or a rocket and press Add held"},
+        {"show.skybloom.field.lean.hint", "Degrees it leans to the right (0 is straight up)"},
+        {"show.skybloom.empty", "Hold a star, a rocket or a shell and press Add held"},
         {"show.skybloom.none", "Click an event to change it, or drag it to another time. Click again for one hidden under it"},
         {"show.skybloom.add", "Add held"},
         {"show.skybloom.perform", "Play in world"},
@@ -36,7 +36,7 @@ class ShowResources {
         {"show.skybloom.redo.hint", "Redo (Ctrl+Y)"},
         {"show.skybloom.zoom_out.hint", "Show more time (Ctrl+scroll)"},
         {"show.skybloom.zoom_in.hint", "Show less time (Ctrl+scroll)"},
-        {"show.skybloom.add.hint", "Add the star or rocket in your hand at the cursor"},
+        {"show.skybloom.add.hint", "Add the star, rocket or shell in your hand at the cursor"},
         {"show.skybloom.perform.hint", "Play the show where it stands, from the cursor"},
         {"show.skybloom.stop.hint", "Stop the show in the world"},
         {"show.skybloom.copy.hint", "Add the same half a second later (Ctrl+D)"},
@@ -70,6 +70,11 @@ class ShowResources {
         void rocket(double seconds, double right, double lean, int flight, Star... stages) {
             Rocket rocket = new Rocket(flight, Arrays.stream(stages).map(List::of).toList());
             events.add(new ShowPlan.Event((int) Math.round(seconds * 20), right, 0, 40, ShowPlan.Launch.leaning(rocket, lean)));
+        }
+
+        /** Bursts at this time, so it is thrown a little earlier. */
+        void shell(double seconds, double right, int lean, Caliber caliber, Star star) {
+            events.add(new ShowPlan.Event((int) Math.round(seconds * 20) - caliber.rise, right, 0, 40, new ShowPlan.Shell(caliber, Rocket.single(Rocket.MAX_FLIGHT, List.of(star)), lean)));
         }
 
         ShowPlan plan() {
@@ -157,7 +162,9 @@ class ShowResources {
         // One second of dark, then everything.
         for (int i = 0; i < 24; i++) s.burst(12 + i * 0.12, (i * 2 % 5 - 2) * 14, 16 + i * 5 % 4 * 8, wall.get(i * 3 % wall.size()));
         for (int i = 0; i < 5; i++) s.burst(15.2, (i - 2) * 16, 34 + (i % 2) * 6, i % 2 == 0 ? willow : brocade);
-        s.burst(15.6, 0, 30, star(Shapes.STAR, YELLOW, WHITE, Modifier.TWINKLE));
+        for (int side = -1; side <= 1; side += 2) s.shell(15.6, side * 20, side * 10, Caliber.EIGHT_INCH, wall.get(2));
+        // The last word: thrown while everything else still goes off below.
+        s.shell(17, 0, 0, Caliber.SIXTEEN_INCH, brocade);
         return s.plan();
     }
 
@@ -170,15 +177,21 @@ class ShowResources {
         StringJoiner events = new StringJoiner(",\n", "{\"version\":" + ShowPlan.VERSION + ",\"events\":[\n", "\n]}");
         for (ShowPlan.Event e : plan.events()) {
             String act = "\"star\":" + json(e.face());
-            if (e.act() instanceof ShowPlan.Launch launch) {
-                StringJoiner stages = new StringJoiner(",");
-                for (List<Star> stage : launch.rocket().stages()) stages.add(stage.stream().map(ShowResources::json).collect(java.util.stream.Collectors.joining(",", "[", "]")));
-                act = "\"rocket\":{\"flight\":" + launch.rocket().flight() + ",\"stages\":[" + stages + "]}"
+            if (e.act() instanceof ShowPlan.Shell shell) {
+                act = json(shell.rocket()) + ",\"shell\":\"" + shell.caliber().name().toLowerCase(Locale.ROOT) + "\"" + (shell.lean() == 0 ? "" : ",\"lean\":" + shell.lean());
+            } else if (e.act() instanceof ShowPlan.Launch launch) {
+                act = json(launch.rocket())
                     + (launch.straightUp() ? "" : ",\"velocity\":" + triple(launch.right(), launch.up(), launch.forward()));
             }
             events.add("{\"tick\":" + e.tick() + ",\"at\":" + triple(e.right(), e.up(), e.forward()) + "," + act + "}");
         }
         return events.toString();
+    }
+
+    private static String json(Rocket rocket) {
+        StringJoiner stages = new StringJoiner(",");
+        for (List<Star> stage : rocket.stages()) stages.add(stage.stream().map(ShowResources::json).collect(java.util.stream.Collectors.joining(",", "[", "]")));
+        return "\"rocket\":{\"flight\":" + rocket.flight() + ",\"stages\":[" + stages + "]}";
     }
 
     private static String triple(double a, double b, double c) {

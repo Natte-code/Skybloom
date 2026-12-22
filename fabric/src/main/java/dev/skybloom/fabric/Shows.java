@@ -4,6 +4,8 @@ import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.serialization.Dynamic;
 import dev.skybloom.LaunchEvent;
+import dev.skybloom.Rocket;
+import dev.skybloom.ShellEvent;
 import dev.skybloom.ShowCodecs;
 import dev.skybloom.ShowCommands;
 import dev.skybloom.ShowLibrary;
@@ -172,6 +174,11 @@ public final class Shows implements ShowCommands.Host<ServerCommandSource> {
         world.spawnEntity(rocket);
     }
 
+    @Override public void shell(String dimension, ShellEvent event) {
+        ServerWorld world = world(dimension);
+        if (world != null) Shells.fire(world, () -> event);
+    }
+
     @Override public void send(UUID player, ShowMessage message) {
         ServerPlayerEntity to = server.getPlayerManager().getPlayer(player);
         if (to != null && ServerPlayNetworking.canSend(to, ShowPayload.VIEW)) ServerPlayNetworking.send(to, new ShowPayload(ShowPayload.VIEW, message.encode()));
@@ -207,14 +214,17 @@ public final class Shows implements ShowCommands.Host<ServerCommandSource> {
         return source.getEntity() instanceof LivingEntity holder ? held(holder) : null;
     }
 
-    /** The design of the star, rocket or blueprint in the main hand, or else in the other. */
+    /** The design of the star, rocket, shell or blueprint in the main hand, or else in the other. */
     public static Object held(LivingEntity holder) {
         Object design = design(holder.getMainHandStack());
         return design != null ? design : design(holder.getOffHandStack());
     }
 
     private static Object design(ItemStack stack) {
-        Object rocket = stack.get(SkybloomItems.ROCKET_DESIGN);
+        Rocket rocket = stack.get(SkybloomItems.ROCKET_DESIGN);
+        if (stack.getItem() instanceof SkybloomCakes.ShellItem shell) {
+            return rocket == null || rocket.stages().isEmpty() ? null : new ShowPlan.Shell(shell.caliber, rocket, 0);
+        }
         return rocket != null ? rocket : stack.get(SkybloomItems.STAR_DESIGN);
     }
 

@@ -31,7 +31,7 @@ public final class CakeCrafting {
 
     public record Shell(Caliber caliber, Rocket design) {
         public int count() {
-            return caliber.spread > Caliber.EIGHT_INCH.spread ? 1 : SHELLS_PER_CRAFT;
+            return caliber.isLarge() ? 1 : SHELLS_PER_CRAFT;
         }
     }
 

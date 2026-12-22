@@ -4,7 +4,6 @@ import dev.skybloom.Caliber;
 import dev.skybloom.Ignition;
 import dev.skybloom.Rocket;
 import dev.skybloom.ShellEvent;
-import dev.skybloom.Star;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
@@ -42,6 +41,10 @@ final class MortarBlockEntity extends BlockEntity
         return rocket != null && rocket.totalStars() > 0;
     }
 
+    private MortarBlock block() {
+        return (MortarBlock) getCachedState().getBlock();
+    }
+
     UUID owner() {
         return owner;
     }
@@ -55,13 +58,13 @@ final class MortarBlockEntity extends BlockEntity
 
     private boolean isLit() {
         BlockState state = world == null ? getCachedState() : world.getBlockState(pos);
-        return state.isOf(SkybloomCakes.MORTAR) && state.get(MortarBlock.LIT);
+        return state.getBlock() instanceof MortarBlock && state.get(MortarBlock.LIT);
     }
 
     @Override public void light(Ignition.Cause cause, UUID player) {
         if (!(world instanceof ServerWorld server) || isLit() || !isShell(shell)) return;
         BlockState state = server.getBlockState(pos);
-        if (!state.isOf(SkybloomCakes.MORTAR)) return;
+        if (!(state.getBlock() instanceof MortarBlock)) return;
         int shots = shell.get(SkybloomItems.ROCKET_DESIGN).totalStars();
         fuse = FUSE_TICKS;
         // The new state is what starts the ticker.
@@ -73,7 +76,7 @@ final class MortarBlockEntity extends BlockEntity
 
     /** Only while lit. */
     void tick(ServerWorld server) {
-        double top = MortarBlock.HEIGHT + 0.1;
+        double top = block().height() + 0.1;
         if (--fuse > 0) {
             server.markDirty(pos);
             if (fuse % 3 == 0) Fuse.smoke(server, pos, top, 1);
@@ -87,14 +90,9 @@ final class MortarBlockEntity extends BlockEntity
         markDirty();
         Rocket rocket = isShell(fired) ? fired.get(SkybloomItems.ROCKET_DESIGN) : null;
         if (rocket == null) return;
-        long now = server.getTime();
         Caliber caliber = ((SkybloomCakes.ShellItem) fired.getItem()).caliber;
-        for (int s = 0; s < rocket.stages().size(); s++) {
-            int stage = s;
-            for (Star star : rocket.stages().get(s)) {
-                Shells.fire(server, () -> ShellEvent.fire(caliber, star, pos.getX() + 0.5, pos.getY() + top,
-                    pos.getZ() + 0.5, 0, 0, caliber.height + 6 * stage, now, caliber.rise + stage * Rocket.STAGE_GAP_TICKS));
-            }
+        for (ShellEvent shot : ShellEvent.salvo(caliber, rocket, pos.getX() + 0.5, pos.getY() + top, pos.getZ() + 0.5, 0, 0, server.getTime())) {
+            Shells.fire(server, () -> shot);
         }
     }
 
@@ -132,7 +130,7 @@ final class MortarBlockEntity extends BlockEntity
     }
 
     @Override public boolean isValid(int slot, ItemStack stack) {
-        return shell.isEmpty() && !isLit() && isShell(stack);
+        return shell.isEmpty() && !isLit() && block().takes(stack);
     }
 
     @Override public int[] getAvailableSlots(Direction side) {
@@ -159,7 +157,7 @@ final class MortarBlockEntity extends BlockEntity
     void showLoaded() {
         if (world != null && !world.isClient && !isRemoved()) {
             BlockState state = world.getBlockState(pos);
-            if (state.isOf(SkybloomCakes.MORTAR) && state.get(MortarBlock.LOADED) == shell.isEmpty()) {
+            if (state.getBlock() instanceof MortarBlock && state.get(MortarBlock.LOADED) == shell.isEmpty()) {
                 world.setBlockState(pos, state.with(MortarBlock.LOADED, !shell.isEmpty()));
             }
         }

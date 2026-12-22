@@ -20,10 +20,10 @@ public final class ShowBoard {
     private static final int SIDE_X = 190, FIELD_Y = 38, FIELD_STEP = 13, VALUE_X = SIDE_X + 54, VALUE_WIDTH = 46;
     private static final int AXIS_X = 52, AXIS_WIDTH = 252, RULER_Y = 140, RULER_HEIGHT = 11, TRACK_Y = RULER_Y + RULER_HEIGHT;
     private static final int LANES = 3, LANE_HEIGHT = 6, TRACK_HEIGHT = LANES * LANE_HEIGHT, MARK = 5;
-    private static final String[] TRACKS = {"rockets", "bursts", "words"};
+    private static final String[] TRACKS = {"launches", "bursts", "words"};
     /** Ticks per pixel. */
     private static final double[] ZOOMS = {0.25, 0.5, 1, 2, 4, 8, 16, 32, 50};
-    private static final int MAX_UNDO = 200, MAX_LEAN = 60, COPY_LATER = 10;
+    private static final int MAX_UNDO = 200, COPY_LATER = 10;
     /** The game's key codes; for letters what the key says, not where it is. */
     private static final int KEY_SPACE = 32, KEY_D = 68, KEY_Y = 89, KEY_Z = 90, KEY_ESCAPE = 256, KEY_ENTER = 257, KEY_BACKSPACE = 259,
         KEY_DELETE = 261, KEY_RIGHT = 262, KEY_LEFT = 263, KEY_HOME = 268, KEY_END = 269, KEY_PAD_ENTER = 335;
@@ -94,7 +94,7 @@ public final class ShowBoard {
     private Field typing;
     private String typed = "";
 
-    /** @param held the design in the player's hand: a {@link Star}, a {@link Rocket} or null */
+    /** @param held the design in the player's hand: a {@link Star}, a {@link Rocket}, a {@link ShowPlan.Shell} or null */
     public ShowBoard(ShowMessage open, Supplier<Object> held) {
         name = open.show();
         this.held = held;
@@ -207,14 +207,15 @@ public final class ShowBoard {
         ShowPlan.Act act = act(held.get());
         if (act == null) return;
         ShowPlan.Event near = chosen == null ? null : draft.get(chosen);
-        // The next one usually belongs close to the last, but a rocket starts on the ground.
+        // The next one usually belongs close to the last, but rockets and shells start on the ground.
         boolean same = near != null && near.act().getClass() == act.getClass();
-        double up = same ? near.up() : act instanceof ShowPlan.Launch ? 0 : 25;
+        double up = same ? near.up() : act instanceof ShowPlan.Burst ? 25 : 0;
         add(new ShowPlan.Event(Math.min(cursor, ShowPlan.MAX_TICK), same ? near.right() : 0, up, same ? near.forward() : 30, act));
     }
 
     /** What a design does in a show, or null if it is none. */
     public static ShowPlan.Act act(Object design) {
+        if (design instanceof ShowPlan.Shell shell) return shell;
         if (design instanceof Star star) return new ShowPlan.Burst(star);
         return design instanceof Rocket rocket && !rocket.stages().isEmpty() ? new ShowPlan.Launch(rocket) : null;
     }
@@ -477,7 +478,7 @@ public final class ShowBoard {
     private List<Field> fields() {
         ShowPlan.Event event = shown();
         if (event == null) return List.of();
-        return event.act() instanceof ShowPlan.Launch ? List.of(Field.values()) : List.of(Field.TIME, Field.RIGHT, Field.UP, Field.FORWARD);
+        return event.act() instanceof ShowPlan.Burst ? List.of(Field.TIME, Field.RIGHT, Field.UP, Field.FORWARD) : List.of(Field.values());
     }
 
     private static double value(Field field, ShowPlan.Event event) {
@@ -486,7 +487,7 @@ public final class ShowBoard {
             case RIGHT -> event.right();
             case UP -> event.up();
             case FORWARD -> event.forward();
-            case LEAN -> ((ShowPlan.Launch) event.act()).lean();
+            case LEAN -> event.act() instanceof ShowPlan.Shell shell ? shell.lean() : ((ShowPlan.Launch) event.act()).lean();
         };
     }
 
@@ -503,9 +504,14 @@ public final class ShowBoard {
             case RIGHT -> event.at(near, event.up(), event.forward());
             case UP -> event.at(event.right(), near, event.forward());
             case FORWARD -> event.at(event.right(), event.up(), near);
-            case LEAN -> event.with(ShowPlan.Launch.leaning(((ShowPlan.Launch) event.act()).rocket(), Math.round(limit(value, MAX_LEAN))));
+            case LEAN -> event.with(leaning(event.act(), (int) Math.round(limit(value, ShowPlan.MAX_LEAN))));
         });
         if (field == Field.TIME) reveal(draft.get(chosen).tick());
+    }
+
+    private static ShowPlan.Act leaning(ShowPlan.Act act, int degrees) {
+        return act instanceof ShowPlan.Shell shell ? new ShowPlan.Shell(shell.caliber(), shell.rocket(), degrees)
+            : ShowPlan.Launch.leaning(((ShowPlan.Launch) act).rocket(), degrees);
     }
 
     private static double limit(double value, double most) {
@@ -524,7 +530,7 @@ public final class ShowBoard {
     // The tracks.
 
     private static int track(ShowPlan.Event event) {
-        return event.act() instanceof ShowPlan.Launch ? 0 : Shapes.isWord(event.face().shape()) ? 2 : 1;
+        return !(event.act() instanceof ShowPlan.Burst) ? 0 : Shapes.isWord(event.face().shape()) ? 2 : 1;
     }
 
     /** Every event in view. Those close together in time lie below each other. */
@@ -663,7 +669,7 @@ public final class ShowBoard {
             return;
         }
         Star face = event.face();
-        c.text(TableView.Line.of("show.skybloom.kind." + TRACKS[track(event)], FAINT), SIDE_X, WINDOW_Y);
+        c.text(TableView.Line.of(event.act() instanceof ShowPlan.Shell shell ? "item.skybloom." + shell.caliber().item : "show.skybloom.kind." + TRACKS[track(event)], FAINT), SIDE_X, WINDOW_Y);
         c.text(Shapes.isWord(face.shape()) && face.shape() != Shapes.DRAWING ? literal(face.text(), TEXT)
             : TableView.Line.of("shape.skybloom." + Shapes.key(face.shape()), TEXT), SIDE_X, WINDOW_Y + 9);
         for (Field field : fields()) {
@@ -710,8 +716,8 @@ public final class ShowBoard {
         if (hit == null) return lines;
         ShowPlan.Event event = draft.get(hit);
         lines.add(literal(clock(event.tick()), LIGHT));
-        List<Star> stars = event.act() instanceof ShowPlan.Launch launch ? launch.rocket().stages().stream().flatMap(List::stream).toList() : List.of(event.face());
-        for (Star star : stars) lines.add(TableView.Line.of("shape.skybloom." + Shapes.key(star.shape()), 0xffaaaaaa));
+        if (event.act() instanceof ShowPlan.Shell shell) lines.add(TableView.Line.of("item.skybloom." + shell.caliber().item, LIGHT));
+        for (Star star : event.act().all()) lines.add(TableView.Line.of("shape.skybloom." + Shapes.key(star.shape()), 0xffaaaaaa));
         return lines;
     }
 }

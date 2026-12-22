@@ -20,7 +20,7 @@ public final class ShowPlayer {
     /** @param position first tick to play */
     public ShowPlayer(ShowPlace place, int position, boolean paused, boolean loop) {
         this.place = place;
-        this.position = Math.max(0, Math.min(ShowPlan.MAX_TICK + ShowPlan.REST_TICKS, position));
+        this.position = Math.max(0, Math.min(ShowPlan.MAX_TICK + ShowPlan.MAX_REST_TICKS, position));
         this.paused = paused;
         this.loop = loop;
     }

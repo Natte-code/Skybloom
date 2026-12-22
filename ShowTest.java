@@ -35,6 +35,7 @@ class ShowTest {
         boolean gone;
         final List<LaunchEvent> bursts = new ArrayList<>();
         final List<double[]> launches = new ArrayList<>();
+        final List<ShellEvent> shells = new ArrayList<>();
         final Map<UUID, List<ShowMessage>> sent = new HashMap<>();
         final Map<String, ShowPlan> packs = new HashMap<>();
         final ShowLibrary library = new ShowLibrary(() -> packs);
@@ -43,6 +44,7 @@ class ShowTest {
         public long time(String dimension) { return gone ? -1 : time; }
         public void burst(String dimension, LaunchEvent event) { bursts.add(event); }
         public void launch(String dimension, ShowPlan.Launch launch, double[] at, double[] velocity) { launches.add(velocity == null ? at : velocity); }
+        public void shell(String dimension, ShellEvent event) { shells.add(event); }
         public void send(UUID player, ShowMessage message) { sent.computeIfAbsent(player, p -> new ArrayList<>()).add(message); }
 
         void run(int ticks) {
@@ -85,6 +87,44 @@ class ShowTest {
             check(straight.straightUp() && straight.lean() == 0 && straight.lifetime() == 10 * flight + 15, "flight " + flight);
             for (int lean : new int[] {-60, -7, 30, 60}) check(ShowPlan.Launch.leaning(straight.rocket(), lean).lean() == lean, "lean " + lean);
         }
+    }
+
+    /** Every size flies as high as from a mortar, leans to the audience's right and has time to burn out. */
+    static void shells() {
+        Rocket two = Rocket.single(3, List.of(Showcase.star(Shapes.HEART), Showcase.star(Shapes.PEONY)));
+        refused(() -> new ShowPlan.Shell(Caliber.CAKE, two, 0), "a cake is no shell");
+        refused(() -> new ShowPlan.Shell(Caliber.FIVE_INCH, two, 61), "leans too far");
+        refused(() -> new ShowPlan.Shell(Caliber.FIVE_INCH, new Rocket(1, List.of()), 0), "a shell without stars");
+        int longest = 0;
+        for (Caliber caliber : Caliber.SHELLS) for (int lean : new int[] {0, 30, -60}) for (double yaw : new double[] {0, 90, 200}) {
+            ShowPlan plan = new ShowPlan(List.of(new ShowPlan.Event(5, 10, 0, 30, new ShowPlan.Shell(caliber, two, lean)), burst(6)));
+            check(plan.length() >= 5 + caliber.rise + ShowPlan.REST_TICKS, "time to burn out: " + plan.length());
+            longest = Math.max(longest, plan.length() - 5);
+            World w = new World();
+            ShowPlace place = new ShowPlace("minecraft:overworld", 100, 64, -50, yaw);
+            w.library.put("big", plan, place, false, w);
+            w.library.play("big", place, 0);
+            w.run(plan.length() + 1);
+            check(w.shells.size() == 2 && w.launches.isEmpty() && w.bursts.size() == 1 && w.library.playing().isEmpty(), "both stars once: " + w.shells);
+            for (ShellEvent shot : w.shells) {
+                double[] from = place.local(shot.fromX(), shot.fromY(), shot.fromZ()), to = place.local(shot.x(), shot.y(), shot.z());
+                double angle = Math.toRadians(lean);
+                check(shot.caliber() == caliber && shot.rise() == caliber.rise && Math.abs(from[0] - 10) < 1e-6 && Math.abs(from[2] - 30) < 1e-6, "leaves where it stands");
+                check(Math.abs(to[0] - 10 - Math.sin(angle) * caliber.height) < 1e-6 && Math.abs(to[1] - Math.cos(angle) * caliber.height) < 1e-6 && Math.abs(to[2] - 30) < 1e-6,
+                    caliber + " leaning " + lean + " at " + yaw);
+            }
+            check(ShowLibrary.describe(plan.events().get(0)).contains(caliber.inches() + "-inch shell, heart + peony"), ShowLibrary.describe(plan.events().get(0)));
+        }
+        check(longest < 400, "a saved show can stand as late as this: " + longest);
+        World w = new World();
+        w.library.explode(HOME, new ShowPlan.Shell(Caliber.THIRTY_TWO_INCH, two, 0), w);
+        check(w.shells.size() == 2 && w.shells.stream().allMatch(s -> s.y() == HOME.y() && s.rise() == 1), "set off right there");
+        // At the top of the world only what fits is thrown, and the show goes on.
+        ShowPlace top = new ShowPlace("minecraft:overworld", 0, LaunchEvent.MAX_VERTICAL - 1, 0, 0);
+        w.library.put("top", new ShowPlan(List.of(new ShowPlan.Event(0, 0, 0, 0, new ShowPlan.Shell(Caliber.THREE_INCH, two, 0)), burst(3).at(0, 0, 0))), top, false, w);
+        w.library.play("top", top, 0);
+        w.run(10);
+        check(w.shells.size() == 2 && w.bursts.size() == 1, "outside the world");
     }
 
     static void places() {
@@ -443,8 +483,9 @@ class ShowTest {
         ShowMessage whole = new ShowMessage(ShowMessage.Kind.OPEN, "gallery", 0, draft.all());
         byte[] bytes = whole.encode();
         check(ShowMessage.decode(bytes, ShowMessage.MAX_FROM_SERVER).equals(whole), "round trip");
-        for (int lean : new int[] {0, -30}) {
-            ShowPlan.Event rocket = new ShowPlan.Event(12_000, -127.99, 0.01, 128, ShowPlan.Launch.leaning(Showcase.FINALE, lean));
+        for (ShowPlan.Act act : List.of(ShowPlan.Launch.leaning(Showcase.FINALE, 0), ShowPlan.Launch.leaning(Showcase.FINALE, -30),
+                new ShowPlan.Shell(Caliber.THIRTY_TWO_INCH, Showcase.FINALE, -60))) {
+            ShowPlan.Event rocket = new ShowPlan.Event(12_000, -127.99, 0.01, 128, act);
             ShowMessage one = new ShowMessage(ShowMessage.Kind.CHANGE, "a", 12_000, List.of(new ShowDraft.Change(ShowDraft.Kind.CHANGE, -1, rocket), new ShowDraft.Change(ShowDraft.Kind.REMOVE, 3, null)));
             byte[] data = one.encode();
             check(ShowMessage.decode(data, ShowMessage.MAX_FROM_EDITOR).equals(one), "rocket round trip");
@@ -494,11 +535,11 @@ class ShowTest {
             w.library.play("skybloom:" + show.getKey(), HOME, 0);
             int stars = plan.events().stream().mapToInt(e -> e.act().stars()).sum();
             w.run(plan.length() + 1);
-            check(w.bursts.size() + w.launches.size() == plan.events().size() && w.library.playing().isEmpty(), show.getKey() + " plays whole");
+            check(w.bursts.size() + w.launches.size() + w.shells.size() == plan.events().size() && w.library.playing().isEmpty(), show.getKey() + " plays whole");
             double seconds = plan.length() / 20.0;
             check(seconds >= 15 && seconds <= (show.getKey().equals("gallery") ? 60 : 40), show.getKey() + " takes " + seconds);
             // A finale: more in the last third than in the first.
-            int third = plan.length() / 3;
+            int third = plan.events().getLast().tick() / 3;
             long first = plan.events().stream().filter(e -> e.tick() < third).count(), last = plan.events().stream().filter(e -> e.tick() >= 2 * third).count();
             check(last > first, show.getKey() + " builds up: " + first + " then " + last);
             System.out.println("PASS " + show.getKey() + ": " + plan.events().size() + " events, " + stars + " stars, " + seconds + " s");
@@ -507,6 +548,7 @@ class ShowTest {
 
     public static void main(String[] args) {
         planAndLimits();
+        shells();
         places();
         names();
         playing();

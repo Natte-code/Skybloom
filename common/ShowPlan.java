@@ -24,16 +24,29 @@ public record ShowPlan(List<Event> events) {
     public static final double MAX_SPEED = 2;
     /** All events together on the wire, so that a show with many drawings still fits one message. */
     public static final int MAX_BYTES = 250_000;
-    /** Time after the last event for its sparks to go out, before a show ends or starts over. */
+    /** Time after an event for its sparks to go out, before a show ends or starts over. */
     public static final int REST_TICKS = 60;
+    /** The same after the largest shell, which also has to climb first. */
+    static final int MAX_REST_TICKS = 400;
+    /** Degrees a rocket or a shell may lean in the editor. */
+    public static final int MAX_LEAN = 60;
     /** Places are kept to a hundredth of a block and velocities to a thousandth, so that files stay readable. */
     private static final int COARSE = 100, FINE = 1000;
     public static final ShowPlan EMPTY = new ShowPlan(List.of());
 
     /** What an event does. */
-    public sealed interface Act permits Burst, Launch {
-        /** Stars it sends to clients, now or a little later. */
-        int stars();
+    public sealed interface Act permits Burst, Launch, Shell {
+        /** Every star in it; all of them are sent to clients, now or a little later. */
+        List<Star> all();
+
+        default int stars() {
+            return all().size();
+        }
+
+        /** Ticks from the event until its last sparks are out. */
+        default int rest() {
+            return REST_TICKS;
+        }
     }
 
     /** One star going off right there. Words and drawings are stars too. */
@@ -42,8 +55,8 @@ public record ShowPlan(List<Event> events) {
             new LaunchEvent(star.shape(), 0, 0, 0, 0, 0, star); // can be drawn
         }
 
-        @Override public int stars() {
-            return 1;
+        @Override public List<Star> all() {
+            return List.of(star);
         }
     }
 
@@ -93,14 +106,36 @@ public record ShowPlan(List<Event> events) {
             return 0.05 * ticks + 0.02 * ticks * (ticks + 1);
         }
 
-        @Override public int stars() {
-            return rocket.totalStars();
+        @Override public List<Star> all() {
+            return rocket.stages().stream().flatMap(List::stream).toList();
+        }
+    }
+
+    /**
+     * A shell thrown as by a mortar, which the show does not need to have standing there.
+     *
+     * @param lean degrees from straight up, to the audience's right
+     */
+    public record Shell(Caliber caliber, Rocket rocket, int lean) implements Act {
+        public Shell {
+            if (!caliber.isShell()) throw new IllegalArgumentException(caliber + " is no shell");
+            if (rocket.stages().isEmpty()) throw new IllegalArgumentException("a shell without stars");
+            rocket.stages().forEach(stage -> stage.forEach(Burst::new));
+            if (Math.abs(lean) > MAX_LEAN) throw new IllegalArgumentException("lean must be within " + MAX_LEAN + " but was " + lean);
+        }
+
+        @Override public List<Star> all() {
+            return rocket.stages().stream().flatMap(List::stream).toList();
+        }
+
+        @Override public int rest() {
+            return caliber.rise + (rocket.stages().size() - 1) * Rocket.STAGE_GAP_TICKS + (int) Math.ceil(REST_TICKS * caliber.life);
         }
     }
 
     /** One thing in a show. */
     public record Event(int tick, double right, double up, double forward, Act act) {
-        private static final int BURST = 0, LAUNCH = 1;
+        private static final int BURST = 0, LAUNCH = 1, SHELL = 2;
         private static final int FIXED_SIZE = 1 + Integer.BYTES + 3 * Short.BYTES;
 
         public Event {
@@ -125,24 +160,30 @@ public record ShowPlan(List<Event> events) {
 
         /** The star that says best what it is. */
         public Star face() {
-            return act instanceof Burst burst ? burst.star() : ((Launch) act).rocket().stages().getFirst().getFirst();
+            return act.all().getFirst();
         }
 
         int encodedSize() {
             if (act instanceof Burst burst) return FIXED_SIZE + burst.star().encodedSize();
-            int size = FIXED_SIZE + 3 * Short.BYTES + Short.BYTES + 3;
-            for (List<Star> stage : ((Launch) act).rocket().stages()) size += 1 + stage.stream().mapToInt(Star::encodedSize).sum();
+            Rocket rocket = act instanceof Shell shell ? shell.rocket() : ((Launch) act).rocket();
+            int size = FIXED_SIZE + (act instanceof Shell ? 2 : 3 * Short.BYTES) + Short.BYTES + 3;
+            for (List<Star> stage : rocket.stages()) size += 1 + stage.stream().mapToInt(Star::encodedSize).sum();
             return size;
         }
 
-        /** Kind (1), tick (4), place (3 x 2, hundredths), then a star, or a velocity (3 x 2, thousandths), a length (2) and a rocket. */
+        /**
+         * Kind (1), tick (4), place (3 x 2, hundredths), then a star, or a velocity
+         * (3 x 2, thousandths), a length (2) and a rocket, or a caliber (1), a lean (1), a length (2) and a rocket.
+         */
         void encode(ByteBuffer out) {
-            out.put((byte) (act instanceof Burst ? BURST : LAUNCH)).putInt(tick);
+            out.put((byte) (act instanceof Burst ? BURST : act instanceof Launch ? LAUNCH : SHELL)).putInt(tick);
             put(out, COARSE, right, up, forward);
             if (act instanceof Launch launch) {
                 put(out, FINE, launch.right(), launch.up(), launch.forward());
-                byte[] rocket = launch.rocket().encode();
-                out.putShort((short) rocket.length).put(rocket);
+                put(out, launch.rocket());
+            } else if (act instanceof Shell shell) {
+                out.put((byte) shell.caliber().ordinal()).put((byte) shell.lean());
+                put(out, shell.rocket());
             } else {
                 ((Burst) act).star().encode(out);
             }
@@ -154,16 +195,30 @@ public record ShowPlan(List<Event> events) {
                 int kind = in.get(), tick = in.getInt();
                 double[] place = get(in, COARSE);
                 if (kind == BURST) return new Event(tick, place[0], place[1], place[2], new Burst(Star.decode(in)));
+                if (kind == SHELL) {
+                    int caliber = in.get(), lean = in.get();
+                    if (caliber < 0 || caliber >= Caliber.values().length) throw new IllegalArgumentException("unknown caliber " + caliber);
+                    return new Event(tick, place[0], place[1], place[2], new Shell(Caliber.values()[caliber], rocket(in), lean));
+                }
                 if (kind != LAUNCH) throw new IllegalArgumentException("unknown kind of event " + kind);
                 double[] speed = get(in, FINE);
-                int length = in.getShort();
-                if (length < 0 || length > in.remaining()) throw new IllegalArgumentException("rocket of " + length + " bytes");
-                byte[] rocket = new byte[length];
-                in.get(rocket);
-                return new Event(tick, place[0], place[1], place[2], new Launch(Rocket.decode(rocket), speed[0], speed[1], speed[2]));
+                return new Event(tick, place[0], place[1], place[2], new Launch(rocket(in), speed[0], speed[1], speed[2]));
             } catch (BufferUnderflowException e) {
                 throw new IllegalArgumentException("truncated event", e);
             }
+        }
+
+        private static void put(ByteBuffer out, Rocket rocket) {
+            byte[] data = rocket.encode();
+            out.putShort((short) data.length).put(data);
+        }
+
+        private static Rocket rocket(ByteBuffer in) {
+            int length = in.getShort();
+            if (length < 0 || length > in.remaining()) throw new IllegalArgumentException("rocket of " + length + " bytes");
+            byte[] data = new byte[length];
+            in.get(data);
+            return Rocket.decode(data);
         }
 
         private static void put(ByteBuffer out, int parts, double... values) {
@@ -186,7 +241,7 @@ public record ShowPlan(List<Event> events) {
 
     /** Ticks from the start until it is over; 0 for an empty show. */
     public int length() {
-        return events.isEmpty() ? 0 : events.getLast().tick() + REST_TICKS;
+        return events.stream().mapToInt(event -> event.tick() + event.act().rest()).max().orElse(0);
     }
 
     private static double tidy(String what, double value, double most, int parts) {

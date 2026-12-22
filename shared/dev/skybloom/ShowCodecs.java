@@ -28,6 +28,7 @@ import java.util.function.Function;
 /**
  * Shows as readable data, the same in worlds, exported files and data packs:
  * {@code {"version":1,"events":[{"tick":20,"at":[0,25,30],"star":{...}},{"tick":60,"at":[0,0,30],"rocket":{...},"velocity":[0,1,0]}]}}.
+ * A rocket with {@code "shell":"eight_inch"} is a mortar shell, which can have a {@code "lean"} in degrees.
  * Whatever cannot be read is reported and left out, so that one bad event never costs the rest.
  */
 public final class ShowCodecs {
@@ -36,14 +37,17 @@ public final class ShowCodecs {
 
     private static final Codec<List<Double>> TRIPLE = Codec.DOUBLE.listOf(3, 3);
 
-    private record Parts(int tick, List<Double> at, Optional<Star> star, Optional<Rocket> rocket, Optional<List<Double>> velocity) {}
+    private record Parts(int tick, List<Double> at, Optional<Star> star, Optional<Rocket> rocket, Optional<List<Double>> velocity,
+                         Optional<String> shell, int lean) {}
 
     static final Codec<ShowPlan.Event> EVENT = RecordCodecBuilder.<Parts>create(i -> i.group(
         Codec.INT.fieldOf("tick").forGetter(Parts::tick),
         TRIPLE.fieldOf("at").forGetter(Parts::at),
         DesignCodecs.STAR.optionalFieldOf("star").forGetter(Parts::star),
         DesignCodecs.ROCKET.optionalFieldOf("rocket").forGetter(Parts::rocket),
-        TRIPLE.optionalFieldOf("velocity").forGetter(Parts::velocity)
+        TRIPLE.optionalFieldOf("velocity").forGetter(Parts::velocity),
+        Codec.STRING.optionalFieldOf("shell").forGetter(Parts::shell),
+        Codec.INT.optionalFieldOf("lean", 0).forGetter(Parts::lean)
     ).apply(i, Parts::new)).flatXmap(ShowCodecs::event, event -> DataResult.success(parts(event)));
 
     static final Codec<ShowPlace> PLACE = checked(RecordCodecBuilder.<Object[]>create(i -> i.group(
@@ -75,16 +79,32 @@ public final class ShowCodecs {
 
     private static DataResult<ShowPlan.Event> event(Parts p) {
         if (p.star().isPresent() == p.rocket().isPresent()) return DataResult.error(() -> "an event needs either a star or a rocket");
+        if (p.shell().isPresent()) {
+            if (p.rocket().isEmpty() || p.velocity().isPresent()) return DataResult.error(() -> "a shell needs a rocket and no velocity");
+            Optional<Caliber> caliber = Caliber.SHELLS.stream().filter(c -> name(c).equals(p.shell().get())).findFirst();
+            if (caliber.isEmpty()) return DataResult.error(() -> "there is no shell " + p.shell().get());
+            return attempt(() -> new ShowPlan.Event(p.tick(), p.at().get(0), p.at().get(1), p.at().get(2),
+                new ShowPlan.Shell(caliber.get(), p.rocket().get(), p.lean())));
+        }
         List<Double> v = p.velocity().orElse(List.of(0.0, 0.0, 0.0));
         return attempt(() -> new ShowPlan.Event(p.tick(), p.at().get(0), p.at().get(1), p.at().get(2), p.star().isPresent()
             ? new ShowPlan.Burst(p.star().get()) : new ShowPlan.Launch(p.rocket().get(), v.get(0), v.get(1), v.get(2))));
     }
 
     private static Parts parts(ShowPlan.Event e) {
+        List<Double> at = List.of(e.right(), e.up(), e.forward());
+        if (e.act() instanceof ShowPlan.Shell shell) {
+            return new Parts(e.tick(), at, Optional.empty(), Optional.of(shell.rocket()), Optional.empty(), Optional.of(name(shell.caliber())), shell.lean());
+        }
         ShowPlan.Launch launch = e.act() instanceof ShowPlan.Launch l ? l : null;
-        return new Parts(e.tick(), List.of(e.right(), e.up(), e.forward()), launch == null ? Optional.of(e.face()) : Optional.empty(),
+        return new Parts(e.tick(), at, launch == null ? Optional.of(e.face()) : Optional.empty(),
             launch == null ? Optional.empty() : Optional.of(launch.rocket()),
-            launch == null || launch.straightUp() ? Optional.empty() : Optional.of(List.of(launch.right(), launch.up(), launch.forward())));
+            launch == null || launch.straightUp() ? Optional.empty() : Optional.of(List.of(launch.right(), launch.up(), launch.forward())),
+            Optional.empty(), 0);
+    }
+
+    private static String name(Caliber caliber) {
+        return caliber.name().toLowerCase(java.util.Locale.ROOT);
     }
 
     /**

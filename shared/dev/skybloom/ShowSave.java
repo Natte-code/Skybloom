@@ -43,6 +43,8 @@ public final class ShowSave {
 
         @Override public void launch(String dimension, ShowPlan.Launch launch, double[] at, double[] velocity) {}
 
+        @Override public void shell(String dimension, ShellEvent event) {}
+
         @Override public void send(java.util.UUID player, ShowMessage message) {}
     };
 

@@ -209,7 +209,8 @@ loot tables `skybloom:cakes/<rarity>`.
 
 ## The mortar
 
-The mortar fires shells of five sizes and can be loaded again.
+A mortar can be loaded again and again. The small one fires shells up to eight inches, the large one
+all five sizes.
 
 | Shell | Thrown by | Width against a rocket | Height |
 |---|---|---|---|
@@ -220,6 +221,7 @@ The mortar fires shells of five sizes and can be loaded again.
 | Thirty-two-inch | 3 TNT + 1 diamond | 6.5 times | 110 blocks |
 
 - **Mortar**: four copper ingots and two iron ingots around smooth stone, see the recipe book.
+- **Large mortar**: four copper blocks around a mortar, on three iron ingots. A block and a half tall.
 - **Shell**: paper + string + one to three stars + what throws it, above. Makes two, or one of the two largest.
 
 Use a shell on the mortar or let a hopper load it, then light it like a cake. Redstone
@@ -236,17 +238,17 @@ finished star, rocket and shell of each size for every shape, and every cake tha
 ## Conduct a show
 
 A show is a list of events, each at its own time and place: a rocket takes off, a star
-bursts, or a word or drawing lights up. Build one with commands or in the editor; both
+bursts, a mortar shell of any size goes up, or a word or drawing lights up. Build one with commands or in the editor; both
 change the same show. Everything here needs cheats (permission level 2) and also works in
 command blocks, functions and `execute`.
 
 Four finished shows come with the mod: `skybloom:opening_night` (28 s), `skybloom:winter_sky`
-(34 s), `skybloom:grand_finale` (19 s) and `skybloom:gallery`, every shape once. Try
+(34 s), `skybloom:grand_finale` (22 s, with a sixteen-inch shell at the end) and `skybloom:gallery`, every shape once. Try
 `/skybloom show play skybloom:opening_night`; it plays in front of you, the way you look.
 
 **Your first show**: stand where the audience will be, look at the sky they will see and type
 `/skybloom show create party`. Then `/skybloom show edit party` in Creative opens the editor.
-Hold a star or rocket, click a time and press *Add held*. Drag the marks along the time axis,
+Hold a star, rocket or shell, click a time and press *Add held*. Drag the marks along the time axis,
 drag the dots in the dark window, or click a number and type. Space previews from the cursor;
 *Play in world* does it for real. Several people can edit the same show at once.
 
@@ -254,11 +256,11 @@ drag the dots in the dark window, or click a number and type. Space previews fro
 | --- | --- |
 | `point set <name> [<pos>]`, `point remove <name>`, `point list` | Remember places by name |
 | `launch <shape>` | A burst 12 blocks above you, see above |
-| `explode <shape or hand> [<pos> or at <point>]` | A burst exactly there. `hand` is the star, rocket or blueprint you hold |
+| `explode <shape or hand> [<pos> or at <point>]` | A burst exactly there. `hand` is the star, rocket, shell or blueprint you hold |
 | `text [<colors>] <words>` | Writes up to 16 characters: `text HELLO`, `text red,yellow HELLO`, `text #ff8800 HELLO` |
 | `show` | The gallery, in front of you |
 | `show create <name> [<pos> or at <point>]` | An empty show for an audience there, facing your way (to the nearest quarter turn) |
-| `show add <name> <time> <shape or hand> [<pos> or at <point>]` | Adds a burst, or lets the held rocket take off, where you stand or there. Time is `2.5s` or `50t` |
+| `show add <name> <time> <shape or hand> [<pos> or at <point>]` | Adds a burst, or lets the held rocket or shell take off, where you stand or there. Time is `2.5s` or `50t` |
 | `show add <name> <time> aimed [<pos> or at <point>]` | The held rocket, flying straight the way you look |
 | `show add <name> <time> text [<colors>] <words>` | Adds words where you stand |
 | `show remove <name> <number>`, `show info <name> [<page>]`, `show list` | Numbers are those `info` shows |
@@ -282,11 +284,14 @@ drag the dots in the dark window, or click a number and type. Space previews fro
 ```json
 {"version": 1, "events": [
   {"tick": 20, "at": [0, 25, 30], "star": {"shape": "heart", "colors": ["red", "pink"]}},
-  {"tick": 60, "at": [-10, 0, 30], "rocket": {"flight": 2, "stages": [[{"shape": "ring", "colors": ["blue"]}]]}, "velocity": [0.2, 0.8, 0]}
+  {"tick": 60, "at": [-10, 0, 30], "rocket": {"flight": 2, "stages": [[{"shape": "ring", "colors": ["blue"]}]]}, "velocity": [0.2, 0.8, 0]},
+  {"tick": 90, "at": [0, 0, 40], "rocket": {"flight": 3, "stages": [[{"shape": "peony", "colors": ["yellow"]}]]}, "shell": "sixteen_inch", "lean": 10}
 ]}
 ```
 
 `at` is right, up and forward from the audience, in blocks. Without a `velocity` a rocket climbs as if lit by hand.
+With a `shell`, `three_inch` to `thirty_two_inch`, it is thrown as by a mortar and can `lean` up to 60 degrees to the right, or to
+the left with a minus. No mortar has to stand there.
 
 ## Your settings
 

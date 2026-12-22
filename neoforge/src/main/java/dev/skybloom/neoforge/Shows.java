@@ -4,6 +4,8 @@ import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.serialization.Dynamic;
 import dev.skybloom.LaunchEvent;
+import dev.skybloom.Rocket;
+import dev.skybloom.ShellEvent;
 import dev.skybloom.ShowCodecs;
 import dev.skybloom.ShowCommands;
 import dev.skybloom.ShowLibrary;
@@ -176,6 +178,12 @@ public final class Shows implements ShowCommands.Host<CommandSourceStack> {
     }
 
     @Override
+    public void shell(String dimension, ShellEvent event) {
+        ServerLevel level = level(dimension);
+        if (level != null) Shells.fire(level, () -> event);
+    }
+
+    @Override
     public void send(UUID player, ShowMessage message) {
         ServerPlayer to = server.getPlayerList().getPlayer(player);
         if (to != null && hasEditor(to)) PacketDistributor.sendToPlayer(to, new ShowPayload(ShowPayload.VIEW, message.encode()));
@@ -218,14 +226,17 @@ public final class Shows implements ShowCommands.Host<CommandSourceStack> {
         return source.getEntity() instanceof LivingEntity holder ? held(holder) : null;
     }
 
-    /** The design of the star, rocket or blueprint in the main hand, or else in the other. */
+    /** The design of the star, rocket, shell or blueprint in the main hand, or else in the other. */
     public static Object held(LivingEntity holder) {
         Object design = design(holder.getMainHandItem());
         return design != null ? design : design(holder.getOffhandItem());
     }
 
     private static Object design(ItemStack stack) {
-        Object rocket = stack.get(SkybloomItems.ROCKET_DESIGN.get());
+        Rocket rocket = stack.get(SkybloomItems.ROCKET_DESIGN.get());
+        if (stack.getItem() instanceof SkybloomCakes.ShellItem shell) {
+            return rocket == null || rocket.stages().isEmpty() ? null : new ShowPlan.Shell(shell.caliber, rocket, 0);
+        }
         return rocket != null ? rocket : stack.get(SkybloomItems.STAR_DESIGN.get());
     }
 

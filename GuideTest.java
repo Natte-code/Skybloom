@@ -29,7 +29,7 @@ public final class GuideTest {
             GuideResources.LIFTS.get(caliber).forEach(item -> grid.add(Crafting.Slot.of(item)));
             var made = CakeCrafting.shell(grid).orElseThrow();
             assert made.caliber() == caliber && made.count() == (caliber.ordinal() >= Caliber.SIXTEEN_INCH.ordinal() ? 1 : 2) : made;
-            assert shells.contains(GuideResources.inches(caliber) + " inch: ") : caliber;
+            assert shells.contains(caliber.inches() + " inch: ") : caliber;
         }
 
         Path root = Files.createTempDirectory("guide");

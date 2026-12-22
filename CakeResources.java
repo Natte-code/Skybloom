@@ -10,6 +10,8 @@ class CakeResources {
         {"block.skybloom.large_cake", "Large Firework Cake"},
         {"block.skybloom.grand_cake", "Grand Firework Cake"},
         {"block.skybloom.mortar", "Firework Mortar"},
+        {"block.skybloom.large_mortar", "Large Firework Mortar"},
+        {"mortar.skybloom.too_small", "This shell needs a large mortar"},
         {"item.skybloom.three_inch_shell", "Three-Inch Shell"},
         {"item.skybloom.five_inch_shell", "Five-Inch Shell"},
         {"item.skybloom.eight_inch_shell", "Eight-Inch Shell"},
@@ -34,19 +36,11 @@ class CakeResources {
     static void write(Path root) throws Exception {
         for (String kind : List.of("cake", "shell"))
             Generate.write(root, "data/skybloom/recipe/" + kind + ".json", "{\"type\":\"skybloom:" + kind + "\",\"category\":\"misc\"}");
-        Generate.write(root, "data/skybloom/recipe/mortar.json",
-            "{\"type\":\"minecraft:crafting_shaped\",\"category\":\"misc\",\"pattern\":[\"C C\",\"C C\",\"ISI\"],\"key\":{"
-                + "\"C\":{\"item\":\"minecraft:copper_ingot\"},\"I\":{\"item\":\"minecraft:iron_ingot\"},"
-                + "\"S\":{\"item\":\"minecraft:smooth_stone\"}},\"result\":{\"id\":\"skybloom:mortar\",\"count\":1}}");
-        Generate.write(root, "data/skybloom/advancement/recipes/mortar.json",
-            "{\"parent\":\"minecraft:recipes/root\",\"criteria\":{\"has_gunpowder\":{\"trigger\":"
-                + "\"minecraft:inventory_changed\",\"conditions\":{\"items\":[{\"items\":\"minecraft:gunpowder\"}]}}},"
-                + "\"requirements\":[[\"has_gunpowder\"]],\"rewards\":{\"recipes\":[\"skybloom:mortar\"]}}");
-        Generate.write(root, "data/minecraft/tags/block/mineable/pickaxe.json", "{\"values\":[\"skybloom:mortar\"]}");
-
-        Generate.write(root, "data/skybloom/loot_table/blocks/mortar.json", drop("mortar", "", ""));
-        Generate.write(root, "assets/skybloom/blockstates/mortar.json", "{\"variants\":{"
-            + "\"loaded=false\":{\"model\":\"skybloom:block/mortar\"},\"loaded=true\":{\"model\":\"skybloom:block/mortar_loaded\"}}}");
+        mortar(root, "mortar", "minecraft:gunpowder", "\"pattern\":[\"C C\",\"C C\",\"ISI\"],\"key\":{"
+            + "\"C\":{\"item\":\"minecraft:copper_ingot\"},\"I\":{\"item\":\"minecraft:iron_ingot\"},\"S\":{\"item\":\"minecraft:smooth_stone\"}}");
+        mortar(root, "large_mortar", "skybloom:mortar", "\"pattern\":[\"C C\",\"CMC\",\"III\"],\"key\":{"
+            + "\"C\":{\"item\":\"minecraft:copper_block\"},\"I\":{\"item\":\"minecraft:iron_ingot\"},\"M\":{\"item\":\"skybloom:mortar\"}}");
+        Generate.write(root, "data/minecraft/tags/block/mineable/pickaxe.json", "{\"values\":[\"skybloom:mortar\",\"skybloom:large_mortar\"]}");
         for (Cake.Size size : Cake.Size.values()) {
             // The design stays with the box, and a box already burning is gone.
             Generate.write(root, "data/skybloom/loot_table/blocks/" + size.id() + ".json", drop(size.id(),
@@ -67,6 +61,19 @@ class CakeResources {
             Generate.write(root, "data/skybloom/loot_table/cakes/" + name(rarity) + ".json",
                 "{\"type\":\"minecraft:chest\",\"pools\":[{\"rolls\":1,\"entries\":[\n" + entries + "\n]}]}");
         }
+    }
+
+    /** @param unlock what a player must have had to find it in the recipe book */
+    private static void mortar(Path root, String id, String unlock, String recipe) throws Exception {
+        Generate.write(root, "data/skybloom/recipe/" + id + ".json", "{\"type\":\"minecraft:crafting_shaped\",\"category\":\"misc\"," + recipe
+            + ",\"result\":{\"id\":\"skybloom:" + id + "\",\"count\":1}}");
+        Generate.write(root, "data/skybloom/advancement/recipes/" + id + ".json",
+            "{\"parent\":\"minecraft:recipes/root\",\"criteria\":{\"has_ingredient\":{\"trigger\":"
+                + "\"minecraft:inventory_changed\",\"conditions\":{\"items\":[{\"items\":\"" + unlock + "\"}]}}},"
+                + "\"requirements\":[[\"has_ingredient\"]],\"rewards\":{\"recipes\":[\"skybloom:" + id + "\"]}}");
+        Generate.write(root, "data/skybloom/loot_table/blocks/" + id + ".json", drop(id, "", ""));
+        Generate.write(root, "assets/skybloom/blockstates/" + id + ".json", "{\"variants\":{"
+            + "\"loaded=false\":{\"model\":\"skybloom:block/" + id + "\"},\"loaded=true\":{\"model\":\"skybloom:block/" + id + "_loaded\"}}}");
     }
 
     private static String drop(String block, String functions, String condition) {

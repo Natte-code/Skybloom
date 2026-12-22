@@ -2,7 +2,6 @@ package dev.skybloom;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
@@ -42,6 +41,9 @@ public final class ShowLibrary {
 
         /** @param velocity in the world, or null for a rocket that climbs by itself */
         void launch(String dimension, ShowPlan.Launch launch, double[] at, double[] velocity);
+
+        /** A shot from a mortar that is not there. */
+        void shell(String dimension, ShellEvent event);
 
         void send(UUID player, ShowMessage message);
     }
@@ -265,7 +267,12 @@ public final class ShowLibrary {
             stage.launch(place.dimension(), launch, at, launch.straightUp() ? null : place.direction(launch.right(), launch.up(), launch.forward()));
             return;
         }
-        Star star = ((ShowPlan.Burst) event.act()).star();
+        if (event.act() instanceof ShowPlan.Shell shell) {
+            ShellEvent.salvo(shell.caliber(), shell.rocket(), at[0], at[1], at[2], place.yaw(), shell.lean(), stage.time(place.dimension()))
+                .forEach(shot -> stage.shell(place.dimension(), shot));
+            return;
+        }
+        Star star = event.face();
         try {
             stage.burst(place.dimension(), new LaunchEvent(star.shape(), at[0], at[1], at[2], stage.time(place.dimension()) + 1, 0, star));
         } catch (IllegalArgumentException outsideTheWorld) {
@@ -273,8 +280,20 @@ public final class ShowLibrary {
         }
     }
 
-    /** Sets off a star, or all of a rocket, right there and now. */
+    /** Sets off a star, or all of a rocket or shell, right there and now. */
     public void explode(ShowPlace place, Object design, Stage stage) {
+        if (design instanceof ShowPlan.Shell shell) {
+            List<ShellEvent> shots = new ArrayList<>();
+            try {
+                // Half a block below, so that it has a way to come from.
+                for (Star star : shell.all()) shots.add(ShellEvent.fire(shell.caliber(), star, place.x(), place.y() - 0.5, place.z(), 0, 0, 0.5, stage.time(place.dimension()), 1));
+            } catch (IllegalArgumentException outsideTheWorld) {
+                throw new IllegalArgumentException("nothing of that can burst there");
+            }
+            if (!allows(shots.size(), stage.tick())) throw new IllegalArgumentException("too many bursts, try again in a second");
+            shots.forEach(shot -> stage.shell(place.dimension(), shot));
+            return;
+        }
         Rocket rocket = design instanceof Star star ? Rocket.single(1, List.of(star)) : (Rocket) design;
         long time = stage.time(place.dimension());
         List<LaunchEvent> events = Volley.of(rocket, place.x(), place.y(), place.z(), 0, 0, 0, time + 1);
@@ -343,11 +362,13 @@ public final class ShowLibrary {
     }
 
     public static String describe(ShowPlan.Event event) {
-        StringBuilder text = new StringBuilder(seconds(event.tick())).append(event.act() instanceof ShowPlan.Launch ? ": rocket, " : ": ");
-        Collection<Star> stars = event.act() instanceof ShowPlan.Launch launch
-            ? launch.rocket().stages().stream().flatMap(List::stream).toList() : List.of(event.face());
+        StringBuilder text = new StringBuilder(seconds(event.tick())).append(switch (event.act()) {
+            case ShowPlan.Launch launch -> ": rocket, ";
+            case ShowPlan.Shell shell -> ": " + shell.caliber().inches() + "-inch shell, ";
+            case ShowPlan.Burst burst -> ": ";
+        });
         String separator = "";
-        for (Star star : stars) {
+        for (Star star : event.act().all()) {
             text.append(separator).append(Shapes.key(star.shape()));
             if (Shapes.isWord(star.shape()) && star.shape() != Shapes.DRAWING) text.append(" \"").append(star.text()).append('"');
             separator = " + ";

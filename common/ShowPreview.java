@@ -13,7 +13,8 @@ final class ShowPreview {
     /** Blocks around the outermost events, for their bursts. */
     private static final double MARGIN = 14, LEAST_WIDE = 40, LEAST_HIGH = 50;
 
-    private record Burst(TablePreview sparks, double right, double up) {}
+    /** @param spread times as wide as a rocket's */
+    private record Burst(TablePreview sparks, double right, double up, double spread) {}
 
     private static final class Flight {
         final ShowPlan.Event event;
@@ -38,29 +39,52 @@ final class ShowPreview {
         wide = LEAST_WIDE;
         high = LEAST_HIGH;
         for (ShowPlan.Event event : plan.events()) {
-            double[] end = event.act() instanceof ShowPlan.Launch launch ? place(event, launch.lifetime()) : place(event, 0);
-            wide = Math.max(wide, Math.max(Math.abs(event.right()), Math.abs(end[0])) + MARGIN);
-            high = Math.max(high, Math.max(event.up(), end[1]) + MARGIN);
+            double[] end = place(event, flies(event));
+            double margin = MARGIN * spread(event);
+            wide = Math.max(wide, Math.max(Math.abs(event.right()), Math.abs(end[0]) + margin));
+            high = Math.max(high, Math.max(event.up(), end[1] + margin));
         }
+    }
+
+    /** Ticks before it bursts. */
+    private static int flies(ShowPlan.Event event) {
+        return switch (event.act()) {
+            case ShowPlan.Launch launch -> launch.lifetime();
+            case ShowPlan.Shell shell -> shell.caliber().rise;
+            case ShowPlan.Burst burst -> 0;
+        };
+    }
+
+    private static double spread(ShowPlan.Event event) {
+        return event.act() instanceof ShowPlan.Shell shell ? shell.caliber().spread : 1;
     }
 
     /** Where it is so many ticks after it starts: right and up. */
     static double[] place(ShowPlan.Event event, double age) {
+        if (event.act() instanceof ShowPlan.Shell shell) {
+            double way = shell.caliber().height * ShellEvent.progress(age, shell.caliber().rise), lean = Math.toRadians(shell.lean());
+            return new double[] {event.right() + Math.sin(lean) * way, event.up() + Math.cos(lean) * way};
+        }
         if (!(event.act() instanceof ShowPlan.Launch launch)) return new double[] {event.right(), event.up()};
         if (launch.straightUp()) return new double[] {event.right(), event.up() + ShowPlan.Launch.climb(age)};
         return new double[] {event.right() + launch.right() * age, event.up() + launch.up() * age};
     }
 
     void start(ShowPlan.Event event) {
-        if (event.act() instanceof ShowPlan.Launch) flights.add(new Flight(event));
-        else burst(((ShowPlan.Burst) event.act()).star(), place(event, 0));
+        if (flies(event) > 0) flights.add(new Flight(event));
+        else burst(event, 0);
     }
 
-    private void burst(Object design, double[] at) {
+    private void burst(ShowPlan.Event event, int age) {
+        double[] at = place(event, age);
         TablePreview sparks = new TablePreview();
-        sparks.show(design);
+        sparks.show(switch (event.act()) {
+            case ShowPlan.Launch launch -> launch.rocket();
+            case ShowPlan.Shell shell -> shell.rocket();
+            case ShowPlan.Burst burst -> burst.star();
+        });
         sparks.tick();
-        bursts.add(new Burst(sparks, at[0], at[1]));
+        bursts.add(new Burst(sparks, at[0], at[1], spread(event)));
         if (bursts.size() > MAX_BURSTS) bursts.removeFirst();
         thin();
     }
@@ -74,10 +98,9 @@ final class ShowPreview {
         bursts.forEach(burst -> burst.sparks().tick());
         bursts.removeIf(burst -> burst.sparks().count() == 0);
         for (Flight flight : List.copyOf(flights)) {
-            ShowPlan.Launch launch = (ShowPlan.Launch) flight.event.act();
-            if (++flight.age < launch.lifetime()) continue;
+            if (++flight.age < flies(flight.event)) continue;
             flights.remove(flight);
-            burst(launch.rocket(), place(flight.event, flight.age));
+            burst(flight.event, flight.age);
         }
         thin();
     }
@@ -97,7 +120,7 @@ final class ShowPreview {
         double scale = scale(width, height);
         for (Burst burst : bursts) {
             double[] at = pixel(burst.right(), burst.up(), width, height);
-            burst.sparks().paint(c, at[0], at[1], scale, left, top, width, height, partial);
+            burst.sparks().paint(c, at[0], at[1], scale * burst.spread(), left, top, width, height, partial);
         }
         for (Flight flight : flights) {
             for (int back = 0; back < 4; back++) {

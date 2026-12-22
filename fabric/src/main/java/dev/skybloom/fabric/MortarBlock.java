@@ -19,6 +19,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.BooleanProperty;
 import net.minecraft.state.property.Properties;
+import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.ItemActionResult;
@@ -30,23 +31,35 @@ import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 
-/** A steel tube for one shell at a time, of any size. Unlike a cake it is loaded again and again. */
+/** A steel tube for one shell at a time; only a large one takes the largest. Unlike a cake it is loaded again and again. */
 final class MortarBlock extends BlockWithEntity {
-    private static final MapCodec<MortarBlock> CODEC = createCodec(MortarBlock::new);
-    private static final VoxelShape SHAPE = createCuboidShape(3, 0, 3, 13, 14, 13);
-    static final double HEIGHT = 14 / 16.0;
+    private static final VoxelShape SMALL = createCuboidShape(3, 0, 3, 13, 14, 13), LARGE = createCuboidShape(0, 0, 0, 16, 24, 16);
 
     static final BooleanProperty LIT = Properties.LIT;
     static final BooleanProperty POWERED = Properties.POWERED;
     static final BooleanProperty LOADED = BooleanProperty.of("loaded");
 
-    MortarBlock(Settings settings) {
+    private final boolean large;
+    private final MapCodec<MortarBlock> codec;
+
+    MortarBlock(boolean large, Settings settings) {
         super(settings);
+        this.large = large;
+        codec = createCodec(same -> new MortarBlock(large, same));
         setDefaultState(getDefaultState().with(LIT, false).with(POWERED, false).with(LOADED, false));
     }
 
     @Override protected MapCodec<MortarBlock> getCodec() {
-        return CODEC;
+        return codec;
+    }
+
+    /** Blocks from the ground to its mouth. */
+    double height() {
+        return large ? 1.5 : 14 / 16.0;
+    }
+
+    boolean takes(ItemStack stack) {
+        return MortarBlockEntity.isShell(stack) && (large || !((SkybloomCakes.ShellItem) stack.getItem()).caliber.isLarge());
     }
 
     @Override protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
@@ -59,7 +72,7 @@ final class MortarBlock extends BlockWithEntity {
     }
 
     @Override protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-        return SHAPE;
+        return large ? LARGE : SMALL;
     }
 
     @Override protected BlockRenderType getRenderType(BlockState state) {
@@ -103,6 +116,10 @@ final class MortarBlock extends BlockWithEntity {
                                                        PlayerEntity player, Hand hand, BlockHitResult hit) {
         if (Fuse.isLighter(stack)) {
             return Fuse.use(stack, world, pos, player, hand, state.get(LOADED) && !state.get(LIT));
+        }
+        if (MortarBlockEntity.isShell(stack) && !takes(stack)) {
+            if (!world.isClient) player.sendMessage(Text.translatable("mortar.skybloom.too_small"), true);
+            return ItemActionResult.CONSUME;
         }
         if (!MortarBlockEntity.isShell(stack) || state.get(LOADED) || state.get(LIT)) {
             return super.onUseWithItem(stack, state, world, pos, player, hand, hit);

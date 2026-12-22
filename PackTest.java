@@ -79,7 +79,7 @@ class PackTest {
             .forEach(recipes::add);
         List<Patterns.Pattern> patterns = new ArrayList<>(Patterns.ALL);
         patterns.addAll(Patterns.OWN);
-        assert recipes.size() == patterns.size() + 4 + 3 + 2 : recipes; // the last two are the launch rack and the guide
+        assert recipes.size() == patterns.size() + 4 + 3 + 3 : recipes; // the last three are the large mortar, the launch rack and the guide
         for (Patterns.Pattern p : patterns) {
             String recipe = text(jar, "data/skybloom/recipe/" + p.key() + "_pattern.json").strip();
             assert recipe.equals("{\"type\":\"minecraft:crafting_shapeless\",\"category\":\"misc\",\"ingredients\":["
@@ -135,16 +135,16 @@ class PackTest {
     static void cakes(JarFile jar, Set<String> keys) throws Exception {
         for (String kind : List.of("cake", "shell"))
             assert text(jar, "data/skybloom/recipe/" + kind + ".json").contains("\"skybloom:" + kind + "\"");
-        assert text(jar, "data/skybloom/recipe/mortar.json").contains("\"skybloom:mortar\"");
-        assert text(jar, "data/skybloom/advancement/recipes/mortar.json").contains("\"skybloom:mortar\"");
-        assert text(jar, "data/minecraft/tags/block/mineable/pickaxe.json").contains("\"skybloom:mortar\"");
-        List<String> blocks = new ArrayList<>(List.of("mortar"));
+        List<String> blocks = new ArrayList<>(List.of("mortar", "large_mortar"));
+        for (String mortar : blocks) for (String file : List.of("recipe/", "advancement/recipes/"))
+            assert text(jar, "data/skybloom/" + file + mortar + ".json").contains("\"skybloom:" + mortar + "\"") : mortar;
+        for (String mortar : blocks) assert text(jar, "data/minecraft/tags/block/mineable/pickaxe.json").contains("\"skybloom:" + mortar + "\"");
         for (Cake.Size size : Cake.Size.values()) blocks.add(size.id());
         for (String block : blocks) {
             assert keys.contains("block.skybloom." + block);
             String drop = text(jar, "data/skybloom/loot_table/blocks/" + block + ".json");
             assert drop.contains("\"name\":\"skybloom:" + block + "\"") : drop;
-            assert block.equals("mortar") || drop.contains("\"lit\":\"false\"") && drop.contains("\"skybloom:cake\"") : drop;
+            assert block.endsWith("mortar") || drop.contains("\"lit\":\"false\"") && drop.contains("\"skybloom:cake\"") : drop;
             assert text(jar, "assets/skybloom/models/item/" + block + ".json").contains("\"skybloom:block/" + block + "\"");
             var models = java.util.regex.Pattern.compile("\"model\":\"skybloom:(block/[a-z_]+)\"")
                 .matcher(text(jar, "assets/skybloom/blockstates/" + block + ".json"));
@@ -154,7 +154,7 @@ class PackTest {
                     .matcher(text(jar, "assets/skybloom/models/" + models.group(1) + ".json"));
                 while (textures.find()) texture(jar, textures.group(1));
             }
-            assert found == (block.equals("mortar") ? 2 : 4) : block;
+            assert found == (block.endsWith("mortar") ? 2 : 4) : block;
         }
         for (Caliber caliber : Caliber.SHELLS) {
             item(jar, caliber.item, caliber.item);
@@ -353,7 +353,7 @@ class PackTest {
                     && !content.contains("_pattern\"") && !content.contains("pyrotechnic_table")
                     && !content.contains("skybloom:blueprint") && !content.contains(" skybloom:star ")
                     && !content.contains(" skybloom:rocket ")
-                    && !content.contains("_cake") && !content.contains("skybloom:mortar") && !content.contains("launch_rack") && !content.contains("_shell") : rel;
+                    && !content.contains("_cake") && !content.contains("skybloom:mortar") && !content.contains("large_mortar") && !content.contains("launch_rack") && !content.contains("_shell") : rel;
             }
         }
     }

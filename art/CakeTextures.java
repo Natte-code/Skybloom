@@ -54,11 +54,47 @@ final class CakeTextures {
         model("block/mortar_loaded", textures + tube + ",{\"from\":[5,2,5],\"to\":[11,10,11],\"faces\":{\"up\":{\"uv\":[2,2,14,14],\"texture\":\"#shell\"}}}]}");
         model("item/mortar", "{\"parent\":\"skybloom:block/mortar\"}");
 
+        BufferedImage iron = filled(METAL_DARK);
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++)
+            iron.setRGB(x, y, y % 8 == 7 ? 0xFF2C2E31 : x % 8 == 1 && y % 8 == 3 ? METAL_LIGHT : x % 8 == 0 ? 0xFF54585C : x % 8 == 7 ? 0xFF3A3D41 : METAL_DARK);
+        write("block/large_mortar", iron);
+        BufferedImage band = filled(COPPER);
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++)
+            if (y % 3 == 0) band.setRGB(x, y, COPPER_LIGHT); else if (y % 3 == 2) band.setRGB(x, y, 0xFF8A4F30);
+        write("block/large_mortar_band", band);
+        // One and a half blocks tall, in pieces no taller than a picture.
+        StringJoiner parts = new StringJoiner(",");
+        parts.add(part("metal", 0, 0, 0, 16, 3, 16));
+        for (int[] y : new int[][] {{3, 12}, {12, 24}}) ring(parts, "metal", 1, 3, y[0], y[1]);
+        for (int[] y : new int[][] {{9, 12}, {21, 24}}) ring(parts, "band", 0, 1, y[0], y[1]);
+        String large = "{\"parent\":\"minecraft:block/block\",\"textures\":{\"particle\":\"skybloom:block/large_mortar\",\"metal\":\"skybloom:block/large_mortar\",\"band\":\"skybloom:block/large_mortar_band\",\"shell\":\"skybloom:block/mortar_shell\"},"
+            + "\"display\":{\"gui\":{\"rotation\":[30,225,0],\"translation\":[0,-2,0],\"scale\":[0.48,0.48,0.48]}},\"elements\":[" + parts;
+        model("block/large_mortar", large + "]}");
+        model("block/large_mortar_loaded", large + ",{\"from\":[4,3,4],\"to\":[12,19,12],\"faces\":{\"up\":{\"uv\":[1,1,15,15],\"texture\":\"#shell\"}}}]}");
+        model("item/large_mortar", "{\"parent\":\"skybloom:block/large_mortar\"}");
+
         shell("three_inch_shell", 3.7);
         shell("five_inch_shell", 4.9);
         shell("eight_inch_shell", 6.2);
         shell("sixteen_inch_shell", 6.8, 0xFFD96A5A, 0xFFB03A34, 0xFF74242A);
         shell("thirty_two_inch_shell", 7.4, 0xFF6E63B8, 0xFF433A86, 0xFF2A2458);
+    }
+
+    /** Four walls around the middle, this far in from the block's edge. */
+    private static void ring(StringJoiner parts, String texture, int in, int thick, int bottom, int top) {
+        int out = 16 - in;
+        parts.add(part(texture, in, bottom, in, out, top, in + thick)).add(part(texture, in, bottom, out - thick, out, top, out));
+        parts.add(part(texture, in, bottom, in + thick, in + thick, top, out - thick)).add(part(texture, out - thick, bottom, in + thick, out, top, out - thick));
+    }
+
+    /** With its own places in the picture, since what is above the block would fall outside it. */
+    private static String part(String texture, int x0, int y0, int z0, int x1, int y1, int z1) {
+        StringJoiner faces = new StringJoiner(",");
+        for (String face : new String[] {"north", "south", "west", "east", "up", "down"}) {
+            boolean flat = face.equals("up") || face.equals("down"), across = face.equals("west") || face.equals("east");
+            faces.add("\"" + face + "\":{\"uv\":[" + (across ? z0 : x0) + "," + (flat ? z0 : 0) + "," + (across ? z1 : x1) + "," + (flat ? z1 : y1 - y0) + "],\"texture\":\"#" + texture + "\"}");
+        }
+        return "{\"from\":[" + x0 + "," + y0 + "," + z0 + "],\"to\":[" + x1 + "," + y1 + "," + z1 + "],\"faces\":{" + faces + "}}";
     }
 
     private static void shell(String name, double radius) throws Exception {

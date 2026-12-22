@@ -2,6 +2,8 @@ package dev.skybloom;
 
 import java.nio.BufferUnderflowException;
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * One shot from a cake or a mortar: where it leaves, where it bursts and when. The server sends
@@ -46,6 +48,21 @@ public record ShellEvent(Caliber caliber, Star star, double fromX, double fromY,
         double side = Math.sin(lean) * height;
         return new ShellEvent(caliber, star, x, y, z, x - Math.cos(turn) * side, y + Math.cos(lean) * height,
             z - Math.sin(turn) * side, now, rise);
+    }
+
+    /** Everything in a mortar's shell, leaning like {@link #fire}. What would leave the world is left out. */
+    public static List<ShellEvent> salvo(Caliber caliber, Rocket shell, double x, double y, double z, double yaw, double tilt, long now) {
+        List<ShellEvent> shots = new ArrayList<>();
+        for (int stage = 0; stage < shell.stages().size(); stage++) {
+            for (Star star : shell.stages().get(stage)) {
+                try {
+                    shots.add(fire(caliber, star, x, y, z, yaw, tilt, caliber.height + 6 * stage, now, caliber.rise + stage * Rocket.STAGE_GAP_TICKS));
+                } catch (IllegalArgumentException outsideTheWorld) {
+                    // The others still fly.
+                }
+            }
+        }
+        return shots;
     }
 
     /** The same shot bursting early, where something was in its way. */

@@ -4,7 +4,6 @@ import dev.skybloom.Caliber;
 import dev.skybloom.Ignition;
 import dev.skybloom.Rocket;
 import dev.skybloom.ShellEvent;
-import dev.skybloom.Star;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -39,6 +38,10 @@ final class MortarBlockEntity extends FuseBlockEntity implements WorldlyContaine
         return stack.getItem() instanceof SkybloomCakes.ShellItem && stars(stack) > 0;
     }
 
+    private MortarBlock block() {
+        return (MortarBlock) getBlockState().getBlock();
+    }
+
     private static int stars(ItemStack stack) {
         Rocket design = stack.get(SkybloomItems.ROCKET_DESIGN.get());
         return design == null ? 0 : design.totalStars();
@@ -53,7 +56,7 @@ final class MortarBlockEntity extends FuseBlockEntity implements WorldlyContaine
     }
 
     void tick(ServerLevel level) {
-        double x = worldPosition.getX() + 0.5, y = worldPosition.getY() + MortarBlock.HEIGHT + 0.1, z = worldPosition.getZ() + 0.5;
+        double x = worldPosition.getX() + 0.5, y = worldPosition.getY() + block().height() + 0.1, z = worldPosition.getZ() + 0.5;
         if (--fuse > 0) {
             level.blockEntityChanged(worldPosition);
             if (fuse % 3 == 0) smoke(level, x, y, z, 1);
@@ -67,13 +70,7 @@ final class MortarBlockEntity extends FuseBlockEntity implements WorldlyContaine
         level.setBlock(worldPosition, getBlockState().setValue(FuseBlock.LIT, false).setValue(MortarBlock.LOADED, false), Block.UPDATE_ALL);
         setChanged();
         if (design == null) return;
-        long now = Math.max(0L, level.getGameTime());
-        for (int s = 0; s < design.stages().size(); s++) {
-            int height = caliber.height + 6 * s, rise = caliber.rise + s * Rocket.STAGE_GAP_TICKS;
-            for (Star star : design.stages().get(s)) {
-                Shells.fire(level, () -> ShellEvent.fire(caliber, star, x, y, z, 0, 0, height, now, rise));
-            }
-        }
+        for (ShellEvent shot : ShellEvent.salvo(caliber, design, x, y, z, 0, 0, Math.max(0L, level.getGameTime()))) Shells.fire(level, () -> shot);
         smoke(level, x, y, z, 12);
     }
 
@@ -132,7 +129,7 @@ final class MortarBlockEntity extends FuseBlockEntity implements WorldlyContaine
 
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        return slot == 0 && !lit() && shell.isEmpty() && isShell(stack);
+        return slot == 0 && !lit() && shell.isEmpty() && block().takes(stack);
     }
 
     @Override
