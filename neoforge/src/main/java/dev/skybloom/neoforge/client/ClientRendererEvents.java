@@ -2,9 +2,8 @@ package dev.skybloom.neoforge.client;
 
 import com.mojang.logging.LogUtils;
 import dev.skybloom.BurstSound;
-import dev.skybloom.Caliber;
+import dev.skybloom.ClientSettings;
 import dev.skybloom.LaunchEvent;
-import dev.skybloom.LaunchSchedule;
 import dev.skybloom.Dyes;
 import dev.skybloom.ShellEvent;
 import dev.skybloom.Sky;
@@ -19,13 +18,17 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -40,16 +43,14 @@ import org.slf4j.Logger;
 @Mod(value = "skybloom", dist = Dist.CLIENT)
 public final class ClientRendererEvents {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private final LaunchSchedule launches = new LaunchSchedule(64);
-    private final BurstSound.Queue sounds = new BurstSound.Queue(256);
-    /** Draws the bursts of rockets and everything about shells, which have their own sounds. */
+    /** Every burst goes through here, so rockets, cakes and mortars share one particle limit. */
     private final Sky sky = new Sky(System.nanoTime());
     private final Sky.Stage stage = new GameStage();
     private ClientLevel currentLevel;
     private SpriteSet sprites;
-    private long tick;
 
-    public ClientRendererEvents(IEventBus modEventBus) {
+    public ClientRendererEvents(IEventBus modEventBus, ModContainer mod) {
+        SettingsScreen.register(modEventBus, mod);
         modEventBus.addListener(this::registerPayloadHandlers);
         SkybloomItems.openDrawing = (drawing, hand) -> Minecraft.getInstance().setScreen(new DrawingScreen(drawing, hand));
         modEventBus.addListener(RegisterColorHandlersEvent.Item.class, event -> event.register((stack, layer) -> {
@@ -77,36 +78,27 @@ public final class ClientRendererEvents {
 
     private void onClientTick(ClientTickEvent.Post event) {
         Minecraft client = Minecraft.getInstance();
-        if (currentLevel != client.level) {
-            launches.clear();
-            sounds.clear();
-            sky.clear();
-            currentLevel = client.level;
-            tick = 0;
-        }
-        if (currentLevel != null) {
-            tick = Math.max(0L, currentLevel.getGameTime());
-            drawSky(client);
-            playDueSounds();
+        followLevel(client);
+        // While time stands still particles do too, and tails would pile up in one place.
+        if (currentLevel != null && sprites != null && !client.isPaused() && currentLevel.tickRateManager().runsNormally()) {
+            sky.tick(now(), eye(client), stage);
         }
     }
 
     private void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        launches.clear();
-        sounds.clear();
         sky.clear();
         currentLevel = null;
-        tick = 0;
     }
 
     /** A payload can arrive before the first tick in a new level. */
     private void followLevel(Minecraft client) {
         if (currentLevel == client.level) return;
-        launches.clear();
-        sounds.clear();
         sky.clear();
         currentLevel = client.level;
-        tick = currentLevel == null ? 0 : Math.max(0L, currentLevel.getGameTime());
+    }
+
+    private long now() {
+        return Math.max(0L, currentLevel.getGameTime());
     }
 
     private void onLaunch(LaunchPayload payload, net.neoforged.neoforge.network.handling.IPayloadContext context) {
@@ -125,16 +117,8 @@ public final class ClientRendererEvents {
             return;
         }
 
-        long now = Math.max(0L, currentLevel.getGameTime());
-        if (!launch.isSchedulable(now)) {
-            LOGGER.debug("Ignoring unschedulable Skybloom launch at tick {} (client tick {})",
-                    launch.startTick(), now);
-            return;
-        }
-        var ear = client.gameRenderer.getMainCamera().getPosition();
-        if (launches.add(launch, now)) {
-            // Heard late by distance from where the player is now; the burst itself is not delayed.
-            sounds.add(launch, ear.x, ear.y, ear.z);
+        if (!sky.add(launch, now(), eye(client))) {
+            LOGGER.debug("Ignoring Skybloom launch at tick {} (client tick {})", launch.startTick(), now());
         }
     }
 
@@ -149,34 +133,13 @@ public final class ClientRendererEvents {
             LOGGER.debug("Ignoring malformed Skybloom shell payload: {}", exception.getMessage());
             return;
         }
-        sky.add(shell, Math.max(0L, currentLevel.getGameTime()), eye(client));
+        sky.add(shell, now(), eye(client));
     }
 
     private static Sky.Eye eye(Minecraft client) {
         Camera camera = client.gameRenderer.getMainCamera();
         var at = camera.getPosition();
         return new Sky.Eye(at.x, at.y, at.z, camera.getYRot());
-    }
-
-    private void drawSky(Minecraft client) {
-        if (sprites == null) return;
-        Sky.Eye eye = eye(client);
-        for (LaunchEvent launch : launches.poll(tick)) {
-            sky.burst(launch.effect(), launch.star(), Caliber.ROCKET, launch.x(), launch.y(), launch.z(), tick, eye, stage);
-        }
-        // While time stands still particles do too, and tails would pile up in one place.
-        if (!client.isPaused() && currentLevel.tickRateManager().runsNormally()) sky.tick(tick, eye, stage);
-    }
-
-    private void playDueSounds() {
-        for (BurstSound.Pending due : sounds.poll(tick)) play(due.sound(), due.x(), due.y(), due.z());
-    }
-
-    private void play(BurstSound burst, double x, double y, double z) {
-        SoundEvent sound = BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.parse(burst.sound()));
-        if (sound != null) {
-            currentLevel.playLocalSound(x, y, z, sound, SoundSource.AMBIENT, burst.volume(), burst.pitch(), false);
-        }
     }
 
     /** What {@link Sky} asks for, done by the game. */
@@ -194,8 +157,22 @@ public final class ClientRendererEvents {
         }
 
         @Override
-        public void sound(BurstSound sound, double x, double y, double z) {
-            play(sound, x, y, z);
+        public void sound(BurstSound burst, double x, double y, double z) {
+            SoundEvent sound = BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.parse(burst.sound()));
+            if (sound == null) return;
+            if (ClientSettings.current().volume() == 100) {
+                currentLevel.playLocalSound(x, y, z, sound, SoundSource.AMBIENT, burst.volume(), burst.pitch(), false);
+                return;
+            }
+            Minecraft client = Minecraft.getInstance();
+            float gain = ClientSettings.current().gain(burst, client.gameRenderer.getMainCamera().getPosition().distanceTo(new Vec3(x, y, z)));
+            if (gain > 0) client.getSoundManager().play(new SimpleSoundInstance(sound.getLocation(), SoundSource.AMBIENT, gain, burst.pitch(),
+                    SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, x, y, z, false));
+        }
+
+        @Override
+        public int particles() {
+            return Minecraft.getInstance().options.particles().get().getId();
         }
     }
 }

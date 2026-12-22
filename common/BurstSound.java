@@ -76,6 +76,8 @@ public record BurstSound(String sound, float volume, float pitch) {
     public static final class Queue {
         private final int capacity;
         private final ArrayDeque<Pending> pending = new ArrayDeque<>();
+        /** Whether what is added from now on is heard late by distance. */
+        boolean delayed = true;
 
         public Queue(int capacity) {
             if (capacity < 1) throw new IllegalArgumentException("capacity must be >= 1");
@@ -131,10 +133,13 @@ public record BurstSound(String sound, float volume, float pitch) {
         /** The same for any other sound. */
         public boolean add(BurstSound sound, double x, double y, double z, long startTick,
                                 double lx, double ly, double lz) {
-            if (pending.size() >= capacity) return false;
             double dx = x - lx, dy = y - ly, dz = z - lz;
-            long due = startTick + delayTicks(Math.sqrt(dx * dx + dy * dy + dz * dz));
-            pending.add(new Pending(sound, x, y, z, due));
+            long due = startTick + (delayed ? delayTicks(Math.sqrt(dx * dx + dy * dy + dz * dz)) : 0);
+            Pending next = new Pending(sound, x, y, z, due);
+            // Several stars bursting as one are heard as one, as in vanilla, and not as many times as loud.
+            if (pending.contains(next)) return true;
+            if (pending.size() >= capacity) return false;
+            pending.add(next);
             return true;
         }
 

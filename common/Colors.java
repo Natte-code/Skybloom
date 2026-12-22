@@ -47,10 +47,16 @@ public final class Colors {
     }
 
     private static int blendChannel(int from, int to, double t) {
-        double linearFrom = toLinear(from / 255.0);
-        double linearTo = toLinear(to / 255.0);
+        double linearFrom = LINEAR[from];
+        double linearTo = LINEAR[to];
         double linear = linearFrom + (linearTo - linearFrom) * t;
         return (int) Math.round(toSrgb(linear) * 255.0);
+    }
+
+    /** {@link #toLinear} of every channel value; blending is done for each spark. */
+    private static final double[] LINEAR = new double[256];
+    static {
+        for (int i = 0; i < LINEAR.length; i++) LINEAR[i] = toLinear(i / 255.0);
     }
 
     private static double toLinear(double srgb) {

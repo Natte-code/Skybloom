@@ -109,8 +109,34 @@ public final class Letters {
 
     /** What a star writes, in at most as many sparks as one star may have. */
     static List<Dot> of(Star star) {
-        return dots(star.text(), star.shape() == Shapes.OUTLINE_LETTERS, Sparks.MAX_SPARKS);
+        return of(star, Sparks.MAX_SPARKS);
     }
+
+    /** The same, coarser if there is little room, but always readable and so never fewer than it takes. */
+    static List<Dot> of(Star star, int most) {
+        // Few steps, so that nearly every burst finds its word in the memory.
+        int fits = most >= Sparks.MAX_SPARKS ? Sparks.MAX_SPARKS : most >= 300 ? 300 : 200;
+        boolean outline = star.shape() == Shapes.OUTLINE_LETTERS;
+        Written key = new Written(star.text(), outline, fits);
+        synchronized (WRITTEN) {
+            List<Dot> known = WRITTEN.get(key);
+            if (known != null) return known;
+        }
+        List<Dot> dots = List.copyOf(dots(star.text(), outline, fits));
+        synchronized (WRITTEN) {
+            WRITTEN.put(key, dots);
+        }
+        return dots;
+    }
+
+    private record Written(String text, boolean outline, int most) {}
+
+    /** The words written last. A show repeats its words, on the server as well as on the client. */
+    private static final Map<Written, List<Dot>> WRITTEN = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<Written, List<Dot>> eldest) {
+            return size() > 64;
+        }
+    };
 
     /** @param outline thick letters of which only the edge is drawn */
     public static List<Dot> dots(String text, boolean outline, int most) {

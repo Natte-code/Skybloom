@@ -24,7 +24,7 @@ corners, rolled paper and a side rack with red rockets. Work in a 16px texture g
    Server validates costs and inventory changes including shift-click and disconnect.
 
 Implemented so far: the table with both tabs, the free preview, all six
-distributions, three stages, blueprints and server-side validation. Two modifiers
+distributions, three stages, blueprints and server-side validation. Six modifiers
 exist. Damage is fixed at that of a vanilla rocket with one star. The five-stage
 upgrade is still open.
 

@@ -14,11 +14,13 @@ import net.neoforged.neoforge.network.registration.NetworkRegistry;
 import java.util.function.Supplier;
 
 /** Fires shots from cakes and mortars. They are only seen and heard: no entities, damage or block changes. */
-final class Shells {
+public final class Shells {
     private Shells() {}
 
     /** @param shot makes the shot; one that is out of range throws and is skipped */
-    static void fire(ServerLevel level, Supplier<ShellEvent> shot) {
+    public static void fire(ServerLevel level, Supplier<ShellEvent> shot) {
+        long tick = level.getServer().getTickCount();
+        if (!Skybloom.LIMITS.world(level.dimension(), tick)) return;
         ShellEvent event;
         try {
             event = blocked(level, shot.get());
@@ -30,7 +32,8 @@ final class Shells {
         for (ServerPlayer player : level.players()) {
             if (player.distanceToSqr(event.fromX(), event.fromY(), event.fromZ()) > range
                     && player.distanceToSqr(event.x(), event.y(), event.z()) > range
-                    || !NetworkRegistry.hasChannel(player.connection, ShellPayload.TYPE.id())) {
+                    || !NetworkRegistry.hasChannel(player.connection, ShellPayload.TYPE.id())
+                    || !Skybloom.LIMITS.player(player.getUUID(), payload.data().length, tick)) {
                 continue;
             }
             PacketDistributor.sendToPlayer(player, payload);

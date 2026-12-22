@@ -30,6 +30,7 @@ class DrawingTest {
 
     public static void main(String[] args) {
         storage();
+        rows();
         messages();
         resizing();
         making();
@@ -39,6 +40,22 @@ class DrawingTest {
         board();
         strokes();
         System.out.println("DrawingTest passed");
+    }
+
+    /** Two drawings of one rocket stand exactly on top of each other, whatever is empty around them. */
+    private static void rows() {
+        Random random = new Random(2);
+        for (int i = 0; i < 300; i++) {
+            Star[] stars = new Star[2];
+            double[] half = new double[2];
+            for (int k = 0; k < 2; k++) {
+                String drawing = random(random, Drawing.SIZES.get(random.nextInt(3)), Math.pow(random.nextDouble(), 4));
+                stars[k] = new Star(Shapes.DRAWING, List.of(1), List.of(), Distribution.MIXED, Set.of(), drawing);
+                half[k] = Drawing.dots(drawing).stream().mapToDouble(Drawing.Dot::y).max().orElseThrow();
+            }
+            var events = Volley.of(Rocket.single(1, List.of(stars)), 0, 100, 0, 0, 0, 0, 0);
+            assert Math.abs(events.get(0).y() - events.get(1).y() - half[0] - half[1] - 4) < 1e-9 && events.get(1).y() == 100;
+        }
     }
 
     private static void storage() {

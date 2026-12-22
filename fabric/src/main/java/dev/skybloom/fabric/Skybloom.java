@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import dev.skybloom.LaunchLimiter;
 import dev.skybloom.Rocket;
+import dev.skybloom.SendLimits;
 import dev.skybloom.Shapes;
 import dev.skybloom.Show;
 import dev.skybloom.Showcase;
@@ -61,6 +62,7 @@ public final class Skybloom implements ModInitializer {
     private static final String BURST_TAG = "skybloom.burst";
     private final Set<UUID> forwarded = new HashSet<>();
     private final Set<UUID> active = new HashSet<>();
+    static final SendLimits LIMITS = new SendLimits();
     private final LaunchLimiter limiter = new LaunchLimiter(8, 20);
     private MinecraftServer activeServer;
     private final LaunchAwards awards = new LaunchAwards();
@@ -106,6 +108,7 @@ public final class Skybloom implements ModInitializer {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> refreshTag(handler.player));
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, player, alive) -> refreshTag(player));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            LIMITS.forget(handler.player.getUuid());
             handler.player.removeCommandTag(CLIENT_TAG);
             if (handler.player.currentScreenHandler instanceof TableMenu menu) menu.giveBack(handler.player);
         });
@@ -117,6 +120,7 @@ public final class Skybloom implements ModInitializer {
             blasts.clear();
             activeServer = null;
             awards.clear();
+            LIMITS.clear();
         });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> {
@@ -282,11 +286,14 @@ public final class Skybloom implements ModInitializer {
         return count;
     }
 
-    private static int send(ServerWorld world, Vec3d at, LaunchEvent event) {
+    /** Sends one burst to players in this world within range who have the mod. Returns how many. */
+    public static int send(ServerWorld world, Vec3d at, LaunchEvent event) {
+        long tick = world.getServer().getTicks();
+        if (!LIMITS.world(world.getRegistryKey(), tick)) return 0;
         LaunchPayload payload = new LaunchPayload(event.encode());
         int sent = 0;
         for (ServerPlayerEntity player : PlayerLookup.around(world, at, SEND_RADIUS)) {
-            if (ServerPlayNetworking.canSend(player, LaunchPayload.ID)) {
+            if (ServerPlayNetworking.canSend(player, LaunchPayload.ID) && LIMITS.player(player.getUuid(), payload.data().length, tick)) {
                 ServerPlayNetworking.send(player, payload);
                 sent++;
             }

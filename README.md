@@ -1,11 +1,12 @@
 # Skybloom
 **First Light · 0.1.0-alpha.3 · Minecraft Java 1.21 / 1.21.1 targets**
 
-Craft your own fireworks in Survival: 32 shapes, any dye, and rockets you can
-fire by hand, from a dispenser or while gliding. The Pyrotechnic Table adds
-multi-stage rockets, more ways to spread the colors and blueprints. The show
-editor is on the [roadmap](DESIGN.md). This is an alpha; the textures are
+Craft your own fireworks in Survival: 32 shapes, words and your own drawings, in any
+dye, from rockets, cakes and a mortar. The Pyrotechnic Table adds multi-stage rockets,
+more ways to spread the colors and blueprints. This is an alpha; the textures are
 placeholders.
+
+[Install](docs/INSTALL.md) · [Changes](CHANGELOG.md) · [For mods and data packs](docs/API.md) · [Design](DESIGN.md)
 
 ## Craft a rocket
 
@@ -186,8 +187,28 @@ With cheats on, `/skybloom show` plays a choreographed show in front of you and
 and `outline_letters <text>` write a text, and `drawing` shows a picture. The Skybloom creative tab has a
 finished star, rocket and shell for every shape, and every cake that can be found.
 
-The mod must be installed on both sides to see these bursts. The four effects
-below also exist as a data pack that works without the mod.
+## Your settings
+
+`/skybloomclient settings` opens them; you can also choose a key under Controls, and on
+NeoForge use the Config button in the list of mods. They are kept in
+`config/skybloom-client.properties` and only change what you see and hear.
+
+- **Reduced Flashes**, off by default, for players who are sensitive to light: no flash when
+  something bursts, no blinking sparks and gentler colors.
+- **Firework Particles**: as in Video Settings, or low, medium or high. With fewer sparks words and
+  drawings get coarser and lose their trails, but never a part.
+- **Burst Distance**, **Burst Volume** and **Sound Delay**, which lets you hear distant bursts late.
+
+## Playing together
+
+The server and everyone who joins need the mod, in the same version. Bursts are seen within 160 blocks, those
+of big shells within 256, and still arrive when the server runs as slowly as 7 ticks a second.
+A server passes on at most 1000 bursts a second for each world and 400 to each player, far more
+than the largest shows use. None of this has been tried on a real server with many players yet.
+
+## The data pack's effects
+
+The four effects below also exist as a data pack that works without the mod.
 
 | Effect | Motion | Color | Ticks |
 | --- | --- | --- | --- |
@@ -196,7 +217,7 @@ below also exist as a data pack that works without the mod.
 | Ring | A horizontal circle expanding to seven blocks | Alternating blue and gold | 32 |
 | Willow | A falling crown of 24 branches | Gold to amber | 46 |
 
-## Try the prototype
+## Build it
 
 Build with JDK 21 or newer and PowerShell 7.4+ from the project root.
 
@@ -206,9 +227,8 @@ The script runs the trajectory and pack tests, generates the data pack and build
 two JARs in build/libs: fabric/ with Loom and neoforge/ with NeoGradle, each through
 its own Gradle wrapper. The first build downloads Gradle, Minecraft and the loader
 toolchains, so it needs a network connection and takes several minutes.
-Install just the matching one in mods. Use Fabric Loader 0.16.14+ with
-Fabric API for resource loading, or NeoForge for your game version.
-Use a disposable test world with commands enabled.
+See [how to install](docs/INSTALL.md) the matching one. Use a disposable test world with
+commands enabled for the data pack's effects.
 
 Stand outside and run one command. Look up to see the horizontal ring from below.
 

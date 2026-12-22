@@ -7,6 +7,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.client.particle.SimpleAnimatedParticle;
 import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.Random;
 
@@ -15,6 +17,8 @@ import java.util.Random;
  * everything it leaves behind are drawn {@code size} times as large as a rocket's.
  */
 final class SparkParticle extends SimpleAnimatedParticle {
+    private static final Random PIECES = new Random();
+
     private final ParticleEngine particles;
     private final Sparks.Spark spark;
     private final float size;
@@ -53,6 +57,16 @@ final class SparkParticle extends SimpleAnimatedParticle {
         }
     }
 
+    /**
+     * Looking for blocks in the way is most of the work of a spark, and nearly all of them burn above
+     * everything there is. One heightmap for each end of the step tells.
+     */
+    private boolean nearBlocks() {
+        double lowest = y + Math.min(0, yd) - 1;
+        return lowest < level.getHeight(Heightmap.Types.WORLD_SURFACE, Mth.floor(x), Mth.floor(z))
+                || lowest < level.getHeight(Heightmap.Types.WORLD_SURFACE, Mth.floor(x + xd), Mth.floor(z + zd));
+    }
+
     @Override
     public void tick() {
         if (delay > 0) {
@@ -70,12 +84,12 @@ final class SparkParticle extends SimpleAnimatedParticle {
             yd = v[1];
             zd = v[2];
         }
+        hasPhysics = nearBlocks();
         super.tick();
         if (removed) return;
         if (spark.split() > 0 && age == Sparks.SPLIT_AGE) {
-            Random random = new Random();
             for (int i = 0; i < spark.split(); i++) {
-                particles.add(new SparkParticle(particles, level, sprites, x, y, z, Sparks.piece(spark, random), size));
+                particles.add(new SparkParticle(particles, level, sprites, x, y, z, Sparks.piece(spark, PIECES), size));
             }
             remove();
         } else if (trail && age < lifetime / 2 && (age + lifetime) % 2 == 0) {

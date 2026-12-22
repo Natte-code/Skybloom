@@ -177,6 +177,14 @@ public final class Drawing {
         return (int) drawing.chars().filter(c -> c != EMPTY).count();
     }
 
+    /** Half the height in blocks of what is drawn: {@code y} of the highest of its {@link #dots}. */
+    static double half(String drawing) {
+        int size = size(drawing), first = 0, last = drawing.length() - 1;
+        while (drawing.charAt(first) == EMPTY) first++;
+        while (drawing.charAt(last) == EMPTY) last--;
+        return (last / size - first / size + (fine(size) - 1.0) / fine(size)) / 2 * spacing(size);
+    }
+
     /** How many sparks the picture has when nothing holds it back. */
     static int sparks(String drawing) {
         return filled(drawing) * fine(size(drawing)) * fine(size(drawing));
