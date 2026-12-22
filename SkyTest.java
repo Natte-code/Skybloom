@@ -80,7 +80,7 @@ class SkyTest {
                 before = seen.flashes;
             }
             assert seen.flashes == sent && sent > 5 && sky.live() == 0 : tps + " TPS: " + seen.flashes + " of " + sent;
-            long blasts = seen.sounds.stream().filter(s -> s.endsWith("blast")).count();
+            long blasts = seen.sounds.stream().filter(s -> s.endsWith(".blast_far")).count();
             assert blasts == sent : blasts + " blasts for " + sent;
         }
 
@@ -131,8 +131,13 @@ class SkyTest {
         ClientSettings.use(ClientSettings.DEFAULT.withReducedFlashes(true));
         for (int shape = 0; shape < Shapes.COUNT; shape++) {
             for (Modifier modifier : Modifier.values()) {
-                Seen calm = burst(star(shape, modifier), 30, 0);
-                assert calm.flashes == 0 && calm.sparks.stream().noneMatch(Sparks.Spark::twinkle) && !calm.sparks.isEmpty() : shape + " " + modifier;
+                Seen calm = new Seen();
+                Sky sky = new Sky(1);
+                sky.burst(shape, star(shape, modifier), Caliber.ROCKET, 0, 90, 30, 10, EYE, calm);
+                for (int t = 11; t < 40; t++) sky.tick(t, EYE, calm);
+                assert calm.flashes == 0 && calm.sparks.stream().noneMatch(s -> s.twinkle() || s.style().strobe()) && !calm.sparks.isEmpty() : shape + " " + modifier;
+                for (Sparks.Spark s : calm.sparks.subList(0, Math.min(20, calm.sparks.size()))) if (s.split() > 0 || s.style().pop() > 0)
+                    assert !Sparks.piece(s, new Random(1)).twinkle() && !Sparks.piece(s, new Random(1)).style().strobe() : shape + " " + modifier;
             }
         }
         Seen calm = burst(star, 30, 0);

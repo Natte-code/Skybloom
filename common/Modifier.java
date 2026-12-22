@@ -12,7 +12,28 @@ public enum Modifier {
     AMETHYST_CHIME(2),
     GOLD_GLITTER(3),
     HONEYCOMB_PERSISTENCE(4),
-    PHANTOM_SLOW_FALL(5);
+    PHANTOM_SLOW_FALL(5),
+    // What each of these does is described in ModifierCatalog.
+    SMALL(6),
+    LARGE(7),
+    GIANT(8),
+    DELAYED(9),
+    DOUBLE_BURST(10),
+    STROBE(11),
+    CRACKLE(12),
+    COLOR_SHIFT(13),
+    HEAVY(14),
+    RISING(15),
+    WIND(16),
+    SPIN(17),
+    SWARM(18),
+    PIECE_BY_PIECE(19),
+    WAVE(20),
+    HOLD(21),
+    SCATTER(22),
+    SILENT(23),
+    WHISTLE(24),
+    THUNDER(25);
 
     public String key() { return name().toLowerCase(java.util.Locale.ROOT); }
 

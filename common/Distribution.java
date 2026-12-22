@@ -16,7 +16,11 @@ public enum Distribution {
     /** Each base color fills its own band from top to bottom. */
     LAYERED(4),
     /** The first color makes a smaller burst inside the others. */
-    CORE(5);
+    CORE(5),
+    /** Each base color fills its own part from the viewer's left to right. */
+    SPLIT(6),
+    /** The base colors wind outwards, or around and up, twice each. */
+    SPIRAL(7);
 
     private final int id;
 

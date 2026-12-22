@@ -115,7 +115,7 @@ public final class Table {
 
     /** Why the table makes nothing. The names are part of the translation keys. */
     public enum Problem {
-        NO_PATTERN, NO_TEXT, NO_DRAWING, NO_COLOR, SAME_MODIFIER, NO_STAR, BAD_STAR, NO_PAPER, NO_GUNPOWDER;
+        NO_PATTERN, NO_TEXT, NO_DRAWING, NO_COLOR, SAME_MODIFIER, MODIFIERS_CLASH, SHAPES_ONLY, WORDS_ONLY, NO_STAR, BAD_STAR, NO_PAPER, NO_GUNPOWDER;
 
         public String key() {
             return "table.skybloom.problem." + name().toLowerCase(java.util.Locale.ROOT);
@@ -185,7 +185,11 @@ public final class Table {
         for (int slot = MODIFIERS; slot < MODIFIERS + Star.MAX_MODIFIERS; slot++) {
             Modifier modifier = table.get(slot).isEmpty() ? null : Crafting.MODIFIER_ITEMS.get(table.get(slot).id());
             if (modifier == null) continue;
-            if (!modifiers.add(modifier) || !Modifier.compatible(modifiers)) return failed(null, Problem.SAME_MODIFIER);
+            if (!modifiers.add(modifier)) return failed(null, Problem.SAME_MODIFIER);
+            if (!Modifier.compatible(modifiers)) return failed(null, Problem.MODIFIERS_CLASH);
+            if (!ModifierCatalog.fits(modifier, pattern.get().id())) {
+                return failed(null, Shapes.isWord(pattern.get().id()) ? Problem.SHAPES_ONLY : Problem.WORDS_ONLY);
+            }
             cost[slot] = 1;
         }
         Star star = new Star(pattern.get().id(), colors, fades, drawn ? Distribution.MIXED : settings.distribution(), modifiers, table.get(PATTERN).text());

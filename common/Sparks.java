@@ -21,6 +21,12 @@ public final class Sparks {
     static final double REACH = 1 / (1 - DRAG);
     /** Ticks after which a splitting spark breaks up. */
     public static final int SPLIT_AGE = 13;
+    /** The color of {@link Modifier#GOLD_GLITTER}. */
+    static final int GOLD = 0xffd24a;
+    /** Small sparks a crackling one ends in. */
+    public static final int POPS = 3;
+    /** A strobing spark flashes this many ticks out of every so many. */
+    private static final int STROBE_TICKS = 11, STROBE_LIT = 3;
     /** Size of the inner burst of {@link Distribution#CORE}. */
     private static final double CORE_SIZE = 0.45;
     /** Pieces of a cluster's shell; as many as this make a ball instead of a few loose stars. */
@@ -39,16 +45,71 @@ public final class Sparks {
      * @param trail    leaves sparks behind during the first half
      * @param split    breaks into this many sparks at {@link #SPLIT_AGE}, 0 for never
      * @param swim     where it is on a crooked way of its own, see {@link #steer}; 0 flies straight
+     * @param style    what the star's modifiers do to it on its way
      */
     public record Spark(double vx, double vy, double vz, float gravity, int lifetime, int color, int fade,
-                        boolean trail, boolean twinkle, int split, int delay, boolean spinning, int swim) {
+                        boolean trail, boolean twinkle, int split, int delay, boolean spinning, int swim, Style style) {
         /** Ticks a swimming spark keeps turning the same way, and how far each tick. */
         private static final int BEND = 7;
         private static final double TURN = 0.24, KEEP = 0.975 / DRAG;
 
         public Spark(double vx, double vy, double vz, float gravity, int lifetime, int color, int fade,
                      boolean trail, boolean twinkle, int split, int delay, boolean spinning) {
-            this(vx, vy, vz, gravity, lifetime, color, fade, trail, twinkle, split, delay, spinning, 0);
+            this(vx, vy, vz, gravity, lifetime, color, fade, trail, twinkle, split, delay, spinning, 0, Style.PLAIN);
+        }
+
+        Spark(double vx, double vy, double vz, float gravity, int lifetime, int color, int fade,
+              boolean trail, boolean twinkle, int split, int delay, boolean spinning, int swim) {
+            this(vx, vy, vz, gravity, lifetime, color, fade, trail, twinkle, split, delay, spinning, swim, Style.PLAIN);
+        }
+
+        /** For players who are sensitive to light: the same without blinking and in gentler colors. */
+        Spark calm(ClientSettings settings) {
+            return new Spark(vx, vy, vz, gravity, lifetime, settings.color(color), settings.color(fade),
+                trail, false, split, delay, spinning, swim, style.calm(settings));
+        }
+
+        /** Whether it is drawn at this age. */
+        public boolean visible(int age) {
+            return visible(age, true);
+        }
+
+        /** @param blinks false for players who are sensitive to light */
+        boolean visible(int age, boolean blinks) {
+            // Blinks as vanilla's.
+            if (blinks && twinkle && age >= lifetime / 3 && (age + lifetime) / 3 % 2 != 0) return false;
+            int since = age + style.began();
+            return since >= style.lit() && (!blinks || !style.strobe() || since < 5 || (since + style.salt()) % STROBE_TICKS < STROBE_LIT);
+        }
+
+        /** Whether it leaves a spark of its trail behind now. */
+        public boolean sheds(int age) {
+            return trail && age < lifetime / 2 && (age + lifetime) % 2 == 0 && age + style.began() >= style.lit();
+        }
+
+        /** What it leaves behind, which stays where it is; it is already half burnt. */
+        public Spark shed(int life) {
+            return new Spark(0, 0, 0, GRAVITY, life, color, fade, false, twinkle, 0, 0, false, 0, style.left());
+        }
+
+        /** How many {@linkplain Sparks#piece pieces} it ends in at this age, usually 0. */
+        public int pieces(int age) {
+            return split > 0 && age == SPLIT_AGE ? split : style.pop() > 0 && age + style.began() == style.pop() ? POPS : 0;
+        }
+
+        /** The color it has now if it runs through several, or -1 for the game's own rule. */
+        public int colorAt(int age) {
+            List<Integer> colors = style.colors();
+            int whole = lifetime + style.began(), end = fade == color ? whole : whole / 2, since = age + style.began();
+            if (colors.isEmpty() || since > end) return -1;
+            double at = (double) since / end * (colors.size() - 1);
+            int from = Math.min(colors.size() - 2, (int) at);
+            // Stays with each color for a while, then turns to the next.
+            return Colors.blend(colors.get(from), colors.get(from + 1), Math.max(0, Math.min(1, 2 * (at - from) - 0.5)));
+        }
+
+        Spark withoutTrail() {
+            return new Spark(vx, vy, vz, gravity, lifetime, color, fade, false, twinkle, split, delay, spinning, swim, style);
         }
 
         /**
@@ -77,26 +138,33 @@ public final class Sparks {
     private final Star star;
     private final StarPalette palette;
     private final double[] basis;
+    /** Which way right, up and towards the viewer are, for flat shapes and others. */
+    private final double[] view;
     private final Random random;
     private final List<Spark> sparks = new ArrayList<>();
     /** How far around or down each spark goes, for distributions that follow that. */
     private final List<Double> places = new ArrayList<>();
+    /** When each spark lights up in {@link Modifier#PIECE_BY_PIECE}. */
+    private final List<Double> order = new ArrayList<>();
+    /** The letter or row that is being thrown. */
+    private double turn;
     /** The color of the drawing's pixel that is being thrown. */
     private int pixel;
     /** Sparks there is room for; only words and drawings ask. */
     private int most = Integer.MAX_VALUE;
 
-    private Sparks(int shape, Star star, double[] basis, long seed) {
+    private Sparks(int shape, Star star, double[] basis, double[] view, long seed) {
         this.shape = shape;
         this.star = star;
         this.basis = basis;
+        this.view = view;
         palette = star == null ? null : StarPalette.of(star);
         random = new Random(seed);
     }
 
     /**
      * @param star  the design, or null for the data pack's version of the shape
-     * @param basis {@link Facing#basis} for flat shapes; ignored by the others
+     * @param basis {@link Facing#basis} for flat shapes; others only take from it where left and right are
      * @param seed  the same seed gives the same burst
      */
     public static List<Spark> of(int shape, Star star, double[] basis, long seed) {
@@ -105,34 +173,44 @@ public final class Sparks {
 
     /** @param most sparks there is room for; words and drawings become coarser to fit, other shapes ignore it */
     static List<Spark> of(int shape, Star star, double[] basis, long seed, int most) {
-        Sparks s = new Sparks(shape, star, Shapes.isFlat(shape) ? basis : null, seed);
+        Sparks s = new Sparks(shape, star, Shapes.isFlat(shape) ? basis : null, basis == null ? new double[] {1, 0, 0, 0, 1, 0, 0, 0, 1} : basis, seed);
         s.most = most;
         s.burst();
         if (s.placed()) s.colorByPlace();
         s.applyModifiers(seed);
+        if (star != null) Effects.apply(star, s.sparks, s.view, s.order, seed);
         return List.copyOf(s.sparks);
+    }
+
+    /** Age at which the sparks of a crackling star go off, on average. */
+    static int popTick(Star star) {
+        return (int) of(star.shape(), star, null, 0, 64).stream().mapToInt(s -> s.style().pop()).average().orElse(0);
     }
 
     private void applyModifiers(long seed) {
         if (star == null) return;
         for (Modifier mod : star.modifiers()) {
-            if (mod == Modifier.TRAIL || mod == Modifier.TWINKLE || mod == Modifier.AMETHYST_CHIME) continue;
+            if (mod != Modifier.GOLD_GLITTER && mod != Modifier.HONEYCOMB_PERSISTENCE && mod != Modifier.PHANTOM_SLOW_FALL) continue;
             var params = ModifierCatalog.parameters(mod.key(), seed);
             int size = sparks.size();
             int glitter = Math.min(size, params.glitterSpecks());
             for (int i = 0; i < size; i++) {
                 var s = sparks.get(i);
                 boolean gold = (i * glitter) % size < glitter;
-                double speed = gold ? params.glitterScale() : 1;
+                // In a word every spark keeps its place.
+                double speed = gold && !Shapes.isWord(shape) ? params.glitterScale() : 1;
                 sparks.set(i, new Spark(s.vx * speed, s.vy * speed, s.vz * speed,
                     (float) (s.gravity * params.gravityScale()), s.lifetime + params.persistenceTicks(),
-                    gold ? 0xffd24a : s.color, gold ? 0xffea95 : s.fade, s.trail, gold || s.twinkle, s.split, s.delay, s.spinning, s.swim));
+                    gold ? GOLD : s.color, gold ? 0xffea95 : s.fade, s.trail, gold || s.twinkle, s.split, s.delay, s.spinning, s.swim));
             }
         }
     }
 
     private boolean placed() {
-        return star != null && shape != Shapes.DRAWING && (star.distribution() == Distribution.RADIAL || star.distribution() == Distribution.LAYERED);
+        return star != null && shape != Shapes.DRAWING && switch (star.distribution()) {
+            case RADIAL, LAYERED, SPLIT, SPIRAL -> true;
+            default -> false;
+        };
     }
 
     /** By order, not by angle or height, so every color shows even in a flat or lopsided shape. */
@@ -148,17 +226,38 @@ public final class Sparks {
         }
     }
 
-    /** One of the pieces a splitting spark breaks into. */
+    /** One of the pieces a spark breaks into. */
     public static Spark piece(Spark whole, Random random) {
+        Style style = whole.style();
+        if (whole.split() == 0) {
+            Spark pop = new Spark(random.nextGaussian() * 0.1, random.nextGaussian() * 0.1 + 0.03, random.nextGaussian() * 0.1, GRAVITY,
+                9 + random.nextInt(8), 0xfff0b8, 0xffb43c, false, true, 0, 0, false, 0, style.left());
+            ClientSettings settings = ClientSettings.current();
+            return settings.reducedFlashes() ? pop.calm(settings) : pop;
+        }
+        double x, y, z;
+        int life;
         if (whole.split() >= CLUSTER_SPLIT) {
             // Enough of them for a ball, as large as the whole spark was fast.
             double speed = 0.34 * Math.sqrt(whole.vx * whole.vx + whole.vy * whole.vy + whole.vz * whole.vz) * (1 + 0.05 * random.nextGaussian());
             double up = 2 * random.nextDouble() - 1, flat = Math.sqrt(1 - up * up), angle = 2 * Math.PI * random.nextDouble();
-            return new Spark(speed * flat * Math.cos(angle), speed * up, speed * flat * Math.sin(angle),
-                GRAVITY, 34 + random.nextInt(12), whole.color(), whole.fade(), false, whole.twinkle(), 0, 0, false);
+            x = speed * flat * Math.cos(angle);
+            y = speed * up;
+            z = speed * flat * Math.sin(angle);
+            life = 34 + random.nextInt(12);
+        } else {
+            x = random.nextGaussian() * 0.16 * style.size();
+            y = random.nextGaussian() * 0.16 * style.size() + 0.04;
+            z = random.nextGaussian() * 0.16 * style.size();
+            life = 24 + random.nextInt(12);
         }
-        return new Spark(random.nextGaussian() * 0.16, random.nextGaussian() * 0.16 + 0.04, random.nextGaussian() * 0.16,
-            GRAVITY, 24 + random.nextInt(12), whole.color(), whole.fade(), false, whole.twinkle(), 0, 0, false);
+        if (style != Style.PLAIN) {
+            // Goes on as the whole would have, except that it lights up at once and turns around where it is.
+            style = new Style(style.size(), random.nextInt() & 0x3fffffff, 0, 0, 0, 0, style.wind(), style.swim(), 0, 0, 0, 0, 0,
+                style.pop() > 0 ? life * 2 / 3 + random.nextInt(5) : 0, style.strobe(), style.colors(), 0);
+        }
+        return new Spark(x, y, z, whole.style() == Style.PLAIN ? GRAVITY : whole.gravity(), life, whole.color(), whole.fade(),
+            false, whole.twinkle(), 0, 0, false, 0, style);
     }
 
     private void burst() {
@@ -332,6 +431,7 @@ public final class Sparks {
         int copies = copies(dots.size(), most);
         for (int i = 0; i < dots.size(); i++) {
             for (int k = 0; k < copies; k++) {
+                turn = dots.get(i).letter();
                 add(i, dots.size(), dots.get(i).x() / REACH + jitter(0.006), dots.get(i).y() / REACH + jitter(0.006), jitter(0.006),
                     0.03f, 84 + random.nextInt(12), false, 0);
             }
@@ -355,6 +455,7 @@ public final class Sparks {
         for (int i = 0; i < dots.size(); i++) {
             Drawing.Dot dot = dots.get(i);
             pixel = Dyes.glow(dot.dye());
+            turn = -dot.y();
             add(i, dots.size(), dot.x() / REACH + jitter(0.003), dot.y() / REACH + jitter(0.003), jitter(0.006),
                 0.03f, 84 + random.nextInt(12), false, 0);
         }
@@ -458,7 +559,21 @@ public final class Sparks {
             y *= CORE_SIZE;
             z *= CORE_SIZE;
         }
-        if (placed()) places.add(star.distribution() == Distribution.LAYERED ? -y : Math.atan2(Shapes.isFlat(shape) ? y : z, x));
+        boolean flat = Shapes.isFlat(shape);
+        if (placed()) {
+            double around = Math.atan2(flat ? y : z, x);
+            places.add(switch (star.distribution()) {
+                case LAYERED -> -y;
+                case SPLIT -> flat ? x : x * view[0] + y * view[1] + z * view[2];
+                case SPIRAL -> {
+                    double turns = around / Math.PI + (flat ? 2.4 * Math.sqrt(x * x + y * y) : y);
+                    yield turns - Math.floor(turns);
+                }
+                default -> around;
+            });
+        }
+        // Shapes light up clockwise from the top, or around.
+        order.add(word ? turn : flat ? Math.atan2(-x, -y) : Math.atan2(z, x));
         if (basis != null) {
             double wx = x * basis[0] + y * basis[3] + z * basis[6];
             double wy = x * basis[1] + y * basis[4] + z * basis[7];

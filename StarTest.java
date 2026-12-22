@@ -182,7 +182,7 @@ public final class StarTest {
         rejects("fade 16", () -> new Star(0, List.of(1), List.of(16), Distribution.MIXED, Set.of()));
         rejects("color 16 on the wire", () -> decodeExact(new byte[] {0, 1, 16, 0, 0, 0}));
         rejects("fade 255 on the wire", () -> decodeExact(new byte[] {0, 1, 1, 1, (byte) 255, 0, 0}));
-        rejects("distribution 6 on the wire", () -> decodeExact(new byte[] {0, 1, 1, 0, 6, 0}));
+        rejects("distribution 8 on the wire", () -> decodeExact(new byte[] {0, 1, 1, 0, 8, 0}));
     }
 
     private static void nulls() {
@@ -212,7 +212,7 @@ public final class StarTest {
         require(new ArrayList<>(a.modifiers()).equals(List.of(Modifier.TRAIL, Modifier.TWINKLE)), "id order");
         rejects("duplicate modifier on the wire", () -> decodeExact(new byte[] {0, 1, 1, 0, 0, 2, 0, 0}));
         rejects("descending modifiers on the wire", () -> decodeExact(new byte[] {0, 1, 1, 0, 0, 2, 1, 0}));
-        rejects("unknown modifier on the wire", () -> decodeExact(new byte[] {0, 1, 1, 0, 0, 1, 7}));
+        rejects("unknown modifier on the wire", () -> decodeExact(new byte[] {0, 1, 1, 0, 0, 1, 26}));
     }
 
     private static void immutability() {

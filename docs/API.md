@@ -22,8 +22,8 @@ A design is ordinary item data, so commands, loot tables and recipes can make Sk
 | `shape` | Required. The name in the pattern's id: `willow`, `heart`, `double_ring`, or `letters`, `outline_letters`, `drawing`. |
 | `colors` | Required. One to four dyes: `red`, `light_blue`. |
 | `fades` | Up to four dyes. |
-| `distribution` | `mixed` (default), `alternating`, `gradient`, `radial`, `layered`, `core`. |
-| `modifiers` | Up to three different ones: `trail`, `twinkle`, `amethyst_chime`, `gold_glitter`, `honeycomb_persistence`, `phantom_slow_fall`. |
+| `distribution` | `mixed` (default), `alternating`, `gradient`, `radial`, `layered`, `core`, `split`, `spiral`. |
+| `modifiers` | Up to three different ones: `trail`, `twinkle`, `amethyst_chime`, `gold_glitter`, `honeycomb_persistence`, `phantom_slow_fall`, `small`, `large`, `giant`, `delayed`, `double_burst`, `strobe`, `crackle`, `color_shift`, `heavy`, `rising`, `wind`, `spin`, `swarm`, `piece_by_piece`, `wave`, `hold`, `scatter`, `silent`, `whistle`, `thunder`. The README says what each does and which do not go together. |
 | `text` | For letters what they write, up to 16 characters. For a drawing its pixels, see below. |
 
 A name that does not exist makes the whole item invalid. A text that cannot be written is

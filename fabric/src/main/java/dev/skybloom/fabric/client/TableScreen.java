@@ -8,9 +8,12 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** Lends the game's drawing to {@link TableView} and passes clicks on. */
@@ -51,6 +54,13 @@ final class TableScreen extends HandledScreen<TableMenu> {
         List<Text> lines = TableView.tooltip(handler.state(), focusedSlot == null ? -1 : focusedSlot.id, mouseX - x, mouseY - y)
             .stream().<Text>map(GameCanvas::text).toList();
         if (!lines.isEmpty()) context.drawTooltip(textRenderer, lines, mouseX, mouseY);
+    }
+
+    /** Says what an item would do to a star. */
+    @Override protected List<Text> getTooltipFromItem(ItemStack stack) {
+        List<Text> lines = new ArrayList<>(super.getTooltipFromItem(stack));
+        TableView.modifierTooltip(Registries.ITEM.getId(stack.getItem()).toString()).forEach(line -> lines.add(GameCanvas.text(line)));
+        return lines;
     }
 
     @Override public boolean mouseClicked(double mouseX, double mouseY, int mouse) {

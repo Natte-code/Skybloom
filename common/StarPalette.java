@@ -166,7 +166,7 @@ public final class StarPalette {
             case ALTERNATING -> palette[index % n];
             case MIXED -> palette[(int) (((mix(index * 0x9E3779B9 + salt) >>> 1) * (long) n) >>> 31)];
             // Whoever places the particles decides what the index follows, see Sparks.
-            case RADIAL, LAYERED -> palette[(int) ((long) index * n / tips)];
+            case RADIAL, LAYERED, SPLIT, SPIRAL -> palette[(int) ((long) index * n / tips)];
             case CORE -> isCore(index) ? palette[0] : palette[1 + index % (n - 1)];
             case GRADIENT -> Colors.gradient(cyclicPalette, index / (double) tips);
         };

@@ -199,6 +199,11 @@ class PackTest {
             for (int x = 0; x < DrawingBoard.WIDTH; x += 3) for (int y = 0; y < DrawingBoard.HEIGHT; y += 3)
                 for (TableView.Line line : board.tooltip(x, y)) say(texts, line);
         }
+        for (String id : Crafting.MODIFIER_ITEMS.keySet()) {
+            assert TableView.modifierTooltip(id).size() >= 2 : id;
+            for (TableView.Line line : TableView.modifierTooltip(id)) assert glyphs(say(texts, line)) <= 240 : say(texts, line);
+        }
+        for (Distribution layout : Distribution.values()) assert texts.containsKey(TableView.key(layout)) && texts.containsKey(TableView.key(layout) + ".hint") : layout;
         for (Table.Problem problem : Table.Problem.values())
             canvas.wrapped(TableView.Line.of(problem.key(), 0), 0, 0, 64);
         Star star = new Star(Shapes.DOUBLE_RING, List.of(14), List.of(3), Distribution.CORE, EnumSet.of(Modifier.TRAIL, Modifier.TWINKLE, Modifier.AMETHYST_CHIME));
@@ -250,9 +255,9 @@ class PackTest {
         }
     }
 
-    /** The finished text. Vanilla's own item names are not ours to check. */
+    /** The finished text. Vanilla's own names are not ours to check; the end of the key is about as long as the name. */
     static String say(Map<String, String> texts, TableView.Line line) {
-        String text = line.key().startsWith("item.minecraft.") ? line.key() : texts.get(line.key());
+        String text = line.key().matches("(item|block)\\.minecraft\\..*") ? line.key().substring(line.key().lastIndexOf('.') + 1) : texts.get(line.key());
         assert text != null : "no text for " + line.key();
         Object[] args = line.args().stream().map(a -> a instanceof TableView.Line l ? say(texts, l) : a).toArray();
         assert text.split("%s", -1).length - 1 == args.length : line.key() + " takes " + args.length;
@@ -309,7 +314,7 @@ class PackTest {
             assert line.matches("\"[A-Za-z_.]+\": \"[^\"]+\"" + (i < lines.size() - 2 ? "," : "")) : line;
             assert keys.add(line.substring(1, line.indexOf("\":"))) : "duplicate " + line;
         }
-        assert keys.size() == 6 + (Patterns.COUNT + Patterns.OWN.size()) * 2 + 2 + Generate.DRAWING.length + 53 + 4 + 7 + 2 * AdvancementResources.ALL.size()
+        assert keys.size() == 6 + (Patterns.COUNT + Patterns.OWN.size()) * 2 + 2 + Generate.DRAWING.length + 52 + EffectResources.TEXTS.size() + 7 + 2 * AdvancementResources.ALL.size()
             + SettingsResources.TEXTS.length + CakeResources.TEXTS.length + RackResources.TEXTS.length + ShowResources.TEXTS.length + CakeThemes.ALL.size() + VillagerResources.TEXTS.length : keys;
         for (var entry : AdvancementResources.ALL) {
             String prefix = "advancements.skybloom." + entry.key();

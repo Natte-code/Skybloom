@@ -117,14 +117,13 @@ class Generate {
         {"table.skybloom.fill.hint", "Lay out the blueprint from your items"},
         {"table.skybloom.need", "%s: %s of %s"},
         {"table.skybloom.star_of", "%s star"},
-        {"table.skybloom.item", "- %s"},
         {"table.skybloom.blueprint.ready", "Press Fill to use the blueprint"},
         {"table.skybloom.blueprint.missing", "Items missing: point at Fill"},
         {"table.skybloom.problem.no_pattern", "Add a pattern"},
         {"table.skybloom.problem.no_text", "Name the pattern in an anvil"},
         {"table.skybloom.problem.no_drawing", "Draw on the pattern first"},
         {"table.skybloom.problem.no_color", "Add a dye"},
-        {"table.skybloom.problem.same_modifier", "Modifiers clash"},
+        {"table.skybloom.problem.same_modifier", "The same modifier twice"},
         {"table.skybloom.problem.no_star", "Add a star"},
         {"table.skybloom.problem.bad_star", "Take out the star that won't work"},
         {"table.skybloom.problem.no_paper", "Add paper"},
@@ -216,10 +215,7 @@ class Generate {
         };
         for (String[] row : journal) lang.add(quote("journal.skybloom." + row[0]) + ": "
             + quote(row[1]));
-        for (var spec : dev.skybloom.ModifierCatalog.entries()) {
-            lang.add(quote("modifier.skybloom." + spec.key()) + ": " +
-                quote(spec.label()));
-        }
+        EffectResources.texts(lang);
         return lang.toString();
     }
 

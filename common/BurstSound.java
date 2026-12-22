@@ -14,8 +14,13 @@ public record BurstSound(String sound, float volume, float pitch) {
     public static final int MAX_DELAY_TICKS = 40;
     /** Ticks from the blast to the crackle of twinkling stars, as in vanilla. */
     static final int TWINKLE_TICKS = 16;
-    /** Blocks from which vanilla uses its distant crackle. */
-    private static final double TWINKLE_FAR = 16;
+    /** Blocks from which vanilla uses the distant kind of these sounds. */
+    private static final double FAR = 16;
+    private static final String BLAST = "minecraft:entity.firework_rocket.blast", LARGE_BLAST = "minecraft:entity.firework_rocket.large_blast",
+        TWINKLE = "minecraft:entity.firework_rocket.twinkle", EXPLODE = "minecraft:entity.generic.explode";
+    private static final java.util.Set<String> HAS_FAR = java.util.Set.of(BLAST, LARGE_BLAST, TWINKLE);
+    /** Pitches of a whistling star, two ticks apart: it rises and then runs out of breath. */
+    private static final double[] WHISTLE = {1.2, 1.4, 1.6, 1.8, 1.95, 1.85, 1.65, 1.4};
 
     private static final BurstSound[] BY_EFFECT = {
         new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 0.9f),
@@ -69,6 +74,30 @@ public record BurstSound(String sound, float volume, float pitch) {
         return (int) Math.min(MAX_DELAY_TICKS, Math.round(distance / BLOCKS_PER_TICK));
     }
 
+    /**
+     * The volume that makes the game play a sound this loud, 0 to 1, for someone at this distance.
+     * The game takes a volume above 1 as reach, not as loudness: up close it plays at full strength
+     * and falls evenly to nothing at 16 blocks times the volume.
+     */
+    public static float volume(double loudness, double distance) {
+        double loud = Math.max(0, Math.min(0.94, loudness));
+        double reach = distance / (16 * (1 - loud));
+        return (float) (reach > 1 ? reach : loud / (1 - Math.min(0.99, distance / 16)));
+    }
+
+    /** From 0 to 1, evenly spread and the same for the same burst. */
+    private static double share(long seed, double place) {
+        return new java.util.Random(seed * 31 + Double.doubleToLongBits(place)).nextDouble();
+    }
+
+    /** A burst and whoever listens to it. */
+    private record Ear(double x, double y, double z, double lx, double ly, double lz) {
+        double distance() {
+            double dx = x - lx, dy = y - ly, dz = z - lz;
+            return Math.sqrt(dx * dx + dy * dy + dz * dz);
+        }
+    }
+
     /** One sound due at a game tick, at a world position. */
     public record Pending(BurstSound sound, double x, double y, double z, long tick) {}
 
@@ -94,40 +123,82 @@ public record BurstSound(String sound, float volume, float pitch) {
         }
 
         public boolean add(LaunchEvent event, double lx, double ly, double lz) {
-            if (!addBurst(event.effect(), event.star(), 1, 1, event.x(), event.y(), event.z(), event.startTick(), lx, ly, lz)) return false;
-            chime(event.star(), event.seed(), event.x(), event.y(), event.z(), event.startTick(), lx, ly, lz);
-            return true;
-        }
-
-        void chime(Star star, long seed, double x, double y, double z, long tick, double lx, double ly, double lz) {
-            if (star != null && star.modifiers().contains(Modifier.AMETHYST_CHIME)) {
-                String key = Modifier.AMETHYST_CHIME.key();
-                var params = ModifierCatalog.parameters(key, seed);
-                var chime = new BurstSound(ModifierCatalog.find(key).orElseThrow().soundId(), 1, (float) params.soundPitch());
-                add(chime, x, y, z, tick + params.soundDelayTicks(), lx, ly, lz);
-            }
+            return addBurst(Caliber.ROCKET, event.effect(), event.star(), event.seed(), event.x(), event.y(), event.z(), event.startTick(), lx, ly, lz);
         }
 
         /**
-         * The blast of a burst and, if its star twinkles, the crackle after it. Stars bursting
-         * together crackle once, as in vanilla.
+         * Everything that is heard of one burst: the blast, what lies under it if it is big, its
+         * echo, the crackle of twinkling stars and what the star's modifiers add. Stars that burst
+         * together sound alike only once, as in vanilla.
          *
-         * @param star   null for a burst of the data pack
-         * @param volume times the usual volume; also {@code pitch}
+         * @param star null for a burst of the data pack
+         * @param seed for what varies a little from one burst to the next
+         * @return false if the queue was too full for the blast
          */
-        public boolean addBurst(int effect, Star star, float volume, float pitch, double x, double y, double z,
-                                long startTick, double lx, double ly, double lz) {
-            BurstSound blast = of(effect);
-            boolean added = add(new BurstSound(blast.sound, blast.volume * volume, Math.max(0.5f, blast.pitch * pitch)),
-                x, y, z, startTick, lx, ly, lz);
-            if (star == null || !star.modifiers().contains(Modifier.TWINKLE)) return added;
-            double dx = x - lx, dy = y - ly, dz = z - lz;
-            boolean far = dx * dx + dy * dy + dz * dz >= TWINKLE_FAR * TWINKLE_FAR;
+        public boolean addBurst(Caliber caliber, int effect, Star star, long seed, double x, double y, double z,
+                                long tick, double lx, double ly, double lz) {
+            BurstSound shape = of(effect);
+            if (Effects.has(star, Modifier.SILENT)) return true;
+            Ear ear = new Ear(x, y, z, lx, ly, lz);
+            long start = tick + Effects.wait(star);
+            double wide = Effects.size(star);
+            boolean shell = caliber == Caliber.EIGHT_INCH, big = shell || wide > 1;
+            // What is wider is louder and deeper.
+            double level = caliber.volume * (0.4 + 0.6 * wide), pitch = caliber.pitch * Math.pow(wide, -0.3) * (0.97 + 0.06 * share(seed ^ start, x));
+
+            // Some shapes hiss or whistle; they too go off with a blast, only a softer one.
+            boolean blasts = shape.sound.endsWith("blast");
+            boolean added = hear(big && shape.sound.endsWith(".blast") ? LARGE_BLAST : shape.sound, level, shape.pitch * pitch, start, ear);
+            if (!blasts) hear(big ? LARGE_BLAST : BLAST, 0.6 * level, pitch, start, ear);
+            if (shell) hear(EXPLODE, 1.6, 0.6, start, ear);
+            else if (wide == 2) hear(EXPLODE, 0.7, 0.8, start, ear);
+            // It comes back from the hills, the later the further away it is. A cake has too many shots for that.
+            if (caliber != Caliber.CAKE && wide >= 1) {
+                int echo = 7 + (int) Math.min(8, ear.distance() / 24);
+                hear(LARGE_BLAST, 0.2 * level, 0.72 * pitch, start + echo, ear);
+                if (shell) hear(LARGE_BLAST, 0.1 * level, 0.6 * pitch, start + 2L * echo, ear);
+            }
+            if (Effects.has(star, Modifier.DOUBLE_BURST)) hear(shape.sound, 0.7 * level, 1.2 * shape.pitch * pitch, start + Effects.SECOND, ear);
+            if (star == null) return added;
+
             // Vanilla varies the pitch at random between 0.9 and 1.05.
-            BurstSound crackle = new BurstSound("minecraft:entity.firework_rocket.twinkle" + (far ? "_far" : ""),
-                blast.volume * volume, 0.9f + 0.05f * (startTick & 3));
-            boolean heard = pending.stream().anyMatch(p -> p.x == x && p.y == y && p.z == z && p.sound.equals(crackle));
-            return heard ? added : add(crackle, x, y, z, startTick + TWINKLE_TICKS, lx, ly, lz) && added;
+            if (Effects.has(star, Modifier.TWINKLE)) hear(TWINKLE, 0.85 * level, 0.9 + 0.05 * (start & 3), start + TWINKLE_TICKS, ear);
+            if (Effects.has(star, Modifier.AMETHYST_CHIME)) {
+                String key = Modifier.AMETHYST_CHIME.key();
+                var params = ModifierCatalog.parameters(key, seed);
+                hear(ModifierCatalog.find(key).orElseThrow().soundId(), 0.9, params.soundPitch(), start + params.soundDelayTicks(), ear);
+            }
+            if (Effects.has(star, Modifier.CRACKLE)) {
+                int pops = (int) (Sparks.popTick(star) * caliber.life);
+                for (int i = 0; i < (caliber == Caliber.CAKE ? 3 : 6); i++) hear("minecraft:block.campfire.crackle", 1.1, 1.1 + 0.7 * share(seed + i, x), start + pops + 2 * i - 3, ear);
+            }
+            if (Effects.has(star, Modifier.WHISTLE)) {
+                for (int i = 0; i < WHISTLE.length; i++) hear("minecraft:block.note_block.flute", 0.45, WHISTLE[i], start + 3 + 2 * i, ear);
+            }
+            if (Effects.has(star, Modifier.THUNDER)) {
+                hear("minecraft:entity.lightning_bolt.impact", 0.6, 0.8, start, ear);
+                hear("minecraft:entity.lightning_bolt.thunder", 1.2, 0.85 + 0.1 * share(seed, z), start + 3, ear);
+            }
+            return added;
+        }
+
+        /** What is heard where a cake or a mortar throws its shot. */
+        void lift(boolean mortar, double x, double y, double z, long tick, double lx, double ly, double lz) {
+            Ear ear = new Ear(x, y, z, lx, ly, lz);
+            double vary = 0.95 + 0.1 * share(tick, x);
+            if (mortar) hear(EXPLODE, 1, 0.55, tick, ear);
+            hear("minecraft:entity.firework_rocket.launch", mortar ? 0.8 : 0.45, (mortar ? 0.7 : 1.25) * vary, tick, ear);
+        }
+
+        /** Late, softer and a little duller by distance. The same sound at the same place and time is heard once. */
+        private boolean hear(String sound, double level, double pitch, long tick, Ear ear) {
+            double distance = ear.distance();
+            String name = distance >= FAR && HAS_FAR.contains(sound) ? sound + "_far" : sound;
+            if (pending.stream().anyMatch(p -> p.x == ear.x && p.y == ear.y && p.z == ear.z && p.sound.sound.equals(name)
+                && p.tick == tick + (delayed ? delayTicks(distance) : 0))) return true;
+            double dull = 1 - Math.min(0.12, distance / 1500);
+            return add(new BurstSound(name, volume(level / (1 + distance / 90), distance), (float) Math.max(0.5, Math.min(2, pitch * dull))),
+                ear.x, ear.y, ear.z, tick, ear.lx, ear.ly, ear.lz);
         }
 
         /** The same for any other sound. */

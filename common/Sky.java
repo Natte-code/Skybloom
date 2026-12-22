@@ -32,14 +32,12 @@ public final class Sky {
     private static final int MEMORY = 512;
     /** Blocks within which a rocket-sized burst has every spark; bigger ones keep them longer. */
     private static final double FULL_DETAIL = 64;
+    /** No burst is this many times as wide as a rocket's or wider, whatever its star and its shell add up to. */
+    private static final double WIDEST = 4;
     private static final float WORD_SPARKS = 1.6f, DRAWING_SPARKS = 2.6f;
     /** A drawing takes at most this part of the sparks that are left; the next one needs some too. */
     private static final int DRAWING_SHARE = 6;
     private static final int TAIL = 0xFFD9A0, TAIL_FADE = 0xB3541E;
-    private static final BurstSound LIFT = new BurstSound("minecraft:entity.firework_rocket.launch", 2, 1.25f);
-    /** Under the blast of a big shell: deep, and at full strength for whoever stands by the mortar. */
-    private static final BurstSound BOOM = new BurstSound("minecraft:entity.generic.explode", 16, 0.6f);
-    private static final BurstSound THUMP = new BurstSound("minecraft:entity.generic.explode", 3, 0.55f);
 
     /** What the game has to do. Sparks are drawn {@code size} times as large as a rocket's. */
     public interface Stage {
@@ -60,10 +58,14 @@ public final class Sky {
 
     private record Opening(long tick, double x, double y, double z, List<Sparks.Spark> sparks, float size, int behind) {}
 
+    /** A burst, or only another flash of it, that comes later. */
+    private record Late(long tick, int shape, Star star, Caliber caliber, double x, double y, double z, double part) {}
+
     private final Random random;
     private final LaunchSchedule waiting = new LaunchSchedule(MAX_WAITING);
     private final List<ShellEvent> flying = new ArrayList<>();
     private final List<Opening> opening = new ArrayList<>();
+    private final List<Late> later = new ArrayList<>();
     private final BurstSound.Queue sounds = new BurstSound.Queue(1024);
     /** What stops burning at each coming tick. */
     private final int[] ending = new int[MEMORY];
@@ -85,6 +87,7 @@ public final class Sky {
         waiting.clear();
         flying.clear();
         opening.clear();
+        later.clear();
         sounds.clear();
         java.util.Arrays.fill(ending, 0);
         live = 0;
@@ -114,12 +117,9 @@ public final class Sky {
         flying.add(shell);
         sounds.delayed = ClientSettings.current().soundDelay();
         boolean mortar = shell.caliber() == Caliber.EIGHT_INCH;
-        sounds.add(mortar ? THUMP : LIFT, shell.fromX(), shell.fromY(), shell.fromZ(), shell.launchTick(), eye.x, eye.y, eye.z);
-        boolean queued = sounds.addBurst(shell.star().shape(), shell.star(), shell.caliber().volume, shell.caliber().pitch,
-            shell.x(), shell.y(), shell.z(), shell.burstTick(), eye.x, eye.y, eye.z);
-        if (queued) sounds.chime(shell.star(), event.launchTick(), shell.x(), shell.y(), shell.z(),
+        sounds.lift(mortar, shell.fromX(), shell.fromY(), shell.fromZ(), shell.launchTick(), eye.x, eye.y, eye.z);
+        sounds.addBurst(shell.caliber(), shell.star().shape(), shell.star(), event.launchTick(), shell.x(), shell.y(), shell.z(),
             shell.burstTick(), eye.x, eye.y, eye.z);
-        if (mortar) sounds.add(BOOM, shell.x(), shell.y(), shell.z(), shell.burstTick(), eye.x, eye.y, eye.z);
         return true;
     }
 
@@ -143,15 +143,36 @@ public final class Sky {
             show(part, stage);
             return true;
         });
+        for (int i = 0; i < later.size(); i++) {
+            Late late = later.get(i);
+            if (late.tick > clock) continue;
+            later.remove(i--);
+            ClientSettings settings = ClientSettings.current();
+            if (late.part > 0) open(late.shape, late.star, late.caliber, late.x, late.y, late.z, late.part, eye, stage);
+            else if (!settings.reducedFlashes() && eye.distance(late.x, late.y, late.z) <= settings.distance()) stage.flash(late.x, late.y, late.z, 0xffffff);
+        }
         List<BurstSound.Pending> due = sounds.poll(clock);
         for (BurstSound.Pending sound : due.subList(0, Math.min(due.size(), MAX_SOUNDS_A_TICK))) {
             stage.sound(sound.sound(), sound.x(), sound.y(), sound.z());
         }
     }
 
-    /** A burst that starts now, from a shot or from a rocket. */
+    /** A burst that starts now, from a shot or from a rocket. Its star may make it wait or repeat it. */
     public void burst(int shape, Star star, Caliber caliber, double x, double y, double z, long now, Eye eye, Stage stage) {
         look(now);
+        long start = clock + Effects.wait(star);
+        if (start == clock) open(shape, star, caliber, x, y, z, 1, eye, stage);
+        else later(new Late(start, shape, star, caliber, x, y, z, 1));
+        if (Effects.has(star, Modifier.DOUBLE_BURST)) later(new Late(start + Effects.SECOND, shape, star, caliber, x, y, z, Effects.SECOND_SIZE));
+        if (Effects.has(star, Modifier.THUNDER)) later(new Late(start + Effects.THUNDER_FLASH, shape, star, caliber, x, y, z, 0));
+    }
+
+    private void later(Late late) {
+        if (later.size() < MAX_WAITING) later.add(late);
+    }
+
+    /** @param part how large it is against the first one of a double burst */
+    private void open(int shape, Star star, Caliber caliber, double x, double y, double z, double part, Eye eye, Stage stage) {
         ClientSettings settings = ClientSettings.current();
         double far = eye.distance(x, y, z);
         if (far > settings.distance()) return;
@@ -168,22 +189,22 @@ public final class Sky {
             return;
         }
         for (int layer = 0; layer < (word ? 1 : caliber.layers); layer++) {
-            double size = caliber.spread * (1 - 0.25 * layer);
+            double size = Math.min(caliber.spread, WIDEST / Effects.size(star)) * (1 - 0.25 * layer) * part;
             for (Sparks.Spark s : Sparks.of(shape, star, basis, random.nextLong(), most)) all.add(scale(s, size, caliber));
         }
         int color = all.getFirst().color();
-        double near = Math.min(1, FULL_DETAIL * Math.max(1, caliber.spread) / Math.max(1, far));
+        double near = Math.min(1, FULL_DETAIL * Math.max(1, caliber.spread * Effects.size(star)) / Math.max(1, far)) * (part < 1 ? Effects.SECOND_SHARE : 1);
         // Half a word says nothing, so without room for all of it there is only the flash.
         List<Sparks.Spark> kept = word && all.size() > MAX_WITH_WORDS - live ? List.of() : thin(all, share * near, room / 2, word);
         float size = caliber.sparkSize * (float) Math.min(1.6, Math.sqrt(word ? 1 / near : (double) all.size() / Math.max(1, kept.size())));
         // Larger sparks turn the dots of a letter into strokes, and those of a drawing into areas.
         if (word) size *= (shape == Shapes.DRAWING ? DRAWING_SPARKS : WORD_SPARKS) * (float) Math.sqrt(Math.max(1, full(star) / (double) all.size()));
-        for (int part = 0; part < caliber.openTicks; part++) {
+        for (int late = 0; late < caliber.openTicks; late++) {
             List<Sparks.Spark> sparks = new ArrayList<>();
-            for (int i = part; i < kept.size(); i += caliber.openTicks) sparks.add(settings.reducedFlashes() ? calm(kept.get(i), settings) : kept.get(i));
-            Opening piece = new Opening(clock + part, x, y, z, sparks, size, part);
+            for (int i = late; i < kept.size(); i += caliber.openTicks) sparks.add(settings.reducedFlashes() ? kept.get(i).calm(settings) : kept.get(i));
+            Opening piece = new Opening(clock + late, x, y, z, sparks, size, late);
             // Later parts start where they would have been by then, so the burst still opens as one.
-            if (part == 0) show(piece, stage);
+            if (late == 0) show(piece, stage);
             else opening.add(piece);
         }
         if (!settings.reducedFlashes()) stage.flash(x, y, z, color);
@@ -199,16 +220,11 @@ public final class Sky {
         return star == null ? ClientRenderer.color(Shapes.engine(shape), 0, 0) : Dyes.glow(star.colors().getFirst());
     }
 
-    /** For players who are sensitive to light. */
-    private static Sparks.Spark calm(Sparks.Spark s, ClientSettings settings) {
-        return new Sparks.Spark(s.vx(), s.vy(), s.vz(), s.gravity(), s.lifetime(), settings.color(s.color()), settings.color(s.fade()),
-            s.trail(), false, s.split(), s.delay(), s.spinning(), s.swim());
-    }
-
     private static Sparks.Spark scale(Sparks.Spark s, double size, Caliber caliber) {
-        if (caliber == Caliber.ROCKET) return s;
+        if (caliber == Caliber.ROCKET && size == 1) return s;
         return new Sparks.Spark(s.vx() * size, s.vy() * size, s.vz() * size, (float) (s.gravity() * Math.sqrt(caliber.spread)),
-            (int) Math.round(s.lifetime() * caliber.life), s.color(), s.fade(), s.trail(), s.twinkle(), s.split(), s.delay(), s.spinning(), s.swim());
+            (int) Math.round(s.lifetime() * caliber.life), s.color(), s.fade(), s.trail(), s.twinkle(), s.split(), s.delay(), s.spinning(), s.swim(),
+            s.style().scaled(size, caliber.life));
     }
 
     /**
@@ -229,12 +245,12 @@ public final class Sky {
         for (int i = 0; i < most; i++) {
             Sparks.Spark s = order.get(i);
             if (s.trail() && s.split() == 0 && (random.nextDouble() > trails || word && cost(s) > room)) {
-                s = new Sparks.Spark(s.vx(), s.vy(), s.vz(), s.gravity(), s.lifetime(), s.color(), s.fade(), false, s.twinkle(), 0, s.delay(), s.spinning(), s.swim());
+                s = s.withoutTrail();
             }
             int cost = cost(s);
             if (cost > room && !word) continue;
             room -= cost;
-            book(cost, s.delay() + s.lifetime() + (s.trail() ? 30 : 0) + (s.split() > 0 ? 24 : 0));
+            book(cost, s.delay() + s.lifetime() + (s.trail() ? 30 : 0) + (s.split() > 0 ? 24 : 0) + (s.style().pop() > 0 ? 8 : 0));
             kept.add(s);
         }
         return kept;
@@ -243,7 +259,8 @@ public final class Sky {
     /** Most particles one spark is at any moment, with the trail or the pieces it leaves. */
     static int cost(Sparks.Spark spark) {
         int trail = spark.trail() ? Math.min(15, spark.lifetime() / 4) : 0;
-        return 1 + trail + spark.split();
+        boolean pops = spark.style().pop() > 0;
+        return 1 + trail + (spark.split() > 0 ? spark.split() * (pops ? Sparks.POPS : 1) : pops ? Sparks.POPS - 1 : 0);
     }
 
     private void book(int cost, int ticks) {
@@ -273,6 +290,7 @@ public final class Sky {
             double x = part.x, y = part.y, z = part.z, vx = s.vx(), vy = s.vy(), vz = s.vz();
             // The same steps the game takes each tick.
             int elapsed = Math.max(0, part.behind - s.delay());
+            Flight flight = Flight.of(s);
             for (int i = 0; i < elapsed; i++) {
                 if (s.spinning()) {
                     double oldX = vx;
@@ -285,6 +303,15 @@ public final class Sky {
                     vy = v[1];
                     vz = v[2];
                 }
+                if (flight != null) {
+                    flight.step(vx, vy, vz);
+                    vx = flight.vx;
+                    vy = flight.vy;
+                    vz = flight.vz;
+                    x += flight.dx;
+                    y += flight.dy;
+                    z += flight.dz;
+                }
                 vy -= 0.04 * s.gravity();
                 x += vx;
                 y += vy;
@@ -295,7 +322,8 @@ public final class Sky {
             }
             stage.spark(x, y, z, part.behind == 0 ? s : new Sparks.Spark(vx, vy, vz, s.gravity(), s.lifetime() - elapsed,
                 s.color(), s.fade(), s.trail(), s.twinkle(), s.split(), Math.max(0, s.delay() - part.behind), s.spinning(),
-                s.swim() == 0 ? 0 : s.swim() + elapsed), part.size);
+                s.swim() == 0 ? 0 : s.swim() + elapsed,
+                flight != null ? flight.rest(s.style(), elapsed) : s.style().after(elapsed, 0, 0)), part.size * (float) s.style().size());
         }
     }
 

@@ -7,9 +7,9 @@ The first full version. Everything can be crafted in Survival.
 ### Fireworks
 - 32 shapes, each with its own pattern, sound and way of moving, made of real particles that fly, fall and fade like
   vanilla's firework sparks. Flat shapes turn towards whoever is watching.
-- Stars with one to four dyes, fades, six ways to spread the colors and up to three of six modifiers: trail,
-  twinkle, amethyst chime, gold glitter, honey and phantom membrane.
-- Rockets for hand, dispenser and elytra, with up to three stages of three stars. They hurt as much as a
+- Stars with one to four dyes, fades, eight ways to spread the colors and up to three of 26 modifiers: sizes, late
+  and double bursts, strobe, crackle, color shift, wind, spin, swarm, waves, words letter by letter and more.
+- Rockets for hand, dispenser, crossbow and elytra, with up to three stages of three stars. They hurt as much as a
   vanilla rocket with one star, whatever is in them.
 - Letters and outlined letters that write a text from an anvil in the sky.
 - Drawings: your own pixel art on 8, 16 or 32 squares, drawn in the game and shown in the sky.
@@ -22,11 +22,19 @@ The first full version. Everything can be crafted in Survival.
   legendary, as often as the server's settings say.
 - A mortar that fires eight-inch shells, loaded by hand or hopper and lit by hand, fire or redstone.
 
+### Launch racks and shows
+- A launch rack for nine stacks of rockets, with six firing orders, fuses, angles and chains by redstone.
+- Shows on a timeline: build them with commands or in an editor, play, pause, loop, copy, and share them as files or in
+  data packs. Four finished ones come with the mod.
+
+### The Pyrotechnician
+- A villager who trades in fireworks, and workshops with a table and a chest in new villages.
+
 ### Progress
 - An advancement tab, a pattern journal with ranks, and patterns to find in structures and buy from cartographers.
 
 ### Commands
-- `/skybloom launch` for any shape, text or drawing, and `/skybloom show` for a choreographed show.
+- `/skybloom launch` for any shape, text or drawing, `explode`, `text`, `point` and everything about shows.
 
 ### Settings, servers and other mods
 - Client settings: Reduced Flashes, amount of particles, drawing distance, volume and sound delay.
@@ -37,4 +45,5 @@ The first full version. Everything can be crafted in Survival.
 
 ### Changed since the alphas
 - The license is now the Skybloom License: give credit, and keep it free.
+- Bursts sound deeper and softer with distance, with an echo for the bigger ones.
 - All text is in English.

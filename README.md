@@ -97,7 +97,7 @@ Skybloom rockets in 200 game ticks. Each rocket counts once, regardless of its
 stars or stages. Rockets from a launch rack count for whoever placed it, if they are
 online. Cake shots and mortar shells do not count.
 
-## Discoveries and modifiers
+## Discoveries
 
 Use a pattern in your hand to read your journal in chat. Your rank changes at
 4, 8, 24 and 32 discovered patterns. The collection tracks each pattern separately
@@ -108,18 +108,53 @@ cities Echo, End cities Helix, stronghold libraries Dragon, Nether fortresses
 Volcano and desert pyramids Moon. Apprentice cartographers can offer Flower,
 Star or Rain.
 
-Combine up to three distinct modifiers on one star at either crafting station.
+Combine up to three distinct modifiers on one star, see the next section.
 
-| Ingredient | Effect |
-| --- | --- |
-| Diamond | Trail |
-| Glowstone dust | Twinkle |
-| Amethyst shard | A chime after the blast |
-| Gold nugget | A few sparks glitter gold |
-| Honeycomb | Longer spark lifetime |
-| Phantom membrane | Slower falling sparks |
+## Everything a star can do
 
-Pick at most one of diamond, gold nugget and honeycomb per star.
+Any of these goes on a star next to the gunpowder and the dyes, up to three different ones,
+at either crafting station. With the Pyrotechnic Table open, point at an item to read what
+it does and what it does not go with. The dark window shows the result before you pay.
+
+| Ingredient | Modifier | Effect | Not with |
+| --- | --- | --- | --- |
+| Diamond | Trail | Sparks leave a trail | Gold Glitter, Honeycomb, Strobe |
+| Glowstone dust | Twinkle | Sparks blink as they fade | Strobe |
+| Amethyst shard | Amethyst Chime | A soft chime after the blast | Silent |
+| Gold nugget | Gold Glitter | A few sparks glitter gold | Trail, Honeycomb |
+| Honeycomb | Honeycomb | Sparks last a little longer | Trail, Gold Glitter, Hold |
+| Phantom membrane | Phantom Slow-Fall | Sparks fall more slowly | Heavy Fall, Rising, Hold |
+| Iron nugget | Small | Opens about half as wide | Large, Giant |
+| Iron ingot | Large | Opens half again as wide | Small, Giant |
+| Block of iron | Giant | Opens twice as wide | Small, Large |
+| Redstone repeater | Late Burst | Hangs dark for a moment, then bursts | - |
+| Redstone comparator | Double Burst | Bursts again, smaller, inside itself (not on words) | Piece by Piece |
+| Redstone lamp | Strobe | Sparks go dark and flash white (not on words) | Trail, Twinkle |
+| Charcoal | Crackle | Sparks end in small golden pops | - |
+| Prismarine shard | Color Shift | Sparks run through the colors | - |
+| Gravel | Heavy Fall | Sparks open and then droop | Phantom Slow-Fall, Rising, Hold |
+| Scaffolding | Rising | Sparks float upwards | Phantom Slow-Fall, Heavy Fall, Hold |
+| Wind charge | Wind Drift | Sparks drift west with the clouds | Spin |
+| Compass | Spin | Turns around; words swing slowly | Wind Drift, Swarm |
+| Tropical fish | Swarm | Sparks swim about like fish (not on words) | Spin, Wave |
+| Book | Piece by Piece | Lights up bit by bit, words letter by letter | Double Burst |
+| Lily pad | Wave | Ripples like a flag | Swarm |
+| Item frame | Hold | Hangs still and stays much longer (words only) | Honeycomb, Phantom Slow-Fall, Heavy Fall, Rising |
+| Sand | Scatter | Blows apart at the end (words only) | - |
+| White wool | Silent | Bursts without a sound | Amethyst Chime, Whistle, Thunder |
+| Clay ball | Whistle | Sparks whistle as they fly | Silent |
+| TNT | Thunder | Flashes twice and rolls like thunder | Silent |
+
+Words here means letters and drawings. They stay readable with everything, until Scatter
+blows them apart or Crackle ends them. A giant burst is wider, not denser: it costs the game
+no more particles than any other. Several sizes, shells and cakes included, never add up to
+more than four times the width of a rocket's burst.
+
+The table also has eight color layouts. Side by Side puts the colors next to each other as
+you see them, and Swirl winds them around the burst.
+
+Bursts are heard as in vanilla: from 16 blocks away with the distant recordings, late, softer
+and duller the further away they are. Larger ones are louder and deeper and roll back from the hills.
 
 ## The Pyrotechnic Table
 
@@ -134,12 +169,12 @@ it takes; under the window it says what is missing. Items are only used
 when you take the result, and whatever is left comes back when you close the table.
 
 - **Stars**: a pattern, one gunpowder and one to four dyes, plus up to four fade
-  dyes and up to three different modifiers. You keep the pattern. See the modifier list below.
+  dyes and up to three different modifiers. You keep the pattern. See the modifier list above.
 - **Rockets**: paper, one to three gunpowder and up to three rows of three stars.
   Each row bursts together, half a second after the one above, while the rocket flies on.
   Makes three. Vanilla stars work too, except creeper faces and stars with more than four colors.
 - **Color layout**: mixed, alternating, gradient, radial (slices), layered
-  (top to bottom) or core (the first color as a smaller burst inside the others).
+  (top to bottom), core (the first color as a smaller burst inside the others), side by side or swirl.
 - **Blueprints**: paper and an ink sac save the design you see. Put a blueprint in
   its slot and press Fill to lay out the ingredients from your inventory. Press again
   for another set, or point at Fill to see what you lack. A blueprint is never used
