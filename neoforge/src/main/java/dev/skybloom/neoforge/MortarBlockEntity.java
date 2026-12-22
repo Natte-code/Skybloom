@@ -68,7 +68,7 @@ final class MortarBlockEntity extends FuseBlockEntity implements WorldlyContaine
         if (design == null) return;
         long now = Math.max(0L, level.getGameTime());
         for (int s = 0; s < design.stages().size(); s++) {
-            int height = 48 + 6 * s, rise = 44 + s * Rocket.STAGE_GAP_TICKS;
+            int height = 60 + 6 * s, rise = 48 + s * Rocket.STAGE_GAP_TICKS;
             for (Star star : design.stages().get(s)) {
                 Shells.fire(level, () -> ShellEvent.fire(Caliber.EIGHT_INCH, star, x, y, z, 0, 0, height, now, rise));
             }

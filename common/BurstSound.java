@@ -12,6 +12,10 @@ import java.util.List;
 public record BurstSound(String sound, float volume, float pitch) {
     public static final double BLOCKS_PER_TICK = 343.0 / 20.0;
     public static final int MAX_DELAY_TICKS = 40;
+    /** Ticks from the blast to the crackle of twinkling stars, as in vanilla. */
+    static final int TWINKLE_TICKS = 16;
+    /** Blocks from which vanilla uses its distant crackle. */
+    private static final double TWINKLE_FAR = 16;
 
     private static final BurstSound[] BY_EFFECT = {
         new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 0.9f),
@@ -77,7 +81,7 @@ public record BurstSound(String sound, float volume, float pitch) {
         }
 
         public boolean add(LaunchEvent event, double lx, double ly, double lz) {
-            if (!add(event.effect(), event.x(), event.y(), event.z(), event.startTick(), lx, ly, lz)) return false;
+            if (!addBurst(event.effect(), event.star(), 1, 1, event.x(), event.y(), event.z(), event.startTick(), lx, ly, lz)) return false;
             chime(event.star(), event.seed(), event.x(), event.y(), event.z(), event.startTick(), lx, ly, lz);
             return true;
         }
@@ -91,6 +95,29 @@ public record BurstSound(String sound, float volume, float pitch) {
             }
         }
 
+        /**
+         * The blast of a burst and, if its star twinkles, the crackle after it. Stars bursting
+         * together crackle once, as in vanilla.
+         *
+         * @param star   null for a burst of the data pack
+         * @param volume times the usual volume; also {@code pitch}
+         */
+        public boolean addBurst(int effect, Star star, float volume, float pitch, double x, double y, double z,
+                                long startTick, double lx, double ly, double lz) {
+            BurstSound blast = of(effect);
+            boolean added = add(new BurstSound(blast.sound, blast.volume * volume, Math.max(0.5f, blast.pitch * pitch)),
+                x, y, z, startTick, lx, ly, lz);
+            if (star == null || !star.modifiers().contains(Modifier.TWINKLE)) return added;
+            double dx = x - lx, dy = y - ly, dz = z - lz;
+            boolean far = dx * dx + dy * dy + dz * dz >= TWINKLE_FAR * TWINKLE_FAR;
+            // Vanilla varies the pitch at random between 0.9 and 1.05.
+            BurstSound crackle = new BurstSound("minecraft:entity.firework_rocket.twinkle" + (far ? "_far" : ""),
+                blast.volume * volume, 0.9f + 0.05f * (startTick & 3));
+            boolean heard = pending.stream().anyMatch(p -> p.x == x && p.y == y && p.z == z && p.sound.equals(crackle));
+            return heard ? added : add(crackle, x, y, z, startTick + TWINKLE_TICKS, lx, ly, lz) && added;
+        }
+
+        /** The same for any other sound. */
         public boolean add(BurstSound sound, double x, double y, double z, long startTick,
                                 double lx, double ly, double lz) {
             if (pending.size() >= capacity) return false;

@@ -24,6 +24,8 @@ public final class Sky {
     private static final double FULL_DETAIL = 64;
     private static final int TAIL = 0xFFD9A0, TAIL_FADE = 0xB3541E;
     private static final BurstSound LIFT = new BurstSound("minecraft:entity.firework_rocket.launch", 2, 1.25f);
+    /** Under the blast of a big shell: deep, and at full strength for whoever stands by the mortar. */
+    private static final BurstSound BOOM = new BurstSound("minecraft:entity.generic.explode", 16, 0.6f);
     private static final BurstSound THUMP = new BurstSound("minecraft:entity.generic.explode", 3, 0.55f);
 
     /** What the game has to do. Sparks are drawn {@code size} times as large as a rocket's. */
@@ -46,7 +48,7 @@ public final class Sky {
     private final Random random;
     private final List<ShellEvent> flying = new ArrayList<>();
     private final List<Opening> opening = new ArrayList<>();
-    private final BurstSound.Queue sounds = new BurstSound.Queue(256);
+    private final BurstSound.Queue sounds = new BurstSound.Queue(512);
     /** What stops burning at each coming tick. */
     private final int[] ending = new int[MEMORY];
     private int live;
@@ -73,12 +75,11 @@ public final class Sky {
         flying.add(shell);
         boolean mortar = shell.caliber() == Caliber.EIGHT_INCH;
         sounds.add(mortar ? THUMP : LIFT, shell.fromX(), shell.fromY(), shell.fromZ(), shell.launchTick(), eye.x, eye.y, eye.z);
-        BurstSound blast = BurstSound.of(shell.star().shape());
-        boolean queued = sounds.add(new BurstSound(blast.sound(), blast.volume() * shell.caliber().volume,
-                Math.max(0.5f, blast.pitch() * shell.caliber().pitch)),
+        boolean queued = sounds.addBurst(shell.star().shape(), shell.star(), shell.caliber().volume, shell.caliber().pitch,
             shell.x(), shell.y(), shell.z(), shell.burstTick(), eye.x, eye.y, eye.z);
         if (queued) sounds.chime(shell.star(), shell.launchTick(), shell.x(), shell.y(), shell.z(),
             shell.burstTick(), eye.x, eye.y, eye.z);
+        if (mortar) sounds.add(BOOM, shell.x(), shell.y(), shell.z(), shell.burstTick(), eye.x, eye.y, eye.z);
         return true;
     }
 
@@ -108,7 +109,7 @@ public final class Sky {
         double[] basis = Facing.basis(x, y, z, eye.x, eye.y, eye.z, eye.yaw);
         List<Sparks.Spark> all = new ArrayList<>();
         for (int layer = 0; layer < caliber.layers; layer++) {
-            double size = caliber.spread * (1 - 0.3 * layer);
+            double size = caliber.spread * (1 - 0.25 * layer);
             for (Sparks.Spark s : Sparks.of(shape, star, basis, random.nextLong())) all.add(scale(s, size, caliber));
         }
         int color = all.getFirst().color();

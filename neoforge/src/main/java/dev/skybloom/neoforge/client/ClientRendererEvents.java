@@ -41,7 +41,7 @@ import org.slf4j.Logger;
 public final class ClientRendererEvents {
     private static final Logger LOGGER = LogUtils.getLogger();
     private final LaunchSchedule launches = new LaunchSchedule(64);
-    private final BurstSound.Queue sounds = new BurstSound.Queue(64);
+    private final BurstSound.Queue sounds = new BurstSound.Queue(256);
     /** Draws the bursts of rockets and everything about shells, which have their own sounds. */
     private final Sky sky = new Sky(System.nanoTime());
     private final Sky.Stage stage = new GameStage();

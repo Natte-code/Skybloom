@@ -34,7 +34,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 /** Turns launches and shells from the server into sparks, flashes and sounds at their start tick. */
 public final class SkybloomClient implements ClientModInitializer {
     private final LaunchSchedule launches = new LaunchSchedule(64);
-    private final BurstSound.Queue sounds = new BurstSound.Queue(64);
+    private final BurstSound.Queue sounds = new BurstSound.Queue(256);
     /** Every burst goes through here, so rockets, cakes and mortars share one particle limit. */
     private final Sky sky = new Sky(System.nanoTime());
     private final Sky.Stage stage = new GameStage();

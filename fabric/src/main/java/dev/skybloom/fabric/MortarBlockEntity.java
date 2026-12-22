@@ -92,7 +92,7 @@ final class MortarBlockEntity extends BlockEntity
             int stage = s;
             for (Star star : rocket.stages().get(s)) {
                 Shells.fire(server, () -> ShellEvent.fire(Caliber.EIGHT_INCH, star, pos.getX() + 0.5, pos.getY() + top,
-                    pos.getZ() + 0.5, 0, 0, 48 + 6 * stage, now, 44 + stage * Rocket.STAGE_GAP_TICKS));
+                    pos.getZ() + 0.5, 0, 0, 60 + 6 * stage, now, 48 + stage * Rocket.STAGE_GAP_TICKS));
             }
         }
     }

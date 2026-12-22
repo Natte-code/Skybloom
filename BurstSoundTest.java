@@ -1,4 +1,5 @@
-import dev.skybloom.BurstSound;
+import dev.skybloom.*;
+import java.util.List;
 import java.util.Set;
 
 class BurstSoundTest {
@@ -38,6 +39,26 @@ class BurstSoundTest {
         assert BurstSound.delayTicks(343) == 20;
         assert BurstSound.delayTicks(1e9) == BurstSound.MAX_DELAY_TICKS;
         assert BurstSound.delayTicks(Double.POSITIVE_INFINITY) == BurstSound.MAX_DELAY_TICKS;
+
+        // Twinkling stars crackle 16 ticks after the blast, once for stars that burst together.
+        Star plain = new Star(PEONY, List.of(1), List.of(), Distribution.MIXED, Set.of(Modifier.TRAIL));
+        Star twinkling = new Star(PEONY, List.of(1), List.of(), Distribution.MIXED, Set.of(Modifier.TWINKLE));
+        var crackling = new BurstSound.Queue(9);
+        assert crackling.addBurst(PEONY, plain, 1, 1, 0, 0, 0, 50, 0, 0, 0);
+        assert crackling.addBurst(WILLOW, null, 1, 1, 0, 0, 0, 50, 0, 0, 0) && crackling.size() == 2;
+        assert crackling.poll(50).size() == 2 && crackling.size() == 0;
+        for (int i = 0; i < 3; i++) assert crackling.addBurst(PEONY, twinkling, 1, 1, 0, 5, 0, 50, 0, 0, 0);
+        assert crackling.poll(65).stream().allMatch(p -> p.sound().equals(BurstSound.of(PEONY)));
+        var crackle = crackling.poll(66);
+        assert crackle.size() == 1 && crackle.get(0).sound().sound().equals("minecraft:entity.firework_rocket.twinkle") : crackle;
+        // The next stage and a burst elsewhere crackle on their own; far away it is the distant one, and later.
+        crackling.addBurst(PEONY, twinkling, 2, 0.1f, 0, 100, 0, 50, 0, 0, 0);
+        crackling.addBurst(PEONY, twinkling, 1, 1, 0, 108, 0, 60, 0, 0, 0);
+        assert crackling.size() == 4;
+        var blast = crackling.poll(56).get(0).sound();
+        assert blast.volume() == 8 && blast.pitch() == 0.5f;
+        assert crackling.poll(71).stream().noneMatch(p -> p.sound().sound().contains("twinkle"));
+        assert crackling.poll(72).get(0).sound().sound().equals("minecraft:entity.firework_rocket.twinkle_far");
 
         // The queue releases each sound at start tick plus its delay, and never early.
         var q = new BurstSound.Queue(3);

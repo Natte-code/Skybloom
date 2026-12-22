@@ -131,7 +131,7 @@ loot tables `skybloom:cakes/<rarity>`.
 
 ## The mortar
 
-The mortar fires an eight-inch shell, about twice as wide as a rocket, and can be loaded again.
+The mortar fires an eight-inch shell, almost three times as wide as a rocket, and can be loaded again.
 
 - **Mortar**: four copper ingots and two iron ingots around smooth stone, see the recipe book.
 - **Shell**: paper + string + TNT + one to three stars. Makes two.

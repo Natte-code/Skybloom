@@ -250,7 +250,7 @@ public final class CakeTest {
     }
 
     /** Counts particles the way the loaders' sparks behave, trails and pieces included. */
-    private static final class Counter implements Sky.Stage {
+    private static class Counter implements Sky.Stage {
         final List<int[]> alive = new ArrayList<>(); // {age, life, trail, split}
         int sparks, flashes, sounds, thisTick, worstTick;
         int delayed, spinning, chimes;
@@ -259,7 +259,7 @@ public final class CakeTest {
         public void spark(double x, double y, double z, Sparks.Spark s, float size) {
             assert Double.isFinite(x + y + z + s.vx() + s.vy() + s.vz()) && size > 0 && size < 4 && s.lifetime() > 0;
             if (s.delay() > 0) {
-                assert s.delay() >= 6 && s.delay() <= 8;
+                assert s.delay() >= 5 && s.delay() <= 8;
                 delayed++;
             }
             if (s.spinning()) spinning++;
@@ -329,7 +329,7 @@ public final class CakeTest {
             long now = 5000 + age;
             for (CakePlan.Shot shot : plan.at(age)) for (int box = 0; box < 8; box++) if (sky.add(shot.fire(box * 4, 64, 40, 0, now), now, near)) bursts++;
             if (age == 930) for (int m = 0; m < 12; m++)
-                if (sky.add(ShellEvent.fire(Caliber.EIGHT_INCH, heavy, m * 5, 64, 60, 0, 0, 48, now, 44), now, near)) bursts++;
+                if (sky.add(ShellEvent.fire(Caliber.EIGHT_INCH, heavy, m * 5, 64, 60, 0, 0, 60, now, 48), now, near)) bursts++;
             if (age == 970) {
                 sky.burst(Shapes.PEONY, heavy, Caliber.ROCKET, 0, 90, 20, now, near, counter);
                 bursts++;
@@ -352,12 +352,29 @@ public final class CakeTest {
         Sky wide = new Sky(3), distant = new Sky(3);
         wide.burst(Shapes.PEONY, star(Shapes.PEONY, 1), Caliber.EIGHT_INCH, 0, 110, 30, 10, near, big);
         int first = big.sparks;
-        for (int t = 11; t < 14; t++) wide.tick(t, near, big);
-        assert first * 2 < big.sparks && big.sparks > small.sparks && big.sparks <= 2 * small.sparks : first + " " + big.sparks;
-        assert big.farthest > 1.5 * small.farthest;
+        for (int t = 11; t < 15; t++) wide.tick(t, near, big);
+        assert first * 2 < big.sparks && big.sparks > small.sparks && big.sparks <= 3 * small.sparks : first + " " + big.sparks;
+        assert big.farthest > 2.5 * small.farthest;
         distant.burst(Shapes.PEONY, star(Shapes.PEONY, 1), Caliber.EIGHT_INCH, 0, 110, 240, 10, near, far);
-        for (int t = 11; t < 14; t++) distant.tick(t, near, far);
-        assert far.sparks < big.sparks * 0.6 && far.sparks > 100 : far.sparks;
+        for (int t = 11; t < 15; t++) distant.tick(t, near, far);
+        assert far.sparks < big.sparks * 0.8 && far.sparks > 100 : far.sparks + " of " + big.sparks;
+
+        // Its explosion is heard with the burst, not with the launch, and only big shells have one.
+        for (Caliber caliber : List.of(Caliber.CAKE, Caliber.EIGHT_INCH)) {
+            Sky loud = new Sky(5);
+            List<String> heard = new ArrayList<>();
+            Counter listen = new Counter() {
+                @Override public void sound(BurstSound sound, double x, double y, double z) {
+                    super.sound(sound, x, y, z);
+                    if (y > 100) heard.add(sound.sound());
+                }
+            };
+            loud.add(ShellEvent.fire(caliber, star(Shapes.PEONY, 1), 0, 64, 0, 0, 0, 60, 100, 48), 100, near);
+            for (long t = 100; t < 148; t++) loud.tick(t, near, listen);
+            assert heard.isEmpty() : heard;
+            for (long t = 148; t < 160; t++) loud.tick(t, near, listen);
+            assert heard.contains("minecraft:entity.generic.explode") == (caliber == Caliber.EIGHT_INCH) && heard.contains("minecraft:entity.firework_rocket.blast") : heard;
+        }
 
         // Late, early and too many shots are dropped; a new world starts empty.
         Sky strict = new Sky(4);
