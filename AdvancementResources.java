@@ -24,7 +24,7 @@ final class AdvancementResources {
         new Entry("going_up", "first_light", "minecraft:firework_rocket", "task",
             "Going Up!", "Launch a multi-stage rocket", "Mot skyarna!", "Skjut upp en flerstegsraket"),
         new Entry("light_the_fuse", "going_up", "minecraft:dispenser", "goal",
-            "Light the Fuse", "Trigger a redstone launch", "Tänd stubinen", "Avfyra en raket med redstone"),
+            "Light the Fuse", "Light a cake or a mortar with redstone", "Tänd stubinen", "Tänd en tårta eller mortel med redstone"),
         new Entry("grand_finale", "going_up", "minecraft:fire_charge", "goal",
             "Grand Finale", "Launch 25 rockets in ten seconds", "Grand final", "Skjut upp 25 raketer på tio sekunder"),
         new Entry("master_of_the_skies", "weeping_willow", "skybloom:star_pattern", "challenge",
@@ -64,6 +64,8 @@ final class AdvancementResources {
     static void write(Path root) throws Exception {
         for (Entry e : ALL) {
             boolean secret = e.key.equals("a_reason_to_celebrate");
+            // Nothing launches glyphs yet, so nobody is shown a goal they cannot reach.
+            boolean hidden = secret || e.key.equals("written_in_the_sky");
             String parent = e.parent.isEmpty() ? "" : "\"parent\":\"skybloom:" + e.parent + "\",";
             String background = e.parent.isEmpty()
                 ? "\"background\":\"minecraft:textures/gui/advancements/backgrounds/adventure.png\"," : "";
@@ -73,7 +75,7 @@ final class AdvancementResources {
                 "title":{"translate":"advancements.skybloom.%s.title"},
                 "description":{"translate":"advancements.skybloom.%s.description"}},
                 "criteria":{%s}}
-                """.formatted(parent, reward, background, e.icon, e.frame, secret, e.key, e.key, criteria(e.key)));
+                """.formatted(parent, reward, background, e.icon, e.frame, hidden, e.key, e.key, criteria(e.key)));
         }
         Generate.write(root, "data/skybloom/function/celebrate.mcfunction",
             "particle minecraft:dust{color:[1.0,0.68,0.08],scale:1.6} ~ ~3 ~ 0.8 0.8 0.8 0 90 normal");
