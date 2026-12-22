@@ -177,10 +177,6 @@ public final class ClientRendererEvents {
         public void sound(BurstSound burst, double x, double y, double z) {
             SoundEvent sound = BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.parse(burst.sound()));
             if (sound == null) return;
-            if (ClientSettings.current().volume() == 100) {
-                currentLevel.playLocalSound(x, y, z, sound, SoundSource.AMBIENT, burst.volume(), burst.pitch(), false);
-                return;
-            }
             Minecraft client = Minecraft.getInstance();
             float gain = ClientSettings.current().gain(burst, client.gameRenderer.getMainCamera().getPosition().distanceTo(new Vec3(x, y, z)));
             if (gain > 0) client.getSoundManager().play(new SimpleSoundInstance(sound.getLocation(), SoundSource.AMBIENT, gain, burst.pitch(),

@@ -86,6 +86,7 @@ public final class TableTest {
         fill();
         limits();
         fillAndPreviewDetails();
+        calmPops();
         vanillaStars();
         distributions();
         preview();
@@ -421,6 +422,27 @@ public final class TableTest {
                 @Override public void fill(int x, int y, int w, int h, int color) { seen.add(color & 0xffffff); }
             }, 0, 0, 90, 78, 1);
             check(d == Distribution.GRADIENT ? seen.size() > 20 : seen.contains(glow(14)) && seen.contains(glow(11)), "preview keeps both colors with " + d);
+        }
+    }
+
+    /** Pops are as bright in the window as in the world when flashes are reduced: made gentler once, not twice. */
+    private static void calmPops() {
+        ClientSettings.use(ClientSettings.DEFAULT.withReducedFlashes(true));
+        try {
+            TablePreview p = new TablePreview();
+            p.show(new Star(Shapes.PEONY, List.of(14), List.of(), Distribution.MIXED, Set.of(Modifier.CRACKLE)));
+            Set<Integer> seen = new HashSet<>();
+            for (int t = 0; t < 60; t++) {
+                p.tick();
+                p.paint(new Recorder((x, y) -> {}) {
+                    @Override public void fill(int x, int y, int w, int h, int color) { seen.add(color & 0xffffff); }
+                }, 0, 0, 90, 78, 1);
+            }
+            Star star = new Star(Shapes.PEONY, List.of(14), List.of(), Distribution.MIXED, Set.of(Modifier.CRACKLE));
+            int world = Sparks.piece(Sparks.of(Shapes.PEONY, star, null, 1).getFirst(), new Random(1)).color();
+            check(world == 0xb2a880 && seen.contains(world), "pops are " + Integer.toHexString(world) + " in the world");
+        } finally {
+            ClientSettings.use(ClientSettings.DEFAULT);
         }
     }
 

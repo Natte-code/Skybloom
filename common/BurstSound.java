@@ -17,7 +17,8 @@ public record BurstSound(String sound, float volume, float pitch) {
     /** Blocks from which vanilla uses the distant kind of these sounds. */
     private static final double FAR = 16;
     private static final String BLAST = "minecraft:entity.firework_rocket.blast", LARGE_BLAST = "minecraft:entity.firework_rocket.large_blast",
-        TWINKLE = "minecraft:entity.firework_rocket.twinkle", EXPLODE = "minecraft:entity.generic.explode";
+        TWINKLE = "minecraft:entity.firework_rocket.twinkle", EXPLODE = "minecraft:entity.generic.explode",
+        CHIME = ModifierCatalog.find(Modifier.AMETHYST_CHIME.key()).orElseThrow().soundId();
     private static final java.util.Set<String> HAS_FAR = java.util.Set.of(BLAST, LARGE_BLAST, TWINKLE);
     /** Pitches of a whistling star, two ticks apart: it rises and then runs out of breath. */
     private static final double[] WHISTLE = {1.2, 1.4, 1.6, 1.8, 1.95, 1.85, 1.65, 1.4};
@@ -85,6 +86,16 @@ public record BurstSound(String sound, float volume, float pitch) {
         return (float) (reach > 1 ? reach : loud / (1 - Math.min(0.99, distance / 16)));
     }
 
+    /** How loud it is, 0 to 1, for someone at this distance: the other way around from {@link #volume}. */
+    double loudness(double distance) {
+        return Math.max(0, Math.min(1, 1 - distance / (16 * Math.max(1, volume)))) * Math.min(1, volume);
+    }
+
+    /** The game plays every sound at a volume of its own on top of the one asked for: this for the chime, 1 for the others. */
+    double recorded() {
+        return sound.equals(CHIME) ? 0.2 : 1;
+    }
+
     /** From 0 to 1, evenly spread and the same for the same burst. */
     private static double share(long seed, double place) {
         return new java.util.Random(seed * 31 + Double.doubleToLongBits(place)).nextDouble();
@@ -150,6 +161,8 @@ public record BurstSound(String sound, float volume, float pitch) {
             boolean blasts = shape.sound.endsWith("blast");
             boolean added = hear(big && shape.sound.endsWith(".blast") ? LARGE_BLAST : shape.sound, level, shape.pitch * pitch, start, ear);
             if (!blasts) hear(big ? LARGE_BLAST : BLAST, 0.6 * level, pitch, start, ear);
+            // The last places are for the blasts of other bursts.
+            if (pending.size() >= capacity - capacity / 4) return added;
             if (shell) hear(EXPLODE, 1.6, 0.6, start, ear);
             else if (wide == 2) hear(EXPLODE, 0.7, 0.8, start, ear);
             // It comes back from the hills, the later the further away it is. A cake has too many shots for that.
@@ -164,13 +177,12 @@ public record BurstSound(String sound, float volume, float pitch) {
             // Vanilla varies the pitch at random between 0.9 and 1.05.
             if (Effects.has(star, Modifier.TWINKLE)) hear(TWINKLE, 0.85 * level, 0.9 + 0.05 * (start & 3), start + TWINKLE_TICKS, ear);
             if (Effects.has(star, Modifier.AMETHYST_CHIME)) {
-                String key = Modifier.AMETHYST_CHIME.key();
-                var params = ModifierCatalog.parameters(key, seed);
-                hear(ModifierCatalog.find(key).orElseThrow().soundId(), 0.9, params.soundPitch(), start + params.soundDelayTicks(), ear);
+                var params = ModifierCatalog.parameters(Modifier.AMETHYST_CHIME.key(), seed);
+                hear(CHIME, 0.9, params.soundPitch(), start + params.soundDelayTicks(), ear);
             }
             if (Effects.has(star, Modifier.CRACKLE)) {
-                int pops = (int) (Sparks.popTick(star) * caliber.life);
-                for (int i = 0; i < (caliber == Caliber.CAKE ? 3 : 6); i++) hear("minecraft:block.campfire.crackle", 1.1, 1.1 + 0.7 * share(seed + i, x), start + pops + 2 * i - 3, ear);
+                int[] pops = Sparks.popTicks(star, caliber, caliber == Caliber.CAKE ? 3 : 6);
+                for (int i = 0; i < pops.length; i++) hear("minecraft:block.campfire.crackle", 1.1, 1.1 + 0.7 * share(seed + i, x), start + pops[i], ear);
             }
             if (Effects.has(star, Modifier.WHISTLE)) {
                 for (int i = 0; i < WHISTLE.length; i++) hear("minecraft:block.note_block.flute", 0.45, WHISTLE[i], start + 3 + 2 * i, ear);
@@ -190,15 +202,19 @@ public record BurstSound(String sound, float volume, float pitch) {
             hear("minecraft:entity.firework_rocket.launch", mortar ? 0.8 : 0.45, (mortar ? 0.7 : 1.25) * vary, tick, ear);
         }
 
-        /** Late, softer and a little duller by distance. The same sound at the same place and time is heard once. */
+        /** Late, softer and a little duller by distance. The same sound at the same place and time is heard once, as loud as the loudest. */
         private boolean hear(String sound, double level, double pitch, long tick, Ear ear) {
             double distance = ear.distance();
             String name = distance >= FAR && HAS_FAR.contains(sound) ? sound + "_far" : sound;
-            if (pending.stream().anyMatch(p -> p.x == ear.x && p.y == ear.y && p.z == ear.z && p.sound.sound.equals(name)
-                && p.tick == tick + (delayed ? delayTicks(distance) : 0))) return true;
             double dull = 1 - Math.min(0.12, distance / 1500);
-            return add(new BurstSound(name, volume(level / (1 + distance / 90), distance), (float) Math.max(0.5, Math.min(2, pitch * dull))),
-                ear.x, ear.y, ear.z, tick, ear.lx, ear.ly, ear.lz);
+            BurstSound heard = new BurstSound(name, volume(level / (1 + distance / 90), distance), (float) Math.max(0.5, Math.min(2, pitch * dull)));
+            var same = pending.stream().filter(p -> p.x == ear.x && p.y == ear.y && p.z == ear.z && p.sound.sound.equals(name)
+                && p.tick == tick + (delayed ? delayTicks(distance) : 0)).findFirst();
+            if (same.isPresent()) {
+                if (same.get().sound.volume >= heard.volume) return true;
+                pending.remove(same.get());
+            }
+            return add(heard, ear.x, ear.y, ear.z, tick, ear.lx, ear.ly, ear.lz);
         }
 
         /** The same for any other sound. */

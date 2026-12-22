@@ -91,7 +91,28 @@ class BurstSoundTest {
         assert pops.size() == 6 && pops.getFirst().tick() > 80 && pops.getLast().tick() < 105 : pops;
         // High up a chime has to reach the ground.
         var chime = hear(Caliber.ROCKET, star(PEONY, Modifier.AMETHYST_CHIME), 45).stream().filter(s -> s.sound().sound().endsWith("chime")).findFirst().orElseThrow();
-        assert gain(chime, 45) > 0.4 : chime;
+        assert gain(chime, 45) > 0.4 && gain(chime, 45) > 1.5 * gain(chime, 150) : chime;
+
+        // The game's sliders and the player's own setting make every sound softer by the same part, near and far.
+        for (double far : new double[] {2, 10, 45, 150}) for (var sound : hear(Caliber.ROCKET, star(PEONY, Modifier.AMETHYST_CHIME, Modifier.WHISTLE), far)) {
+            double full = gain(sound, far);
+            assert full > 0.02 && full <= 1 : sound + " at " + far;
+            for (double part : new double[] {0.5, 0.1}) {
+                assert Math.abs(played(sound, far, 100, part) - part * full) < 1e-4 : sound + " at " + far;
+                assert Math.abs(played(sound, far, (int) (100 * part), 1) - part * full) < 1e-4 : sound + " at " + far;
+            }
+            assert Math.abs(played(sound, far, 99, 1) - 0.99 * full) < 1e-4 : "no step between 99 and 100 percent";
+        }
+        // Whichever of two alike comes first, the larger one is heard.
+        for (Modifier[] order : new Modifier[][] {{Modifier.SMALL, Modifier.GIANT}, {Modifier.GIANT, Modifier.SMALL}}) {
+            var two = new BurstSound.Queue(64);
+            for (Modifier size : order) two.addBurst(Caliber.ROCKET, PALM, star(PALM, size), 3, 0, 60, 0, 50, 0, 0, 0);
+            var blasts = two.poll(54).stream().filter(s -> s.sound().sound().endsWith("large_blast_far")).toList();
+            assert blasts.size() == 1 && blasts.getFirst().equals(hear(Caliber.ROCKET, star(PALM, Modifier.GIANT), 60).getFirst()) : blasts;
+        }
+        // However much whistles and crackles, there is room for the next blast.
+        var full = new BurstSound.Queue(64);
+        for (int i = 0; i < 20; i++) assert full.addBurst(Caliber.CAKE, PEONY, star(PEONY, Modifier.WHISTLE, Modifier.CRACKLE), i, i, 5, 0, 50, 0, 0, 0) : i;
 
         // The queue releases each sound at start tick plus its delay, and never early.
         var q = new BurstSound.Queue(3);
@@ -139,6 +160,12 @@ class BurstSoundTest {
 
     /** How loud the game plays it. */
     private static double gain(BurstSound.Pending sound, double far) {
-        return Math.min(1, sound.sound().volume()) * (1 - far / (16 * Math.max(1, sound.sound().volume())));
+        return played(sound, far, 100, 1);
+    }
+
+    /** What the game makes of it: its own volume for that sound times what is asked for times the slider, never above 1. */
+    private static double played(BurstSound.Pending sound, double far, int percent, double slider) {
+        double recorded = sound.sound().sound().equals("minecraft:block.amethyst_block.chime") ? 0.2 : 1;
+        return Math.min(1, ClientSettings.DEFAULT.withVolume(percent).gain(sound.sound(), far) * recorded * slider);
     }
 }

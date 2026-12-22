@@ -10,7 +10,7 @@ public final class CakeCodecs {
         Cake.isTheme(text) ? DataResult.success(text) : DataResult.error(() -> "Bad Skybloom theme " + text));
 
     public static final Codec<Cake> CAKE = RecordCodecBuilder.create(i -> i.group(
-        DesignCodecs.STAR.listOf(1, Cake.MAX_STARS).fieldOf("stars").forGetter(Cake::stars),
+        DesignCodecs.ITEM_STAR.listOf(1, Cake.MAX_STARS).fieldOf("stars").forGetter(Cake::stars),
         DesignCodecs.constant("aim", Cake.Aim.values()).optionalFieldOf("aim", Cake.Aim.UP).forGetter(Cake::aim),
         DesignCodecs.constant("finale", Cake.Finale.values()).optionalFieldOf("finale", Cake.Finale.NONE).forGetter(Cake::finale),
         DesignCodecs.constant("rarity", Cake.Rarity.values()).optionalFieldOf("rarity", Cake.Rarity.COMMON).forGetter(Cake::rarity),

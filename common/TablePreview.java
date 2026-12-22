@@ -31,6 +31,9 @@ public final class TablePreview {
         int delay;
         int swim;
         final Flight flight;
+        /** Which part of the sparks it belongs to when only some are drawn, 0 to 1. */
+        final double rank = Math.random();
+        boolean hidden;
         boolean spinning;
         int color;
 
@@ -107,7 +110,10 @@ public final class TablePreview {
             int wait = Effects.wait(star);
             if (Effects.has(star, Modifier.DOUBLE_BURST)) {
                 List<Sparks.Spark> second = Sparks.of(star.shape(), star, FACING, random.nextLong());
-                for (int k = 0; k < second.size(); k += (int) (1 / Effects.SECOND_SHARE)) all.add(late(second.get(k), Effects.SECOND_SIZE, wait + Effects.SECOND));
+                boolean breaks = second.getFirst().split() > 0;
+                for (int k = 0; k < second.size(); k += breaks ? 1 : (int) (1 / Effects.SECOND_SHARE)) {
+                    all.add(late(second.get(k).intoFewer(breaks ? Effects.SECOND_SHARE : 1), Effects.SECOND_SIZE, wait + Effects.SECOND));
+                }
             }
             if (wait > 0) burst = burst.stream().map(spark -> late(spark, 1, wait)).toList();
             if (Shapes.isWord(star.shape())) {
@@ -173,7 +179,7 @@ public final class TablePreview {
         int pieces = f.spark.pieces(f.age);
         if (pieces > 0) {
             for (int i = 0; i < pieces; i++) {
-                Sparks.Spark piece = Sparks.piece(f.spark, random);
+                Sparks.Spark piece = Sparks.piece(f.spark, random, ClientSettings.DEFAULT);
                 next.add(new Flying(piece, f.x, f.y, f.z, false));
             }
             return;
@@ -207,7 +213,7 @@ public final class TablePreview {
         double sin = Math.sin(TILT), cos = Math.cos(TILT);
         ClientSettings settings = ClientSettings.current();
         for (Flying f : sparks) {
-            if (f.delay > 0 || !f.spark.visible(f.age, !settings.reducedFlashes())) continue;
+            if (f.hidden || f.delay > 0 || !f.spark.visible(f.age, !settings.reducedFlashes())) continue;
             double x = f.oldX + (f.x - f.oldX) * partial;
             double y = f.oldY + (f.y - f.oldY) * partial;
             double z = f.oldZ + (f.z - f.oldZ) * partial;
@@ -219,7 +225,12 @@ public final class TablePreview {
         }
     }
 
-    /** Sparks in the air, for tests. */
+    /** Draws only this part of the sparks. One that is left out stays so, or it would blink. */
+    void thin(double part) {
+        for (Flying f : sparks) if (f.rank >= part) f.hidden = true;
+    }
+
+    /** Sparks in the air, drawn or not. */
     public int count() {
         return sparks.size();
     }

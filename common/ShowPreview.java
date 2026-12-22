@@ -7,7 +7,7 @@ import java.util.List;
 final class ShowPreview {
     /** Bursts it draws at once. The oldest go first, since they have mostly faded. */
     private static final int MAX_BURSTS = 12;
-    /** Squares drawn per frame before bursts are thinned. */
+    /** About as many squares are drawn per frame, however many bursts there are. */
     private static final int MAX_SQUARES = 3500;
     private static final int GROUND = 0xff1d2a1c, GROUND_HEIGHT = 5, TAIL = 0xffffd88a;
     /** Blocks around the outermost events, for their bursts. */
@@ -62,6 +62,12 @@ final class ShowPreview {
         sparks.tick();
         bursts.add(new Burst(sparks, at[0], at[1]));
         if (bursts.size() > MAX_BURSTS) bursts.removeFirst();
+        thin();
+    }
+
+    private void thin() {
+        double part = (double) MAX_SQUARES / Math.max(1, bursts.stream().mapToInt(burst -> burst.sparks().count()).sum());
+        bursts.forEach(burst -> burst.sparks().thin(part));
     }
 
     void tick() {
@@ -73,6 +79,7 @@ final class ShowPreview {
             flights.remove(flight);
             burst(launch.rocket(), place(flight.event, flight.age));
         }
+        thin();
     }
 
     double scale(int width, int height) {
@@ -88,12 +95,9 @@ final class ShowPreview {
     void paint(TableView.Canvas c, int left, int top, int width, int height, double partial) {
         c.fill(left, top + height - GROUND_HEIGHT, width, GROUND_HEIGHT, GROUND);
         double scale = scale(width, height);
-        int squares = bursts.stream().mapToInt(burst -> burst.sparks().count()).sum(), step = 1 + squares / MAX_SQUARES;
-        int[] count = {0};
-        TableView.Canvas thinned = step == 1 ? c : new Thinned(c, () -> count[0]++ % step == 0);
         for (Burst burst : bursts) {
             double[] at = pixel(burst.right(), burst.up(), width, height);
-            burst.sparks().paint(thinned, at[0], at[1], scale, left, top, width, height, partial);
+            burst.sparks().paint(c, at[0], at[1], scale, left, top, width, height, partial);
         }
         for (Flight flight : flights) {
             for (int back = 0; back < 4; back++) {
@@ -102,27 +106,6 @@ final class ShowPreview {
                 int x = (int) Math.floor(at[0]), y = (int) Math.floor(at[1]);
                 if (x >= 0 && y >= 0 && x < width && y < height) c.fill(left + x, top + y, 1, 1, TAIL - (back * 0x38 << 24));
             }
-        }
-    }
-
-    /** Leaves out some of the squares. */
-    private record Thinned(TableView.Canvas c, java.util.function.BooleanSupplier next) implements TableView.Canvas {
-        @Override public void fill(int x, int y, int width, int height, int color) {
-            if (next.getAsBoolean()) c.fill(x, y, width, height, color);
-        }
-
-        @Override public void text(TableView.Line line, int x, int y) {}
-
-        @Override public void wrapped(TableView.Line line, int x, int y, int width) {}
-
-        @Override public int width(TableView.Line line) {
-            return 0;
-        }
-
-        @Override public void ghost(String id, int x, int y) {}
-
-        @Override public void batch(Runnable fills) {
-            fills.run();
         }
     }
 }

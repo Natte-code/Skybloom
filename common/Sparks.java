@@ -31,6 +31,8 @@ public final class Sparks {
     private static final double CORE_SIZE = 0.45;
     /** Pieces of a cluster's shell; as many as this make a ball instead of a few loose stars. */
     private static final int CLUSTER_SPLIT = 42;
+    /** With at least this many pieces they fly apart as a ball. */
+    private static final int BALL = 12;
     /** Most sparks one star throws; only a drawing throws more, up to 1024. */
     public static final int MAX_SPARKS = 400;
 
@@ -108,6 +110,12 @@ public final class Sparks {
             return Colors.blend(colors.get(from), colors.get(from + 1), Math.max(0, Math.min(1, 2 * (at - from) - 0.5)));
         }
 
+        /** The same breaking into only this part of its pieces, but never so few that the shape is lost. */
+        Spark intoFewer(double part) {
+            int pieces = Math.min(split, Math.max(split >= BALL ? BALL : 2, (int) Math.round(split * part)));
+            return pieces == split ? this : new Spark(vx, vy, vz, gravity, lifetime, color, fade, trail, twinkle, pieces, delay, spinning, swim, style);
+        }
+
         Spark withoutTrail() {
             return new Spark(vx, vy, vz, gravity, lifetime, color, fade, false, twinkle, split, delay, spinning, swim, style);
         }
@@ -182,9 +190,14 @@ public final class Sparks {
         return List.copyOf(s.sparks);
     }
 
-    /** Age at which the sparks of a crackling star go off, on average. */
-    static int popTick(Star star) {
-        return (int) of(star.shape(), star, null, 0, 64).stream().mapToInt(s -> s.style().pop()).average().orElse(0);
+    /** So many ticks at which sparks of a crackling star go off, spread like the pops themselves; no two are the same. */
+    static int[] popTicks(Star star, Caliber caliber, int count) {
+        Random random = new Random(0);
+        int[] all = of(star.shape(), star, null, 0, 64).stream().mapToInt(s -> s.delay()
+            + (s.split() > 0 ? SPLIT_AGE + piece(s, random).style().pop() : s.style().scaled(1, caliber.life).pop())).sorted().toArray();
+        int[] ticks = new int[count];
+        for (int i = 0; i < count; i++) ticks[i] = Math.max(all[(2 * i + 1) * all.length / (2 * count)], i == 0 ? 0 : ticks[i - 1] + 1);
+        return ticks;
     }
 
     private void applyModifiers(long seed) {
@@ -228,16 +241,20 @@ public final class Sparks {
 
     /** One of the pieces a spark breaks into. */
     public static Spark piece(Spark whole, Random random) {
+        return piece(whole, random, ClientSettings.current());
+    }
+
+    /** @param settings how a pop looks; the other pieces look as the whole did */
+    static Spark piece(Spark whole, Random random, ClientSettings settings) {
         Style style = whole.style();
         if (whole.split() == 0) {
             Spark pop = new Spark(random.nextGaussian() * 0.1, random.nextGaussian() * 0.1 + 0.03, random.nextGaussian() * 0.1, GRAVITY,
                 9 + random.nextInt(8), 0xfff0b8, 0xffb43c, false, true, 0, 0, false, 0, style.left());
-            ClientSettings settings = ClientSettings.current();
             return settings.reducedFlashes() ? pop.calm(settings) : pop;
         }
         double x, y, z;
         int life;
-        if (whole.split() >= CLUSTER_SPLIT) {
+        if (whole.split() >= BALL) {
             // Enough of them for a ball, as large as the whole spark was fast.
             double speed = 0.34 * Math.sqrt(whole.vx * whole.vx + whole.vy * whole.vy + whole.vz * whole.vz) * (1 + 0.05 * random.nextGaussian());
             double up = 2 * random.nextDouble() - 1, flat = Math.sqrt(1 - up * up), angle = 2 * Math.PI * random.nextDouble();
@@ -252,8 +269,10 @@ public final class Sparks {
             life = 24 + random.nextInt(12);
         }
         if (style != Style.PLAIN) {
-            // Goes on as the whole would have, except that it lights up at once and turns around where it is.
-            style = new Style(style.size(), random.nextInt() & 0x3fffffff, 0, 0, 0, 0, style.wind(), style.swim(), 0, 0, 0, 0, 0,
+            // Goes on as the whole would have, except that it turns around where it is. Still dark, it burns longer.
+            int lit = Math.max(0, style.lit() - SPLIT_AGE);
+            life += lit;
+            style = new Style(style.size(), random.nextInt() & 0x3fffffff, lit, 0, 0, 0, style.wind(), style.swim(), 0, 0, 0, 0, 0,
                 style.pop() > 0 ? life * 2 / 3 + random.nextInt(5) : 0, style.strobe(), style.colors(), 0);
         }
         return new Spark(x, y, z, whole.style() == Style.PLAIN ? GRAVITY : whole.gravity(), life, whole.color(), whole.fade(),
