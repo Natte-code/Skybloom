@@ -245,7 +245,7 @@ public final class TableView {
         return picture;
     }
 
-    private static void slot(Canvas c, int x, int y) {
+    static void slot(Canvas c, int x, int y) {
         c.fill(x - 1, y - 1, 18, 18, SLOT_DARK);
         c.fill(x, y, 17, 17, LIGHT);
         c.fill(x, y, 16, 16, SLOT);

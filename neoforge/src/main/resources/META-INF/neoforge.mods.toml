@@ -8,6 +8,9 @@ version="0.1.0-alpha.3"
 displayName="Skybloom"
 description="First Light - a fireworks prototype"
 
+[[mixins]]
+config="skybloom.mixins.json"
+
 [[dependencies.skybloom]]
 modId="neoforge"
 type="required"

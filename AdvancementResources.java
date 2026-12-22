@@ -24,7 +24,7 @@ final class AdvancementResources {
         new Entry("going_up", "first_light", "minecraft:firework_rocket", "task",
             "Going Up!", "Launch a multi-stage rocket"),
         new Entry("light_the_fuse", "going_up", "minecraft:dispenser", "goal",
-            "Light the Fuse", "Light a cake or a mortar with redstone"),
+            "Light the Fuse", "Light a cake, a mortar or a launch rack with redstone"),
         new Entry("grand_finale", "going_up", "minecraft:fire_charge", "goal",
             "Grand Finale", "Launch 25 rockets in ten seconds"),
         new Entry("master_of_the_skies", "weeping_willow", "skybloom:star_pattern", "challenge",

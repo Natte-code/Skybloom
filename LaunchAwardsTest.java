@@ -33,7 +33,7 @@ class LaunchAwardsTest {
             new Ignition(kind, Ignition.Cause.REDSTONE, null, 1, 24).tell();
             new Ignition(kind, Ignition.Cause.REDSTONE, p, kind == Ignition.Kind.CAKE ? Cake.Size.GRAND.shots : 1, 24).tell();
         }
-        assert fuses.equals(List.of("light_the_fuse", "light_the_fuse"));
+        assert fuses.equals(Collections.nCopies(Ignition.Kind.values().length, "light_the_fuse"));
         assert !results.contains("grand_finale");
         a.launch(other, rocket, 24, plain, zone, results::add);
         assert !results.contains("grand_finale") && !results.contains("a_reason_to_celebrate");

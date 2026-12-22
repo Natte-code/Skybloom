@@ -45,7 +45,7 @@ final class MortarBlockEntity extends FuseBlockEntity implements WorldlyContaine
     }
 
     @Override
-    boolean light(ServerLevel level, Ignition.Cause cause, @Nullable UUID player) {
+    public boolean light(ServerLevel level, Ignition.Cause cause, @Nullable UUID player) {
         if (lit() || !isShell(shell)) return false;
         fuse = FUSE_TICKS;
         ignite(level, Ignition.Kind.MORTAR, cause, player, stars(shell));

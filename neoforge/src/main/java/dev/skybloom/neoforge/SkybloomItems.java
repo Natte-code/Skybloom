@@ -72,7 +72,7 @@ public final class SkybloomItems {
     public static final DeferredItem<BlockItem> TABLE_ITEM = ITEMS.registerSimpleBlockItem(TABLE);
 
     public static final DeferredItem<Item> STAR = ITEMS.register("star", StarItem::new);
-    /** A vanilla rocket item, so dispensers and elytra treat it like any other rocket. */
+    /** A vanilla rocket item, so dispensers, racks and elytra treat it like any other rocket. */
     public static final DeferredItem<Item> ROCKET = ITEMS.register("rocket", RocketItem::new);
     /** Carries the design of a star or a rocket, in the same data as those items. */
     public static final DeferredItem<Item> BLUEPRINT = ITEMS.register("blueprint", BlueprintItem::new);
@@ -105,6 +105,7 @@ public final class SkybloomItems {
                     finale.set(DataComponents.ITEM_NAME, Component.translatable("item.skybloom.rocket.finale"));
                     output.accept(finale);
                     SkybloomCakes.show(output);
+                    output.accept(SkybloomRack.ITEM);
                 }).build());
         COMPONENTS.register(modEventBus);
         PARTICLES.register(modEventBus);

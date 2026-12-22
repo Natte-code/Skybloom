@@ -71,6 +71,7 @@ class Generate {
         tableResources(root);
         CakeResources.write(root);
         VillagerResources.write(root);
+        RackResources.write(root);
         write(root, "assets/skybloom/lang/en_us.json", lang(ENGLISH, "%s Pattern", "Skybloom Star",
             "Skybloom Rocket", "Finale Rocket", "Reusable: you keep it when you craft a star", "Stage %s"));
     }
@@ -90,7 +91,7 @@ class Generate {
         write(root, "data/skybloom/loot_table/blocks/pyrotechnic_table.json",
             "{\"type\":\"minecraft:block\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":"
                 + quote(table) + "}],\"conditions\":[{\"condition\":\"minecraft:survives_explosion\"}]}]}");
-        write(root, "data/minecraft/tags/block/mineable/axe.json", "{\"values\":[" + quote(table) + "]}");
+        write(root, "data/minecraft/tags/block/mineable/axe.json", "{\"values\":[" + quote(table) + "," + quote(RackResources.ID) + "]}");
         write(root, "assets/skybloom/blockstates/pyrotechnic_table.json",
             "{\"variants\":{\"\":{\"model\":\"skybloom:block/pyrotechnic_table\"}}}");
     }
@@ -194,6 +195,7 @@ class Generate {
         CakeResources.texts(lang);
         for (String[] text : SettingsResources.TEXTS) lang.add("  " + quote(text[0]) + ": " + quote(text[1]));
         VillagerResources.texts(lang);
+        RackResources.texts(lang);
         lang.add("  \"item.skybloom.star\": " + quote(star));
         lang.add("  \"item.skybloom.rocket\": " + quote(rocket));
         lang.add("  \"item.skybloom.rocket.finale\": " + quote(finale));

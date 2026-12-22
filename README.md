@@ -55,7 +55,8 @@ These recipes are shapeless and need no table of their own.
 | Bees | Honey bottle |
 
 A bursting rocket hurts whoever is within five blocks, as much as a vanilla rocket
-with one star. More stars and stages never add damage. Rockets cannot be loaded into a crossbow yet.
+with one star. More stars and stages never add damage. A crossbow takes them as it takes vanilla rockets.
+While you glide a rocket bursts well behind you, or above you if you have stopped, and does not hurt you.
 Flat shapes such as the heart turn towards whoever is watching.
 
 Some shapes move. Bees swarm out and each flies its own crooked way, the Volcano keeps
@@ -89,10 +90,11 @@ several in one rocket stack from the top down.
 
 ## Launch challenges
 
-**Light the Fuse** goes to the player who placed a cake or mortar when redstone
+**Light the Fuse** goes to the player who placed a cake, mortar or launch rack when redstone
 lights it. The owner must be online. **Grand Finale** counts 25 player-launched
 Skybloom rockets in 200 game ticks. Each rocket counts once, regardless of its
-stars or stages. Cake shots and mortar shells do not count.
+stars or stages. Rockets from a launch rack count for whoever placed it, if they are
+online. Cake shots and mortar shells do not count.
 
 ## Discoveries and modifiers
 
@@ -216,6 +218,36 @@ The four effects below also exist as a data pack that works without the mod.
 | Peony | A drifting sphere of 64 sparks | Pink, violet and blue fading to blush | 36 |
 | Ring | A horizontal circle expanding to seven blocks | Alternating blue and gold | 32 |
 | Willow | A falling crown of 24 branches | Gold to amber | 46 |
+
+## The launch rack
+
+The launch rack holds nine stacks of rockets, Skybloom's or vanilla's, and fires them with redstone.
+
+| | | |
+| --- | --- | --- |
+| Paper | Paper | Paper |
+| Any planks | Redstone dust | Any planks |
+| Copper ingot | Any planks | Copper ingot |
+
+It fires once each time the signal turns on, one rocket from every loaded tube. Flint and steel,
+a fire charge or a burning arrow light it too. Hoppers fill the tubes evenly and empty them from
+below, and a comparator shows how full it is. Choose on its screen:
+
+- **Order**: *Sequential* fires tube 1 to 9. *Simultaneous* fires all at once. *Random* takes a new
+  order each time. *Wave* fires three tubes at a time from left to right. *Mirror* starts in the
+  middle and fires opposite pairs outwards. *Signal strength* fires a single tube: 1 to 9 choose
+  which, 10 to 15 do nothing.
+- **Fuse**: slow, standard or fast, which is 20, 10 or 4 ticks before the first shot and between shots.
+- **Angle**: straight up, slight (15 degrees) or wide (35 degrees). Rockets lean away from where you
+  stood when you placed it. Turn racks different ways to fan out.
+
+**Chains**: the red contact on its right side gives a short redstone pulse with the last shot. Place
+racks next to each other, all facing the same way, and they fire from left to right without a break.
+That side takes no signals. An empty rack passes the signal on after one beat; one set to signal
+strength only does so after a shot.
+
+Rain or water on top puts the fuse out, and then nothing is used up. Use a honeycomb on the rack to
+make it waterproof. You get the honeycomb back when you break it.
 
 ## The Pyrotechnician
 

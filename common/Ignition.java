@@ -6,7 +6,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 /**
- * Someone lit a cake or a mortar. Told once per fuse, on the server thread, the moment it is lit.
+ * Someone lit a cake, a mortar or a launch rack. Told once per fuse, on the server thread, the moment it is lit.
  * This is where rewards for redstone launches belong: who is responsible is known, never guessed
  * from who stands nearby.
  *
@@ -19,7 +19,7 @@ import java.util.function.Consumer;
  * @param tick   server ticks since start, for time windows; never the world's own clock
  */
 public record Ignition(Kind kind, Cause cause, UUID player, int shots, long tick) {
-    public enum Kind { CAKE, MORTAR }
+    public enum Kind { CAKE, MORTAR, RACK }
 
     public enum Cause { HAND, PROJECTILE, REDSTONE }
 

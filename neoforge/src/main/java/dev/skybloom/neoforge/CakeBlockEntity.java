@@ -42,7 +42,7 @@ final class CakeBlockEntity extends FuseBlockEntity {
     }
 
     @Override
-    boolean light(ServerLevel level, Ignition.Cause cause, @Nullable UUID player) {
+    public boolean light(ServerLevel level, Ignition.Cause cause, @Nullable UUID player) {
         if (lit()) return false;
         start(level);
         ignite(level, Ignition.Kind.CAKE, cause, player, block().size.shots);
@@ -56,7 +56,7 @@ final class CakeBlockEntity extends FuseBlockEntity {
     }
 
     @Override
-    void placed(@Nullable UUID owner) {
+    public void placed(@Nullable UUID owner) {
         age = NOT_LIT;
         plan = null;
         super.placed(owner);

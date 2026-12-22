@@ -12,6 +12,7 @@ import dev.skybloom.Star;
 import dev.skybloom.neoforge.LaunchPayload;
 import dev.skybloom.neoforge.ShellPayload;
 import dev.skybloom.neoforge.SkybloomItems;
+import dev.skybloom.neoforge.SkybloomRack;
 import dev.skybloom.neoforge.TableMenu;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -20,16 +21,21 @@ import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ChargedProjectiles;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
@@ -63,7 +69,16 @@ public final class ClientRendererEvents {
                     sprites = set;
                     return (type, level, x, y, z, vx, vy, vz) -> null;
                 }));
-        modEventBus.addListener(RegisterMenuScreensEvent.class, event -> event.register(TableMenu.TYPE.get(), TableScreen::new));
+        modEventBus.addListener(RegisterMenuScreensEvent.class, event -> {
+            event.register(TableMenu.TYPE.get(), TableScreen::new);
+            event.register(SkybloomRack.MENU.get(), RackScreen::new);
+        });
+        // A crossbow with one of our rockets looks like one with vanilla's.
+        modEventBus.addListener(FMLClientSetupEvent.class, event -> event.enqueueWork(() -> ItemProperties.register(Items.CROSSBOW,
+                ResourceLocation.withDefaultNamespace("firework"), (stack, level, entity, seed) -> {
+                    ChargedProjectiles loaded = stack.get(DataComponents.CHARGED_PROJECTILES);
+                    return loaded != null && (loaded.contains(Items.FIREWORK_ROCKET) || loaded.contains(SkybloomItems.ROCKET.get())) ? 1 : 0;
+                })));
         NeoForge.EVENT_BUS.addListener(this::onClientTick);
         NeoForge.EVENT_BUS.addListener(this::onLoggingOut);
     }

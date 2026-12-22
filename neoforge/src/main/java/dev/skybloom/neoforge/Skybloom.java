@@ -1,6 +1,7 @@
 package dev.skybloom.neoforge;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
+import dev.skybloom.Boost;
 import dev.skybloom.DrawingEdit;
 import dev.skybloom.Letters;
 import dev.skybloom.Patterns;
@@ -76,6 +77,7 @@ public final class Skybloom {
     public Skybloom(IEventBus modEventBus) {
         SkybloomItems.register(modEventBus);
         SkybloomCakes.register(modEventBus);
+        SkybloomRack.register(modEventBus);
         TableMenu.register(modEventBus);
         DesignRecipe.register(modEventBus);
         PatternSources.register();
@@ -179,9 +181,11 @@ public final class Skybloom {
         }
         Rocket rocket = firework.getItem().get(SkybloomItems.ROCKET_DESIGN.get());
         if (rocket == null) return;
-        if (rocket.damage() > 0) blasts.add(new Blast(level, firework, rocket.damage()));
-        Vec3 at = entity.position();
+        boolean boosting = ((BoostingRocket) firework).skybloom$boosting();
+        if (rocket.damage() > 0 && !boosting) blasts.add(new Blast(level, firework, rocket.damage()));
         Vec3 velocity = entity.getDeltaMovement();
+        double[] away = Boost.burst(entity.getX(), entity.getY(), entity.getZ(), velocity.x, velocity.y, velocity.z);
+        Vec3 at = boosting ? new Vec3(away[0], away[1], away[2]) : entity.position();
         for (LaunchEvent launch : Volley.of(rocket, at.x, at.y, at.z, velocity.x, velocity.y, velocity.z,
                 Math.max(0L, level.getGameTime()) + 1)) {
             send(level, at, launch);

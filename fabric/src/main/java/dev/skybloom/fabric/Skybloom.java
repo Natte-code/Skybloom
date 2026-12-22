@@ -1,6 +1,7 @@
 package dev.skybloom.fabric;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
+import dev.skybloom.Boost;
 import dev.skybloom.DrawingEdit;
 import dev.skybloom.Letters;
 import dev.skybloom.Patterns;
@@ -77,6 +78,7 @@ public final class Skybloom implements ModInitializer {
         System.getLogger("Skybloom").log(System.Logger.Level.INFO, "Skybloom | First Light");
         SkybloomItems.register();
         SkybloomCakes.register();
+        SkybloomRack.register();
         DesignRecipe.register();
         PatternSources.register();
         SkybloomVillagers.register();
@@ -167,8 +169,10 @@ public final class Skybloom implements ModInitializer {
                 || entity.getRemovalReason() != Entity.RemovalReason.DISCARDED) return;
         Rocket rocket = firework.getStack().get(SkybloomItems.ROCKET_DESIGN);
         if (rocket == null) return;
-        Vec3d at = entity.getPos();
         Vec3d velocity = entity.getVelocity();
+        boolean boosting = ((BoostingRocket) firework).skybloom$boosting();
+        double[] away = Boost.burst(entity.getX(), entity.getY(), entity.getZ(), velocity.x, velocity.y, velocity.z);
+        Vec3d at = boosting ? new Vec3d(away[0], away[1], away[2]) : entity.getPos();
         for (LaunchEvent event : Volley.of(rocket, at.x, at.y, at.z, velocity.x, velocity.y, velocity.z,
                 world.getTime() + START_DELAY)) {
             send(world, at, event);
@@ -179,7 +183,7 @@ public final class Skybloom implements ModInitializer {
             }
         }
         // Not now: hurting something while the world is removing an entity could remove another.
-        if (rocket.damage() > 0) blasts.add(new Blast(world, firework, at, rocket.damage()));
+        if (rocket.damage() > 0 && !boosting) blasts.add(new Blast(world, firework, at, rocket.damage()));
     }
 
     /** Vanilla's rule for fireworks: less further away, and nothing behind walls. */
