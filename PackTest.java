@@ -103,6 +103,7 @@ class PackTest {
         item(jar, "rocket", "rocket");
         table(jar, english);
         cakes(jar, english);
+        shows(jar, texts(jar, "en_us"));
         assert text(jar, "assets/skybloom/particles/spark.json").contains("[\"minecraft:spark_7\",");
         assert jar.getEntry("assets/skybloom/PatternIcons.java") == null && jar.getEntry("assets/skybloom/preview") == null;
     }
@@ -219,6 +220,34 @@ class PackTest {
         }
     }
 
+    /** The show editor in every state, and the shows that come with the mod. */
+    static void shows(JarFile jar, Map<String, String> texts) throws Exception {
+        for (var show : ShowResources.SHOWS.entrySet()) {
+            assert text(jar, "data/skybloom/skybloom_show/" + show.getKey() + ".json").strip().equals(ShowResources.json(show.getValue())) : show.getKey();
+            for (ShowPlan plan : List.of(show.getValue(), ShowPlan.EMPTY)) {
+                ShowBoard board = new ShowBoard(new ShowMessage(ShowMessage.Kind.OPEN, "x".repeat(ShowNames.MAX_LENGTH), 0, new ShowDraft(plan).all()), () -> Showcase.FINALE);
+                for (int x = 0; x < ShowBoard.WIDTH; x += 3) for (int y = 0; y < ShowBoard.HEIGHT; y += 3) {
+                    if (y > 140 && x > 52) board.press(x, y, 0, false);
+                    board.release();
+                    for (TableView.Line line : board.tooltip(x, y)) say(texts, line);
+                    if (x % 9 == 0) board.paint(new TableView.Canvas() {
+                        public void fill(int fx, int fy, int w, int h, int color) {}
+                        public void text(TableView.Line line, int tx, int ty) {
+                            int room = line.key().contains(".track.") ? 43 : line.key().contains(".field.") ? 41 : line.key().endsWith(".perform") ? 80
+                                : line.key().endsWith(".add") ? 56 : line.key().endsWith(".stop") ? 46 : line.key().endsWith(".copy") || line.key().endsWith(".delete") ? 53
+                                : line.key().endsWith("title") ? 235 : tx == 190 ? 114 : ShowBoard.WIDTH - 6 - tx;
+                            assert width(line) <= room : say(texts, line) + " is wider than " + room;
+                        }
+                        public void wrapped(TableView.Line line, int wx, int wy, int width) { fits(say(texts, line), width, 8); }
+                        public int width(TableView.Line line) { return glyphs(say(texts, line)); }
+                        public void ghost(String id, int gx, int gy) {}
+                        public void batch(Runnable fills) { fills.run(); }
+                    }, x, y, 0);
+                }
+            }
+        }
+    }
+
     /** The finished text. Vanilla's own item names are not ours to check. */
     static String say(Map<String, String> texts, TableView.Line line) {
         String text = line.key().startsWith("item.minecraft.") ? line.key() : texts.get(line.key());
@@ -279,7 +308,7 @@ class PackTest {
             assert keys.add(line.substring(1, line.indexOf("\":"))) : "duplicate " + line;
         }
         assert keys.size() == 6 + (Patterns.COUNT + Patterns.OWN.size()) * 2 + 2 + Generate.DRAWING.length + 53 + 4 + 6 + 2 * AdvancementResources.ALL.size()
-            + CakeResources.TEXTS.length + CakeThemes.ALL.size() : keys;
+            + CakeResources.TEXTS.length + CakeThemes.ALL.size() + ShowResources.TEXTS.length : keys;
         for (var entry : AdvancementResources.ALL) {
             String prefix = "advancements.skybloom." + entry.key();
             assert keys.contains(prefix + ".title") && keys.contains(prefix + ".description") : prefix;

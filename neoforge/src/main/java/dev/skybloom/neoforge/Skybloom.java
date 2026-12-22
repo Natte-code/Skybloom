@@ -13,7 +13,7 @@ import java.time.ZoneId;
 import dev.skybloom.LaunchLimiter;
 import dev.skybloom.Rocket;
 import dev.skybloom.Shapes;
-import dev.skybloom.Show;
+import dev.skybloom.ShowCommands;
 import dev.skybloom.Showcase;
 import dev.skybloom.Volley;
 import net.minecraft.commands.Commands;
@@ -60,10 +60,7 @@ public final class Skybloom {
 
     private MinecraftServer activeServer;
     private final LaunchAwards awards = new LaunchAwards();
-    private static final int MAX_SHOWS = 4;
-    private record Performance(ServerLevel level, Show show) {}
-
-    private final List<Performance> shows = new ArrayList<>();
+    private final Shows shows = new Shows();
     private record Blast(ServerLevel level, FireworkRocketEntity firework, float damage) {}
     /** Rockets that burst this tick and still have to hurt whoever is too close. */
     private final List<Blast> blasts = new ArrayList<>();
@@ -79,6 +76,8 @@ public final class Skybloom {
         PatternSources.register();
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class,
                 event -> activeServer = event.getServer());
+        shows.register();
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerAboutToStartEvent.class, event -> shows.server(event.getServer()));
         Ignition.listen(lit -> LaunchAwards.ignition(lit, (owner, key) -> {
             if (activeServer == null) return;
             var player = activeServer.getPlayerList().getPlayer(owner);
@@ -109,7 +108,7 @@ public final class Skybloom {
         NeoForge.EVENT_BUS.addListener(ServerStoppedEvent.class, event -> {
             forwarded.clear();
             active.clear();
-            shows.clear();
+            shows.server(null);
             blasts.clear();
             activeServer = null;
             awards.clear();
@@ -125,6 +124,7 @@ public final class Skybloom {
 
     private void registerPayloadHandlers(RegisterPayloadHandlersEvent event) {
         event.registrar("1").optional().executesOn(HandlerThread.MAIN)
+                .playToServer(ShowPayload.EDIT, ShowPayload.EDIT_CODEC, shows::receive)
                 .playToServer(DrawingPayload.TYPE, DrawingPayload.CODEC, (payload, context) -> {
                     try {
                         SkybloomItems.draw(context.player(), DrawingEdit.decode(payload.data()));
@@ -139,7 +139,8 @@ public final class Skybloom {
                 .optional()
                 .executesOn(HandlerThread.MAIN)
                 .playToClient(LaunchPayload.TYPE, LaunchPayload.CODEC, (payload, context) -> {})
-                .playToClient(ShellPayload.TYPE, ShellPayload.CODEC, (payload, context) -> {});
+                .playToClient(ShellPayload.TYPE, ShellPayload.CODEC, (payload, context) -> {})
+                .playToClient(ShowPayload.VIEW, ShowPayload.VIEW_CODEC, (payload, context) -> {});
     }
 
     private void registerCommands(RegisterCommandsEvent event) {
@@ -157,10 +158,9 @@ public final class Skybloom {
             launch.then(Commands.literal(words.key()).then(Commands.argument("text", StringArgumentType.greedyString())
                     .executes(context -> launchText(context.getSource(), words.id(), StringArgumentType.getString(context, "text")))));
         }
-        event.getDispatcher().register(Commands.literal("skybloom")
-                .requires(source -> source.hasPermission(2))
-                .then(launch)
-                .then(Commands.literal("show").executes(context -> show(context.getSource()))));
+        var root = Commands.literal("skybloom").requires(source -> source.hasPermission(2)).then(launch);
+        ShowCommands.addTo(root, shows);
+        event.getDispatcher().register(root);
     }
 
     /**
@@ -174,7 +174,7 @@ public final class Skybloom {
         }
         Rocket rocket = firework.getItem().get(SkybloomItems.ROCKET_DESIGN.get());
         if (rocket == null) return;
-        if (rocket.damage() > 0) blasts.add(new Blast(level, firework, rocket.damage()));
+        if (rocket.damage() > 0 && !Shows.isHarmless(firework)) blasts.add(new Blast(level, firework, rocket.damage()));
         Vec3 at = entity.position();
         Vec3 velocity = entity.getDeltaMovement();
         for (LaunchEvent launch : Volley.of(rocket, at.x, at.y, at.z, velocity.x, velocity.y, velocity.z,
@@ -209,18 +209,6 @@ public final class Skybloom {
                     == HitResult.Type.MISS) return true;
         }
         return false;
-    }
-
-    private int show(net.minecraft.commands.CommandSourceStack source) {
-        if (shows.size() >= MAX_SHOWS) {
-            source.sendFailure(Component.literal("Skybloom: too many shows are running"));
-            return 0;
-        }
-        Vec3 at = source.getPosition();
-        shows.add(new Performance(source.getLevel(),
-                new Show(at.x, at.y, at.z, source.getRotation().y, source.getLevel().getGameTime() + 20)));
-        source.sendSuccess(() -> Component.literal("Skybloom: enjoy the show"), false);
-        return 1;
     }
 
     private int launchText(net.minecraft.commands.CommandSourceStack source, int shape, String text) {
@@ -261,7 +249,7 @@ public final class Skybloom {
     }
 
     /** Sends one launch to players in this level within range whose client has the channel. */
-    private static int send(ServerLevel level, Vec3 origin, LaunchEvent launch) {
+    static int send(ServerLevel level, Vec3 origin, LaunchEvent launch) {
         LaunchPayload payload = new LaunchPayload(launch.encode());
         double radiusSquared = SEND_RADIUS * SEND_RADIUS;
         int sent = 0;
@@ -293,12 +281,7 @@ public final class Skybloom {
         List<Blast> due = List.copyOf(blasts);
         blasts.clear();
         due.forEach(Skybloom::hurt);
-        for (Performance performance : shows) {
-            for (LaunchEvent launch : performance.show().due(performance.level().getGameTime())) {
-                send(performance.level(), new Vec3(launch.x(), launch.y(), launch.z()), launch);
-            }
-        }
-        shows.removeIf(performance -> performance.show().done());
+        shows.endTick();
 
         // The data pack clears the tag on /reload, and channels can be negotiated after login.
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {

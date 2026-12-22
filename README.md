@@ -3,9 +3,9 @@
 
 Craft your own fireworks in Survival: 24 shapes, any dye, and rockets you can
 fire by hand, from a dispenser or while gliding. The Pyrotechnic Table adds
-multi-stage rockets, more ways to spread the colors and blueprints. The show
-editor is on the [roadmap](DESIGN.md). This is an alpha; the textures are
-placeholders.
+multi-stage rockets, more ways to spread the colors and blueprints. Operators
+can [conduct whole shows](#conduct-a-show) with commands or on a timeline. This is
+an alpha; the textures are placeholders. The plan is in [DESIGN.md](DESIGN.md).
 
 ## Craft a rocket
 
@@ -172,6 +172,61 @@ With cheats on, `/skybloom show` plays a choreographed show in front of you and
 `/skybloom launch <shape>` shows a single one; `/skybloom launch letters <text>`
 and `outline_letters <text>` write a text, and `drawing` shows a picture. The Skybloom creative tab has a
 finished star, rocket and shell for every shape, and every cake that can be found.
+
+## Conduct a show
+
+A show is a list of events, each at its own time and place: a rocket takes off, a star
+bursts, or a word or drawing lights up. Build one with commands or in the editor; both
+change the same show. Everything here needs cheats (permission level 2) and also works in
+command blocks, functions and `execute`.
+
+Four finished shows come with the mod: `skybloom:opening_night` (28 s), `skybloom:winter_sky`
+(34 s), `skybloom:grand_finale` (19 s) and `skybloom:gallery`, every shape once. Try
+`/skybloom show play skybloom:opening_night`; it plays in front of you, the way you look.
+
+**Your first show**: stand where the audience will be, look at the sky they will see and type
+`/skybloom show create party`. Then `/skybloom show edit party` in Creative opens the editor.
+Hold a star or rocket, click a time and press *Add held*. Drag the marks along the time axis,
+drag the dots in the dark window, or click a number and type. Space previews from the cursor;
+*Play in world* does it for real. Several people can edit the same show at once.
+
+| Command (after `/skybloom`) | What it does |
+| --- | --- |
+| `point set <name> [<pos>]`, `point remove <name>`, `point list` | Remember places by name |
+| `launch <shape>` | A burst 12 blocks above you, see above |
+| `explode <shape or hand> [<pos> or at <point>]` | A burst exactly there. `hand` is the star, rocket or blueprint you hold |
+| `text [<colors>] <words>` | Writes up to 16 characters: `text HELLO`, `text red,yellow HELLO`, `text #ff8800 HELLO` |
+| `show` | The gallery, in front of you |
+| `show create <name> [<pos> or at <point>]` | An empty show for an audience there, facing your way (to the nearest quarter turn) |
+| `show add <name> <time> <shape or hand> [<pos> or at <point>]` | Adds a burst, or lets the held rocket take off, where you stand or there. Time is `2.5s` or `50t` |
+| `show add <name> <time> aimed [<pos> or at <point>]` | The held rocket, flying straight the way you look |
+| `show add <name> <time> text [<colors>] <words>` | Adds words where you stand |
+| `show remove <name> <number>`, `show info <name> [<page>]`, `show list` | Numbers are those `info` shows |
+| `show play <name> [here or <pos> or at <point>]` | Plays where the show was made, or for an audience somewhere else |
+| `show pause <name>`, `resume`, `seek <name> <time>`, `loop <name> [false]`, `stop [<name>]` | While it plays. `stop` alone stops all |
+| `show copy <name> <new name> [<pos> or at <point>]`, `show delete <name>` | Copy a finished show to change it |
+| `show export <name> [overwrite]`, `show import <name> [overwrite]` | A readable file in the world's folder: `skybloom/shows/<name>.json` |
+| `show edit <name>` | Opens the editor. Creative only |
+
+- Names use a-z, 0-9, `_` and `-`, at most 32. A show has up to 1000 events in ten minutes, within
+  128 blocks of its place.
+- Up to four shows play at once. Together they send at most 48 stars a second; if there are more,
+  bursts wait up to half a second and are then left out.
+- A playing show is saved with the world and goes on where it was. Changes are seen while it plays.
+- The same show plays in one place at a time; playing it again starts it over there.
+- Rockets in shows hurt nobody and always fly equally long. They only take off where the world is active, near players.
+- Stars know the 16 dyes, so `#rrggbb` becomes the one or two dyes that look most like it.
+- In a data pack, put the same file in `data/<namespace>/skybloom_show/<name>.json` and play it as
+  `<namespace>:<name>`. Whatever cannot be read is named in the log and left out.
+
+```json
+{"version": 1, "events": [
+  {"tick": 20, "at": [0, 25, 30], "star": {"shape": "heart", "colors": ["red", "pink"]}},
+  {"tick": 60, "at": [-10, 0, 30], "rocket": {"flight": 2, "stages": [[{"shape": "ring", "colors": ["blue"]}]]}, "velocity": [0.2, 0.8, 0]}
+]}
+```
+
+`at` is right, up and forward from the audience, in blocks. Without a `velocity` a rocket climbs as if lit by hand.
 
 The mod must be installed on both sides to see these bursts. The four effects
 below also exist as a data pack that works without the mod.

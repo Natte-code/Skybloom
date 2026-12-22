@@ -45,15 +45,18 @@ public final class VolleyTest {
     private static void show() {
         Set<Integer> shapes = new HashSet<>();
         LaunchSchedule schedule = new LaunchSchedule(64);
-        Show show = new Show(100, 64, 100, 0, 5000);
+        ShowPlan show = Show.plan();
+        ShowPlace place = new ShowPlace("a:b", 100, 64, 100, 0);
+        ShowPlayer player = new ShowPlayer(place, 0, false, false);
         int total = 0;
         long tick = 5000;
-        for (; !show.done(); tick++) {
+        for (; !player.done(show); tick++) {
             require(tick < 5000 + 20 * 60, "over within a minute");
-            for (LaunchEvent e : show.due(tick)) {
+            for (ShowPlan.Event event : player.advance(show, tick)) {
+                double[] at = place.world(event.right(), event.up(), event.forward());
+                LaunchEvent e = new LaunchEvent(event.face().shape(), at[0], at[1], at[2], tick + 1, 0, event.face());
                 total++;
                 shapes.add(e.effect());
-                require(e.startTick() == tick + 1, "starts on the next tick");
                 require(e.z() == 134 && Math.abs(e.x() - 100) <= 27, "in front of an audience facing south");
                 double dx = e.x() - 100, dy = e.y() - 64, dz = e.z() - 100;
                 require(Math.sqrt(dx * dx + dy * dy + dz * dz) < 64, "close enough to see well");
@@ -63,8 +66,8 @@ public final class VolleyTest {
         }
         require(shapes.size() == Shapes.COUNT, "every shape appears");
         require(total == 52, "52 bursts, got " + total);
-        require(show.due(tick).isEmpty(), "nothing after the end");
-        require(new Show(0, 64, 0, 90, 0).due(10).getFirst().x() < -33, "turns with the audience");
+        require(player.advance(show, tick).isEmpty(), "nothing after the end");
+        require(new ShowPlace("a:b", 0, 64, 0, 90).world(0, 0, Show.DISTANCE)[0] < -33, "turns with the audience");
     }
 
     /** Flies sparks by vanilla's rules and returns their positions after some ticks. */

@@ -168,6 +168,11 @@ public final class TablePreview {
     public void paint(TableView.Canvas canvas, int left, int top, int width, int height, double partial) {
         double scale = height / blocksHigh;
         if (blocksWide > 0) scale = Math.min(scale, width / blocksWide);
+        paint(canvas, width / 2.0, height * 0.45, scale, left, top, width, height, partial);
+    }
+
+    /** Draws the burst around a place in the window, at so many pixels per block, clipped to the window. */
+    void paint(TableView.Canvas canvas, double middleX, double middleY, double scale, int left, int top, int width, int height, double partial) {
         double sin = Math.sin(TILT), cos = Math.cos(TILT);
         for (Flying f : sparks) {
             if (f.delay > 0) continue;
@@ -175,8 +180,8 @@ public final class TablePreview {
             double x = f.oldX + (f.x - f.oldX) * partial;
             double y = f.oldY + (f.y - f.oldY) * partial;
             double z = f.oldZ + (f.z - f.oldZ) * partial;
-            int px = (int) Math.floor(width / 2.0 + x * scale);
-            int py = (int) Math.floor(height * 0.45 - (y * cos + z * sin) * scale);
+            int px = (int) Math.floor(middleX + x * scale);
+            int py = (int) Math.floor(middleY - (y * cos + z * sin) * scale);
             if (px < 0 || py < 0 || px >= width || py >= height) continue;
             double alpha = f.age <= f.lifetime / 2 ? 0.99 : 1 - (f.age - f.lifetime / 2) / (double) f.lifetime;
             canvas.fill(left + px, top + py, 1, 1, (int) (alpha * 255) << 24 | f.color);

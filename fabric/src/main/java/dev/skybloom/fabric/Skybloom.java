@@ -13,7 +13,7 @@ import java.time.ZoneId;
 import dev.skybloom.LaunchLimiter;
 import dev.skybloom.Rocket;
 import dev.skybloom.Shapes;
-import dev.skybloom.Show;
+import dev.skybloom.ShowCommands;
 import dev.skybloom.Showcase;
 import dev.skybloom.Volley;
 import net.fabricmc.api.ModInitializer;
@@ -64,9 +64,7 @@ public final class Skybloom implements ModInitializer {
     private final LaunchLimiter limiter = new LaunchLimiter(8, 20);
     private MinecraftServer activeServer;
     private final LaunchAwards awards = new LaunchAwards();
-    private static final int MAX_SHOWS = 4;
-    private record Performance(ServerWorld world, Show show) {}
-    private final List<Performance> shows = new ArrayList<>();
+    private final Shows shows = new Shows();
     private static final double BLAST_RADIUS = 5;
     private record Blast(ServerWorld world, FireworkRocketEntity firework, Vec3d at, float damage) {}
     private final List<Blast> blasts = new ArrayList<>();
@@ -78,6 +76,8 @@ public final class Skybloom implements ModInitializer {
         DesignRecipe.register();
         PatternSources.register();
         ServerLifecycleEvents.SERVER_STARTED.register(server -> activeServer = server);
+        shows.register();
+        ServerLifecycleEvents.SERVER_STARTING.register(shows::server);
         Ignition.listen(lit -> LaunchAwards.ignition(lit, (owner, key) -> {
             if (activeServer == null) return;
             var player = activeServer.getPlayerManager().getPlayer(owner);
@@ -113,7 +113,7 @@ public final class Skybloom implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             forwarded.clear();
             active.clear();
-            shows.clear();
+            shows.server(null);
             blasts.clear();
             activeServer = null;
             awards.clear();
@@ -133,10 +133,9 @@ public final class Skybloom implements ModInitializer {
                 launch.then(CommandManager.literal(words.key()).then(CommandManager.argument("text", StringArgumentType.greedyString())
                     .executes(ctx -> launchText(ctx.getSource(), words.id(), StringArgumentType.getString(ctx, "text")))));
             }
-            dispatcher.register(CommandManager.literal("skybloom")
-                .requires(source -> source.hasPermissionLevel(2))
-                .then(launch)
-                .then(CommandManager.literal("show").executes(ctx -> show(ctx.getSource()))));
+            var root = CommandManager.literal("skybloom").requires(source -> source.hasPermissionLevel(2)).then(launch);
+            ShowCommands.addTo(root, shows);
+            dispatcher.register(root);
         });
     }
 
@@ -174,7 +173,7 @@ public final class Skybloom implements ModInitializer {
             }
         }
         // Not now: hurting something while the world is removing an entity could remove another.
-        if (rocket.damage() > 0) blasts.add(new Blast(world, firework, at, rocket.damage()));
+        if (rocket.damage() > 0 && !Shows.isHarmless(firework)) blasts.add(new Blast(world, firework, at, rocket.damage()));
     }
 
     /** Vanilla's rule for fireworks: less further away, and nothing behind walls. */
@@ -195,28 +194,11 @@ public final class Skybloom implements ModInitializer {
             RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, blast.firework())).getType() == HitResult.Type.MISS;
     }
 
-    private int show(ServerCommandSource source) {
-        if (shows.size() >= MAX_SHOWS) {
-            source.sendError(Text.literal("Skybloom: too many shows are running"));
-            return 0;
-        }
-        Vec3d at = source.getPosition();
-        shows.add(new Performance(source.getWorld(),
-            new Show(at.x, at.y, at.z, source.getRotation().y, source.getWorld().getTime() + 20)));
-        source.sendFeedback(() -> Text.literal("Skybloom: enjoy the show"), false);
-        return 1;
-    }
-
     private void endTick(MinecraftServer server) {
         List<Blast> due = List.copyOf(blasts);
         blasts.clear();
         due.forEach(Skybloom::hurt);
-        for (Performance performance : shows) {
-            for (LaunchEvent event : performance.show().due(performance.world().getTime())) {
-                send(performance.world(), new Vec3d(event.x(), event.y(), event.z()), event);
-            }
-        }
-        shows.removeIf(performance -> performance.show().done());
+        shows.endTick();
 
         // Reload clears the tag, and channel negotiation can finish after JOIN.
         for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
@@ -282,7 +264,7 @@ public final class Skybloom implements ModInitializer {
         return count;
     }
 
-    private static int send(ServerWorld world, Vec3d at, LaunchEvent event) {
+    static int send(ServerWorld world, Vec3d at, LaunchEvent event) {
         LaunchPayload payload = new LaunchPayload(event.encode());
         int sent = 0;
         for (ServerPlayerEntity player : PlayerLookup.around(world, at, SEND_RADIUS)) {
