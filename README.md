@@ -11,7 +11,8 @@ alpha; the textures are placeholders.
 
 ## Craft a rocket
 
-These recipes are shapeless and need no table of their own.
+These recipes are shapeless and need no table of their own. The **Skybloom Guide**, a book you get
+with your first gunpowder, has them all; craft a book with gunpowder for another one.
 
 1. **Pattern**: paper + gunpowder + the clue item below. You keep the pattern
    when you use it, so each one is crafted once.
@@ -148,7 +149,7 @@ it does and what it does not go with. The dark window shows the result before yo
 Words here means letters and drawings. They stay readable with everything, until Scatter
 blows them apart or Crackle ends them. A giant burst is wider, not denser: it costs the game
 no more particles than any other. Several sizes, shells and cakes included, never add up to
-more than four times the width of a rocket's burst.
+more than four times the width of a rocket's burst, or than the largest shells have by themselves.
 
 The table also has eight color layouts. Side by Side puts the colors next to each other as
 you see them, and Swirl winds them around the burst.

@@ -14,6 +14,9 @@ The first full version. Everything can be crafted in Survival.
 - Letters and outlined letters that write a text from an anvil in the sky.
 - Drawings: your own pixel art on 8, 16 or 32 squares, drawn in the game and shown in the sky.
 
+### The guide
+- A short book with every recipe, given with the first gunpowder and craftable from a book and gunpowder.
+
 ### The Pyrotechnic Table
 - Stars, multi-stage rockets and blueprints with a free, moving preview.
 

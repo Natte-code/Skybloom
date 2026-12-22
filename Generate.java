@@ -73,6 +73,7 @@ class Generate {
         VillagerResources.write(root);
         RackResources.write(root);
         ShowResources.write(root);
+        GuideResources.write(root);
         write(root, "assets/skybloom/lang/en_us.json", lang(ENGLISH, "%s Pattern", "Skybloom Star",
             "Skybloom Rocket", "Finale Rocket", "Reusable: you keep it when you craft a star", "Stage %s"));
     }
@@ -197,6 +198,7 @@ class Generate {
         VillagerResources.texts(lang);
         RackResources.texts(lang);
         ShowResources.texts(lang);
+        GuideResources.texts(lang);
         lang.add("  \"item.skybloom.star\": " + quote(star));
         lang.add("  \"item.skybloom.rocket\": " + quote(rocket));
         lang.add("  \"item.skybloom.rocket.finale\": " + quote(finale));

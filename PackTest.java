@@ -79,7 +79,7 @@ class PackTest {
             .forEach(recipes::add);
         List<Patterns.Pattern> patterns = new ArrayList<>(Patterns.ALL);
         patterns.addAll(Patterns.OWN);
-        assert recipes.size() == patterns.size() + 4 + 3 + 1 : recipes; // the last one is the launch rack
+        assert recipes.size() == patterns.size() + 4 + 3 + 2 : recipes; // the last two are the launch rack and the guide
         for (Patterns.Pattern p : patterns) {
             String recipe = text(jar, "data/skybloom/recipe/" + p.key() + "_pattern.json").strip();
             assert recipe.equals("{\"type\":\"minecraft:crafting_shapeless\",\"category\":\"misc\",\"ingredients\":["
@@ -317,12 +317,14 @@ class PackTest {
             assert keys.add(line.substring(1, line.indexOf("\":"))) : "duplicate " + line;
         }
         assert keys.size() == 6 + (Patterns.COUNT + Patterns.OWN.size()) * 2 + 2 + Generate.DRAWING.length + 52 + EffectResources.TEXTS.size() + 7 + 2 * AdvancementResources.ALL.size()
-            + SettingsResources.TEXTS.length + CakeResources.TEXTS.length + RackResources.TEXTS.length + ShowResources.TEXTS.length + CakeThemes.ALL.size() + VillagerResources.TEXTS.length : keys;
+            + SettingsResources.TEXTS.length + CakeResources.TEXTS.length + RackResources.TEXTS.length + ShowResources.TEXTS.length + GuideResources.TEXTS.size() + CakeThemes.ALL.size() + VillagerResources.TEXTS.length : keys;
         for (var entry : AdvancementResources.ALL) {
             String prefix = "advancements.skybloom." + entry.key();
             assert keys.contains(prefix + ".title") && keys.contains(prefix + ".description") : prefix;
             assert text(jar, "data/skybloom/advancement/" + entry.key() + ".json").contains(prefix);
         }
+        for (String[] entry : GuideResources.TEXTS) assert keys.contains(entry[0]) : entry[0];
+        for (String file : List.of("advancement", "loot_table", "recipe")) assert text(jar, "data/skybloom/" + file + "/guide.json").contains("guide") : file;
         assert text(jar, "data/skybloom/function/celebrate.mcfunction").contains("minecraft:dust");
         return keys;
     }
