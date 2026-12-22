@@ -299,6 +299,141 @@ class ShowTest {
         lib.receive(BEN, true, guess, w);
     }
 
+    /** One editor far from the server: every message takes some ticks each way. */
+    static final class Remote {
+        final World w = new World();
+        final ShowBoard board;
+        final int delay;
+        final Deque<Map.Entry<Integer, ShowMessage>> up = new ArrayDeque<>(), down = new ArrayDeque<>();
+        int now;
+
+        Remote(ShowPlan plan, int delay) {
+            this.delay = delay;
+            w.library.put("far", plan, HOME, false, w);
+            w.library.edit("far", ANNA, w);
+            board = new ShowBoard(w.sent.get(ANNA).remove(0), () -> Showcase.star(Shapes.PEONY));
+        }
+
+        void tick() {
+            now++;
+            while (!down.isEmpty() && down.peek().getKey() <= now) board.receive(ShowMessage.decode(down.remove().getValue().encode(), ShowMessage.MAX_FROM_SERVER));
+            for (ShowMessage out : board.outbox()) up.add(Map.entry(now + delay / 2, out));
+            while (!up.isEmpty() && up.peek().getKey() <= now) w.library.receive(ANNA, true, ShowMessage.decode(up.remove().getValue().encode(), ShowMessage.MAX_FROM_EDITOR), w);
+            for (ShowMessage out : w.sent.get(ANNA)) down.add(Map.entry(now + delay - delay / 2, out));
+            w.sent.get(ANNA).clear();
+        }
+
+        /** Until nothing is on its way; then both have the same show. */
+        ShowPlan settle() {
+            for (int i = 0; i < 2 * delay + 4; i++) tick();
+            check(sorted(board.plan()).equals(sorted(w.library.plan("far"))), "the same show at both ends after " + delay);
+            return board.plan();
+        }
+    }
+
+    static final int KEY_Z = 90, KEY_DELETE = 261, KEY_RIGHT = 262;
+
+    static void delays() {
+        for (int delay = 0; delay <= 8; delay++) {
+            // Added, so that it is the chosen one.
+            Remote far = new Remote(ShowPlan.EMPTY, delay);
+            far.board.press(120, 128, 0, false);
+            far.settle();
+            for (int i = 0; i < 20; i++) {
+                far.board.key(KEY_RIGHT, false, false);
+                far.tick();
+            }
+            check(ticks(far.settle().events()).equals(List.of(20)), "20 steps at a delay of " + delay + ": " + ticks(far.board.plan().events()));
+
+            for (int wait = 0; wait <= delay + 2; wait++) {
+                far.board.key(KEY_RIGHT, false, false);
+                far.tick();
+                int tick = far.board.plan().events().get(0).tick();
+                far.board.key(KEY_DELETE, false, false);
+                for (int i = 0; i < wait; i++) {
+                    far.tick();
+                    check(far.board.plan().events().isEmpty(), "deleted stays deleted, delay " + delay + " after " + i);
+                }
+                far.board.key(KEY_Z, true, false);
+                check(ticks(far.settle().events()).equals(List.of(tick)), "undone after " + wait + " at a delay of " + delay);
+            }
+
+            // Someone else changes the same event: before ours it is replaced, after ours it stays.
+            int id = far.w.library.shows().get("far").draft().ids().get(0);
+            for (boolean first : new boolean[] {true, false}) {
+                far.w.library.edit("far", BEN, far.w);
+                if (!first) far.board.key(KEY_RIGHT, false, false);
+                for (int i = 0; i < delay / 2 + 1 && !first; i++) far.tick();
+                far.w.library.receive(BEN, true, new ShowMessage(ShowMessage.Kind.CHANGE, "far", 0, List.of(new ShowDraft.Change(ShowDraft.Kind.CHANGE, id, burst(700)))), far.w);
+                if (first) far.board.key(KEY_RIGHT, false, false);
+                int tick = far.settle().events().get(0).tick();
+                check(first ? tick != 700 : tick == 700, "whoever comes last to the server: " + tick);
+            }
+        }
+    }
+
+    /** The preview runs on after the last event, further than anything may start. */
+    static void performAtTheEnd() {
+        ShowBoard board = new ShowBoard(new ShowMessage(ShowMessage.Kind.OPEN, "late", 0, new ShowDraft(plan(ShowPlan.MAX_TICK)).all()), () -> null);
+        board.key(269, false, false);
+        board.key(32, false, false);
+        for (int i = 0; i < 20; i++) board.tick();
+        board.press(200, 128, 0, false);
+        List<ShowMessage> sent = board.outbox();
+        check(sent.size() == 1 && sent.get(0).kind() == ShowMessage.Kind.PERFORM && sent.get(0).tick() == ShowPlan.MAX_TICK, "performed: " + sent);
+    }
+
+    /** Two add the last one that fits, by count and by size. */
+    static void addsAtTheLimit() {
+        Star drawing = Showcase.drawing("3".repeat(1024));
+        var large = new ShowPlan.Event(0, 0, 0, 0, new ShowPlan.Launch(new Rocket(3, Collections.nCopies(3, Collections.nCopies(3, drawing)))));
+        ShowDraft full = new ShowDraft(ShowPlan.EMPTY);
+        while (full.apply(new ShowDraft.Change(ShowDraft.Kind.ADD, full.newId(), large))) { }
+        while (full.apply(new ShowDraft.Change(ShowDraft.Kind.ADD, full.newId(), burst(0)))) { }
+        full.apply(new ShowDraft.Change(ShowDraft.Kind.REMOVE, full.ids().getLast(), null));
+        for (ShowPlan start : List.of(plan(new int[ShowPlan.MAX_EVENTS - 1]), full.plan())) {
+            // Without and with room made on the server before the second one arrives there.
+            for (boolean room : new boolean[] {false, true}) {
+                World w = new World();
+                w.library.put("full", start, HOME, false, w);
+                w.library.edit("full", ANNA, w);
+                w.library.edit("full", BEN, w);
+                ShowBoard anna = new ShowBoard(w.sent.get(ANNA).remove(0), () -> Showcase.star(Shapes.HEART)), ben = new ShowBoard(w.sent.get(BEN).remove(0), () -> Showcase.star(Shapes.HEART));
+                for (ShowBoard board : List.of(anna, ben)) {
+                    board.press(120, 128, 0, false);
+                    check(board.plan().events().size() == start.events().size() + 1, "room for one");
+                }
+                for (ShowMessage out : ben.outbox()) w.library.receive(BEN, true, out, w);
+                if (room) w.library.remove("full", 1, w);
+                for (ShowMessage out : anna.outbox()) w.library.receive(ANNA, true, out, w);
+                for (var editor : List.of(Map.entry(ANNA, anna), Map.entry(BEN, ben))) for (ShowMessage late : w.sent.get(editor.getKey())) {
+                    editor.getValue().receive(late);
+                    editor.getValue().paint(new ShowBoardTest.Canvas(), 0, 0, 0);
+                }
+                List<String> truth = sorted(w.library.plan("full"));
+                check(truth.size() == start.events().size() + 1 && sorted(anna.plan()).equals(truth) && sorted(ben.plan()).equals(truth), "the same full show");
+            }
+        }
+    }
+
+    /** What could only be read in part is saved as it was found, until someone changes it. */
+    static void originals() {
+        World w = new World();
+        ShowOriginals<String> originals = new ShowOriginals<>();
+        for (String name : List.of("party", "whole")) w.library.put(name, plan(0, 20), HOME, false, w);
+        originals.keep("party", "as found", w.library.plan("party"));
+        check(originals.of("whole", w.library.plan("whole")) == null, "nothing was wrong with it");
+        w.library.play("party", HOME, 0);
+        w.library.edit("party", ANNA, w);
+        w.run(100);
+        check("as found".equals(originals.of("party", w.library.plan("party"))), "playing and looking change nothing");
+        w.library.add("party", burst(5), w);
+        check(originals.of("party", w.library.plan("party")) == null, "changed");
+        w.library.delete("party", w);
+        w.library.put("party", ShowPlan.EMPTY, HOME, false, w);
+        check(originals.of("party", w.library.plan("party")) == null, "another show of that name");
+    }
+
     static List<String> sorted(ShowPlan plan) {
         return plan.events().stream().map(Object::toString).sorted().toList();
     }
@@ -378,6 +513,10 @@ class ShowTest {
         library();
         limits();
         editors();
+        delays();
+        performAtTheEnd();
+        addsAtTheLimit();
+        originals();
         messages();
         texts();
         examples();

@@ -3,8 +3,10 @@ package dev.skybloom;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Supplier;
 
 /**
@@ -76,6 +78,8 @@ public final class ShowBoard {
     private final ShowPreview preview = new ShowPreview();
     private final Deque<ShowDraft.Change> before = new ArrayDeque<>(), after = new ArrayDeque<>();
     private final List<ShowMessage> outbox = new ArrayList<>();
+    /** Changes made here that the server has not repeated yet, by event and in order. */
+    private final Map<Integer, Deque<ShowDraft.Change>> unconfirmed = new HashMap<>();
     private ShowDraft draft = new ShowDraft(ShowPlan.EMPTY);
     private Integer chosen;
     private int cursor, zoom = 1;
@@ -112,7 +116,7 @@ public final class ShowBoard {
         switch (message.kind()) {
             case OPEN, RESET -> reset(message);
             case CHANGE -> {
-                message.changes().forEach(draft::follow);
+                message.changes().forEach(this::follow);
                 refresh();
             }
             case CLOSE -> closed = true;
@@ -120,7 +124,21 @@ public final class ShowBoard {
         }
     }
 
+    /**
+     * While changes made here are on their way, what the server says about the same event is older
+     * than they are: they will replace it there as they did here, or the server sends a reset.
+     */
+    private void follow(ShowDraft.Change change) {
+        Deque<ShowDraft.Change> mine = unconfirmed.get(change.id());
+        if (mine == null) draft.follow(change);
+        else if (change.equals(mine.peek())) {
+            mine.remove();
+            if (mine.isEmpty()) unconfirmed.remove(change.id());
+        }
+    }
+
     private void reset(ShowMessage message) {
+        unconfirmed.clear();
         draft = new ShowDraft(ShowPlan.EMPTY);
         message.changes().forEach(draft::follow);
         refresh();
@@ -157,6 +175,7 @@ public final class ShowBoard {
     }
 
     private void sent(ShowDraft.Change change) {
+        unconfirmed.computeIfAbsent(change.id(), id -> new ArrayDeque<>()).add(change);
         outbox.add(new ShowMessage(ShowMessage.Kind.CHANGE, name, 0, List.of(change)));
         refresh();
     }
@@ -324,7 +343,7 @@ public final class ShowBoard {
             case ZOOM_OUT -> zoom(1, AXIS_X + AXIS_WIDTH / 2);
             case ZOOM_IN -> zoom(-1, AXIS_X + AXIS_WIDTH / 2);
             case ADD -> addHeld();
-            case PERFORM -> outbox.add(new ShowMessage(ShowMessage.Kind.PERFORM, name, cursor < draft.plan().length() ? cursor : 0, List.of()));
+            case PERFORM -> outbox.add(new ShowMessage(ShowMessage.Kind.PERFORM, name, cursor < draft.plan().length() ? Math.min(cursor, ShowPlan.MAX_TICK) : 0, List.of()));
             case STOP -> outbox.add(new ShowMessage(ShowMessage.Kind.STOP, name));
             case COPY -> copy();
             case DELETE -> delete();

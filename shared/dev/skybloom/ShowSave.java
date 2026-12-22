@@ -13,7 +13,7 @@ import java.util.stream.Stream;
 /**
  * One world's {@link ShowLibrary} as saved data: {@code {version, points, shows, playing}}. An entry
  * that cannot be read is reported and skipped, and written back as it was, so that nothing is lost by
- * opening a world with an older version.
+ * opening a world with an older version. A show with unreadable events is too, until it is changed.
  */
 public final class ShowSave {
     public static final int VERSION = 1;
@@ -51,6 +51,7 @@ public final class ShowSave {
     /** A whole file from a newer version, or null. */
     private Dynamic<?> newer;
     private final List<Dynamic<?>> brokenPoints = new ArrayList<>(), brokenShows = new ArrayList<>();
+    private final ShowOriginals<Dynamic<?>> originals = new ShowOriginals<>();
 
     public ShowSave(ShowLibrary library, Consumer<String> log) {
         this.library = library;
@@ -75,7 +76,11 @@ public final class ShowSave {
         each(data, "shows", brokenShows, one -> {
             String name = one.get("name").asString("");
             ShowPlace home = one.get("home").read(ShowCodecs.PLACE).getOrThrow(IllegalArgumentException::new);
-            library.put(name, ShowCodecs.read(one, problem -> log.accept("Skybloom show " + name + ", " + problem)), home, false, NOBODY);
+            List<String> problems = new ArrayList<>();
+            ShowPlan plan = ShowCodecs.read(one, problems::add);
+            library.put(name, plan, home, false, NOBODY);
+            problems.forEach(problem -> log.accept("Skybloom show " + name + ", " + problem));
+            if (!problems.isEmpty()) originals.keep(name, one, plan);
         });
         each(data, "playing", new ArrayList<>(), one -> {
             Playing p = one.read(PLAYING).getOrThrow(IllegalArgumentException::new);
@@ -100,13 +105,20 @@ public final class ShowSave {
         Dynamic<T> empty = new Dynamic<>(ops, ops.emptyMap());
         if (newer != null && library.shows().isEmpty() && library.points().isEmpty()) return newer.convert(ops).getValue();
         Stream<T> points = library.points().entrySet().stream().map(e -> POINT.encodeStart(ops, new Point(e.getKey(), e.getValue())).getOrThrow());
-        Stream<T> shows = library.shows().entrySet().stream().map(e -> ShowCodecs.write(ops, e.getValue().draft().plan())
-            .set("name", empty.createString(e.getKey()))
-            .set("home", new Dynamic<>(ops, ShowCodecs.PLACE.encodeStart(ops, e.getValue().home()).getOrThrow())).getValue());
+        Stream<T> shows = library.shows().entrySet().stream().map(e -> show(ops, e.getKey(), e.getValue()));
         Stream<T> playing = library.playing().entrySet().stream().map(e -> PLAYING.encodeStart(ops, new Playing(e.getKey(), e.getValue().place(),
             e.getValue().position(), e.getValue().paused(), e.getValue().loop())).getOrThrow());
         return empty.set("version", empty.createInt(VERSION))
             .set("points", list(ops, points, brokenPoints)).set("shows", list(ops, shows, brokenShows)).set("playing", list(ops, playing, List.of())).getValue();
+    }
+
+    private <T> T show(DynamicOps<T> ops, String name, ShowLibrary.Entry show) {
+        ShowPlan plan = show.draft().plan();
+        Dynamic<?> original = originals.of(name, plan);
+        if (original != null) return original.convert(ops).getValue();
+        Dynamic<T> data = ShowCodecs.write(ops, plan);
+        return data.set("name", data.createString(name))
+            .set("home", new Dynamic<>(ops, ShowCodecs.PLACE.encodeStart(ops, show.home()).getOrThrow())).getValue();
     }
 
     private static <T> Dynamic<T> list(DynamicOps<T> ops, Stream<T> entries, List<Dynamic<?>> broken) {

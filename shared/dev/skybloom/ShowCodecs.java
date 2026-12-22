@@ -101,11 +101,14 @@ public final class ShowCodecs {
         for (Dynamic<?> one : all) {
             number++;
             int at = number;
-            Optional<ShowPlan.Event> event = one.read(EVENT).resultOrPartial(problem -> problems.accept("event " + at + ": " + problem));
+            // Whole or not at all: an event without its unknown modifier would be another one than its author made.
+            DataResult<ShowPlan.Event> read = one.read(EVENT);
+            read.error().ifPresent(problem -> problems.accept("event " + at + ": " + problem.message()));
+            Optional<ShowPlan.Event> event = read.result();
             if (event.isEmpty()) continue;
             bytes += event.get().encodedSize();
             if (events.size() >= ShowPlan.MAX_EVENTS || bytes > ShowPlan.MAX_BYTES) {
-                problems.accept("too long: only the first " + events.size() + " events are kept");
+                problems.accept("event " + at + " and all after it: the show is too long");
                 break;
             }
             events.add(event.get());

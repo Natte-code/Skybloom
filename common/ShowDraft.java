@@ -55,7 +55,7 @@ public final class ShowDraft {
         return true;
     }
 
-    /** Follows the server, which has already checked the change. */
+    /** Follows the server, which has already checked the change. With changes of our own it may be too much for a moment. */
     void follow(Change change) {
         if (change.event() != null) put(change.id(), change.event());
         else apply(change);
@@ -96,9 +96,12 @@ public final class ShowDraft {
         return Collections.unmodifiableMap(events);
     }
 
+    /** The show as it is now; without the last ones added while there are too many, see {@link #follow}. */
     public ShowPlan plan() {
-        if (plan == null) plan = new ShowPlan(new ArrayList<>(events.values()));
-        return plan;
+        if (plan != null) return plan;
+        List<ShowPlan.Event> all = new ArrayList<>(events.values());
+        for (int size = bytes; all.size() > ShowPlan.MAX_EVENTS || size > ShowPlan.MAX_BYTES; ) size -= all.removeLast().encodedSize();
+        return plan = new ShowPlan(all);
     }
 
     /** The whole show as changes to an empty one. */
