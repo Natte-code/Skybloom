@@ -312,8 +312,8 @@ Skybloom's own sounds play vanilla's recordings and have subtitles. A resource p
 
 The server and everyone who joins need the mod, in the same version. Bursts are seen within 160 blocks, those
 of big shells within 256 to 512, and still arrive when the server runs as slowly as 7 ticks a second.
-A server passes on at most 1000 bursts a second for each world and 400 to each player, far more
-than the largest shows use. None of this has been tried on a real server with many players yet.
+A server passes on at most 1000 bursts a second for each world, half of them from one place, and 400 to
+each player. That is far more than the largest shows use, and nobody can use up everyone else's. None of this has been tried on a real server with many players yet.
 
 ## The data pack's effects
 

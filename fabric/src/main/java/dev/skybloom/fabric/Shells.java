@@ -20,10 +20,11 @@ public final class Shells {
     /** @param shot may throw {@link IllegalArgumentException}, for example at the edge of the world; then nothing is fired */
     public static void fire(ServerWorld world, Supplier<ShellEvent> shot) {
         long tick = world.getServer().getTicks();
-        if (!Skybloom.LIMITS.world(world.getRegistryKey(), tick)) return;
         ShellEvent event;
         try {
-            event = stopped(world, shot.get());
+            event = shot.get();
+            if (!Skybloom.LIMITS.world(world.getRegistryKey(), event.fromX(), event.fromZ(), tick)) return;
+            event = stopped(world, event);
         } catch (IllegalArgumentException e) {
             return;
         }

@@ -285,6 +285,46 @@ class ShowTest {
         }, "explode without end");
     }
 
+    /** Four crowded shows in four places: whoever watches one sees all of it, whatever the others do. */
+    static void apart() {
+        List<ShowPlan.Event> events = new ArrayList<>();
+        for (int tick = 0; tick < 200; tick += 5) events.addAll(Collections.nCopies(10, burst(tick)));
+        ShowPlan busy = new ShowPlan(events);
+        World alone = new World();
+        alone.packs.put("a:show", busy);
+        alone.library.play("a:show", HOME, 0);
+        alone.run(busy.length() + 20);
+
+        World w = new World();
+        LaunchSchedule client = new LaunchSchedule(512);
+        for (int i = 0; i < ShowLibrary.MAX_PLAYING; i++) {
+            w.packs.put("a:show" + i, busy);
+            w.library.play("a:show" + i, HOME.at(5000 * i, 64, 0), 0);
+        }
+        for (int i = 0, before = 0; i < busy.length() + 20; i++, before = w.bursts.size()) {
+            w.run(1);
+            for (LaunchEvent event : w.bursts.subList(before, w.bursts.size())) check(client.add(event, w.time), "all of them side by side still have room");
+            client.poll(w.time);
+        }
+        for (int i = 0; i < ShowLibrary.MAX_PLAYING; i++) {
+            int at = 5000 * i;
+            long seen = w.bursts.stream().filter(event -> Math.abs(event.x() - at) < 200).count();
+            check(seen == alone.bursts.size(), "show " + i + " lost stars to the others: " + seen + " of " + alone.bursts.size());
+        }
+
+        // Stopping and starting over is no way around the limit, and leaves nothing behind.
+        World again = new World();
+        again.packs.put("a:show", new ShowPlan(Collections.nCopies(200, burst(0))));
+        for (int i = 0; i < 10; i++) {
+            again.library.play("a:show", HOME, 0);
+            again.run(1);
+            again.library.stop("a:show");
+        }
+        check(again.bursts.size() == ShowLibrary.MAX_STARS, "started over and over: " + again.bursts.size());
+        again.run(40);
+        check(again.bursts.size() == ShowLibrary.MAX_STARS, "nothing comes after a show was stopped");
+    }
+
     static void editors() {
         World w = new World();
         ShowLibrary lib = w.library;
@@ -554,6 +594,7 @@ class ShowTest {
         playing();
         library();
         limits();
+        apart();
         editors();
         delays();
         performAtTheEnd();

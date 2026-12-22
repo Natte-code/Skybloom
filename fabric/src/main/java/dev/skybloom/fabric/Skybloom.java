@@ -286,7 +286,7 @@ public final class Skybloom implements ModInitializer {
     /** Sends one burst to players in this world within range who have the mod. Returns how many. */
     public static int send(ServerWorld world, Vec3d at, LaunchEvent event) {
         long tick = world.getServer().getTicks();
-        if (!LIMITS.world(world.getRegistryKey(), tick)) return 0;
+        if (!LIMITS.world(world.getRegistryKey(), at.x, at.z, tick)) return 0;
         LaunchPayload payload = new LaunchPayload(event.encode());
         int sent = 0;
         for (ServerPlayerEntity player : PlayerLookup.around(world, at, SEND_RADIUS)) {

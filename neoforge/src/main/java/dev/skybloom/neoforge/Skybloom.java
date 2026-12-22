@@ -263,7 +263,7 @@ public final class Skybloom {
     /** Sends one launch to players in this level within range whose client has the channel. Returns how many. */
     public static int send(ServerLevel level, Vec3 origin, LaunchEvent launch) {
         long tick = level.getServer().getTickCount();
-        if (!LIMITS.world(level.dimension(), tick)) return 0;
+        if (!LIMITS.world(level.dimension(), origin.x, origin.z, tick)) return 0;
         LaunchPayload payload = new LaunchPayload(launch.encode());
         double radiusSquared = SEND_RADIUS * SEND_RADIUS;
         int sent = 0;

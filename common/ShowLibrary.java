@@ -22,8 +22,9 @@ import java.util.function.Supplier;
 public final class ShowLibrary {
     public static final int MAX_SHOWS = 64, MAX_POINTS = 128, MAX_PLAYING = 4;
     /**
-     * Stars all shows together may send in {@value #WINDOW_TICKS} ticks. Less than a client's
-     * {@link LaunchSchedule} holds, so that no star of a show is lost there.
+     * Stars one show may send in {@value #WINDOW_TICKS} ticks. Each has its own, so that a show never
+     * loses stars to one that others watch far away. Even {@value #MAX_PLAYING} side by side are fewer
+     * than a client's {@link LaunchSchedule} holds and {@link SendLimits} lets through.
      */
     public static final int MAX_STARS = 48, WINDOW_TICKS = 20;
     /** An event held back by that limit for longer than this no longer fits the show and is left out. */
@@ -51,7 +52,33 @@ public final class ShowLibrary {
     /** One of the world's own shows. */
     public record Entry(ShowDraft draft, ShowPlace home) {}
 
-    private record Waiting(String show, ShowPlace place, ShowPlan.Event event, long since) {}
+    private record Waiting(ShowPlace place, ShowPlan.Event event, long since) {}
+
+    /** What one show still has to send, and how much it may. */
+    private static final class Lane {
+        final Deque<Waiting> waiting = new ArrayDeque<>();
+        private final LaunchLimiter limiter = new LaunchLimiter(MAX_STARS, WINDOW_TICKS);
+        /** Stars the limiter has let through for an event that needs more. */
+        private int credit;
+
+        boolean allows(int stars, long now) {
+            while (credit < stars && limiter.tryAcquire(now)) credit++;
+            if (credit < stars) return false;
+            credit -= stars;
+            return true;
+        }
+
+        void send(Stage stage, long now) {
+            while (!waiting.isEmpty()) {
+                Waiting next = waiting.peek();
+                if (now - next.since() <= MAX_WAIT) {
+                    if (!allows(next.event().act().stars(), now)) return;
+                    perform(next.place(), next.event(), stage);
+                }
+                waiting.remove();
+            }
+        }
+    }
 
     private final Supplier<Map<String, ShowPlan>> packs;
     private final Map<String, Entry> shows = new TreeMap<>();
@@ -60,10 +87,10 @@ public final class ShowLibrary {
     /** Whoever has an editor open, and for which show. */
     private final Map<UUID, String> editors = new HashMap<>();
     private final List<VillageParty.Bell> bells = new ArrayList<>();
-    private final Deque<Waiting> waiting = new ArrayDeque<>();
-    private final LaunchLimiter limiter = new LaunchLimiter(MAX_STARS, WINDOW_TICKS);
-    /** Stars the limiter has let through for an event that needs more. */
-    private int credit;
+    /** By show. They stay when it stops, or starting it over would be a way around the limit. */
+    private final Map<String, Lane> lanes = new LinkedHashMap<>();
+    /** For {@link #explode}. */
+    private final Lane single = new Lane();
     private boolean changed;
 
     /** @param packs shows from data packs, by {@code namespace:name}; asked for every time, since packs reload */
@@ -162,6 +189,7 @@ public final class ShowLibrary {
         own(name);
         shows.remove(name);
         if (playing.containsKey(name)) stop(name);
+        lanes.remove(name);
         changed = true;
         tell(name, new ShowMessage(ShowMessage.Kind.CLOSE, name), stage);
         editors.values().removeIf(name::equals);
@@ -217,13 +245,14 @@ public final class ShowLibrary {
     public void stop(String name) {
         player(name);
         playing.remove(name);
-        waiting.removeIf(held -> held.show().equals(name));
+        Lane lane = lanes.get(name);
+        if (lane != null) lane.waiting.clear();
     }
 
     public int stopAll() {
         int count = playing.size();
         playing.clear();
-        waiting.clear();
+        lanes.values().forEach(lane -> lane.waiting.clear());
         changed |= count > 0;
         return count;
     }
@@ -240,26 +269,13 @@ public final class ShowLibrary {
             ShowPlan plan = find(entry.getKey());
             long time = stage.time(entry.getValue().place().dimension());
             if (plan == null || time < 0) continue;
-            for (ShowPlan.Event event : entry.getValue().advance(plan, time)) waiting.add(new Waiting(entry.getKey(), entry.getValue().place(), event, now));
+            Lane lane = lanes.computeIfAbsent(entry.getKey(), show -> new Lane());
+            for (ShowPlan.Event event : entry.getValue().advance(plan, time)) lane.waiting.add(new Waiting(entry.getValue().place(), event, now));
         }
         changed |= !playing.isEmpty();
         playing.entrySet().removeIf(entry -> find(entry.getKey()) == null || stage.time(entry.getValue().place().dimension()) < 0
             || entry.getValue().done(find(entry.getKey())));
-        while (!waiting.isEmpty()) {
-            Waiting next = waiting.peek();
-            if (now - next.since() <= MAX_WAIT) {
-                if (!allows(next.event().act().stars(), now)) return;
-                perform(next.place(), next.event(), stage);
-            }
-            waiting.remove();
-        }
-    }
-
-    private boolean allows(int stars, long now) {
-        while (credit < stars && limiter.tryAcquire(now)) credit++;
-        if (credit < stars) return false;
-        credit -= stars;
-        return true;
+        lanes.values().forEach(lane -> lane.send(stage, now));
     }
 
     private static void perform(ShowPlace place, ShowPlan.Event event, Stage stage) {
@@ -291,7 +307,7 @@ public final class ShowLibrary {
             } catch (IllegalArgumentException outsideTheWorld) {
                 throw new IllegalArgumentException("nothing of that can burst there");
             }
-            if (!allows(shots.size(), stage.tick())) throw new IllegalArgumentException("too many bursts, try again in a second");
+            if (!single.allows(shots.size(), stage.tick())) throw new IllegalArgumentException("too many bursts, try again in a second");
             shots.forEach(shot -> stage.shell(place.dimension(), shot));
             return;
         }
@@ -299,7 +315,7 @@ public final class ShowLibrary {
         long time = stage.time(place.dimension());
         List<LaunchEvent> events = Volley.of(rocket, place.x(), place.y(), place.z(), 0, 0, 0, time + 1);
         if (events.isEmpty()) throw new IllegalArgumentException("nothing of that can burst there");
-        if (!allows(events.size(), stage.tick())) throw new IllegalArgumentException("too many bursts, try again in a second");
+        if (!single.allows(events.size(), stage.tick())) throw new IllegalArgumentException("too many bursts, try again in a second");
         events.forEach(event -> stage.burst(place.dimension(), event));
     }
 

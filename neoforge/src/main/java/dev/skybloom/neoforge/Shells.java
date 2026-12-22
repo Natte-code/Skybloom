@@ -20,10 +20,11 @@ public final class Shells {
     /** @param shot makes the shot; one that is out of range throws and is skipped */
     public static void fire(ServerLevel level, Supplier<ShellEvent> shot) {
         long tick = level.getServer().getTickCount();
-        if (!Skybloom.LIMITS.world(level.dimension(), tick)) return;
         ShellEvent event;
         try {
-            event = blocked(level, shot.get());
+            event = shot.get();
+            if (!Skybloom.LIMITS.world(level.dimension(), event.fromX(), event.fromZ(), tick)) return;
+            event = blocked(level, event);
         } catch (IllegalArgumentException outOfRange) {
             return;
         }
