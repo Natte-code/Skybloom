@@ -3,6 +3,7 @@ package dev.skybloom.fabric;
 import dev.skybloom.DesignCodecs;
 import dev.skybloom.Distribution;
 import dev.skybloom.Dyes;
+import dev.skybloom.Letters;
 import dev.skybloom.Modifier;
 import dev.skybloom.Patterns;
 import dev.skybloom.PatternJournal;
@@ -60,6 +61,9 @@ public final class SkybloomItems {
     public static final Item TABLE_ITEM = Registry.register(Registries.ITEM, id(Table.ID),
         new BlockItem(TABLE, new Item.Settings()));
 
+    /** Named in an anvil; not one of the patterns to collect. */
+    public static final Item LETTERS = Registry.register(Registries.ITEM, id(Patterns.LETTERS.key() + "_pattern"), new LettersItem());
+
     private SkybloomItems() {}
 
     static Identifier id(String path) {
@@ -74,8 +78,11 @@ public final class SkybloomItems {
             .entries((context, entries) -> {
                 entries.add(TABLE_ITEM);
                 PATTERNS.forEach(entries::add);
+                entries.add(LETTERS);
                 for (int shape = 0; shape < Shapes.COUNT; shape++) entries.add(star(Showcase.star(shape)));
+                entries.add(star(Showcase.WORD));
                 for (int shape = 0; shape < Shapes.COUNT; shape++) entries.add(rocket(Showcase.rocket(shape), 1));
+                entries.add(rocket(Showcase.rocket(Shapes.LETTERS), 1));
                 ItemStack finale = rocket(Showcase.FINALE, 1);
                 finale.set(DataComponentTypes.ITEM_NAME, Text.translatable("item.skybloom.rocket.finale"));
                 entries.add(finale);
@@ -114,7 +121,7 @@ public final class SkybloomItems {
     }
 
     private static void describe(Star star, String indent, Consumer<Text> lines) {
-        lines.accept(Text.literal(indent).append(Text.translatable("shape.skybloom." + Shapes.key(star.shape())))
+        lines.accept(Text.literal(indent).append(shape(star))
             .formatted(Formatting.GRAY));
         lines.accept(Text.literal(indent + "  ").append(dyes(star.colors())).formatted(Formatting.GRAY));
         if (!star.fades().isEmpty()) {
@@ -138,9 +145,21 @@ public final class SkybloomItems {
         }
     }
 
+    /** The shape, and for letters what they write. */
+    private static MutableText shape(Star star) {
+        MutableText shape = Text.translatable("shape.skybloom." + Shapes.key(star.shape()));
+        return star.text().isEmpty() ? shape : shape.append(" \"" + star.text() + "\"");
+    }
+
+    /** What a letters pattern writes: its name from the anvil. Empty for everything else. */
+    static String letters(ItemStack stack) {
+        Text name = stack.isOf(LETTERS) ? stack.get(DataComponentTypes.CUSTOM_NAME) : null;
+        return name == null ? "" : Letters.clean(name.getString());
+    }
+
     /** One line: the shape and its colors. */
     static Text brief(Star star) {
-        return Text.translatable("shape.skybloom." + Shapes.key(star.shape())).append(": ").append(dyes(star.colors()))
+        return shape(star).append(": ").append(dyes(star.colors()))
             .formatted(Formatting.GRAY);
     }
 
@@ -182,6 +201,19 @@ public final class SkybloomItems {
 
         @Override public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> lines, TooltipType type) {
             lines.add(Text.translatable("journal.skybloom.open").formatted(Formatting.GOLD));
+            lines.add(Text.translatable("tooltip.skybloom.reusable").formatted(Formatting.GRAY));
+        }
+    }
+
+    private static final class LettersItem extends Item {
+        LettersItem() {
+            super(new Item.Settings().maxCount(1));
+        }
+
+        @Override public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> lines, TooltipType type) {
+            String text = letters(stack);
+            lines.add((text.isEmpty() ? Text.translatable("tooltip.skybloom.letters.name")
+                : Text.translatable("tooltip.skybloom.letters.writes", text)).formatted(Formatting.GOLD));
             lines.add(Text.translatable("tooltip.skybloom.reusable").formatted(Formatting.GRAY));
         }
     }

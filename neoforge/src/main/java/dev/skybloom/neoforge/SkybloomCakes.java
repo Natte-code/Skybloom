@@ -148,7 +148,7 @@ public final class SkybloomCakes {
             lines.add(Component.translatable(Cake.key(cake.aim())).withStyle(ChatFormatting.GRAY));
             lines.add(Component.translatable(Cake.key(cake.finale())).withStyle(ChatFormatting.GRAY));
             for (Star star : cake.stars()) {
-                lines.add(Component.translatable("shape.skybloom." + Shapes.key(star.shape())).append(": ")
+                lines.add(SkybloomItems.shape(star).append(": ")
                         .append(SkybloomItems.dyes(star.colors())).withStyle(ChatFormatting.GRAY));
             }
         }

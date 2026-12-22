@@ -208,7 +208,7 @@ public final class TableWork<T> {
 
     private boolean layOut(Object design, List<T> items, List<T> slots) {
         if (design instanceof Star star) {
-            if (!move(items, slots, Table.PATTERN, 1, is(Patterns.byId(star.shape()).itemId(), null))) return false;
+            if (!move(items, slots, Table.PATTERN, 1, stack -> Table.isPattern(stacks.look(stack), star))) return false;
             for (int i = 0; i < star.colors().size(); i++) {
                 if (!move(items, slots, Table.COLORS + i, 1, is(Crafting.dyeItem(star.colors().get(i)), null))) return false;
             }

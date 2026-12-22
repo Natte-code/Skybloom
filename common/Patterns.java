@@ -85,9 +85,16 @@ public final class Patterns {
 
     public static final int COUNT = 24;
 
+    /**
+     * Makes stars that write its own name in the sky; the player names it in an anvil. Not one of
+     * the {@value #COUNT} to collect.
+     */
+    public static final Pattern LETTERS = pattern(Shapes.LETTERS, "letters", "minecraft:feather");
+
     private static final Map<String, Pattern> BY_ITEM = new HashMap<>();
 
     static {
+        BY_ITEM.put(LETTERS.itemId(), LETTERS);
         for (int i = 0; i < ALL.size(); i++) {
             Pattern p = ALL.get(i);
             if (p.id() != i) {
@@ -102,8 +109,9 @@ public final class Patterns {
     private Patterns() {
     }
 
-    /** @throws IllegalArgumentException for an id outside {@code 0..23} */
+    /** @throws IllegalArgumentException for an id outside {@code 0..23} that is not {@link Shapes#LETTERS} */
     public static Pattern byId(int id) {
+        if (id == Shapes.LETTERS) return LETTERS;
         if (id < 0 || id >= ALL.size()) {
             throw new IllegalArgumentException("pattern id must be 0.." + (ALL.size() - 1) + ", got " + id);
         }

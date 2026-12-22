@@ -1,4 +1,5 @@
 import dev.skybloom.Distribution;
+import dev.skybloom.Letters;
 import dev.skybloom.LaunchEvent;
 import dev.skybloom.Modifier;
 import dev.skybloom.Shapes;
@@ -134,7 +135,7 @@ public final class StarTest {
         byte[] expected = {2, 2, 3, 7, 1, 9, 1, 2, 0, 1};
         require(Arrays.equals(bytes(s), expected), "layout " + Arrays.toString(bytes(s)));
         require(s.encodedSize() == 10, "size");
-        require(Star.MAX_ENCODED_SIZE == 16, "max size 16");
+        require(Star.MAX_ENCODED_SIZE == 16 + 1 + Letters.MAX_LENGTH, "max size: 16, or with a text");
     }
 
     private static void shapes() {

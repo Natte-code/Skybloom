@@ -38,10 +38,19 @@ public final class Showcase {
     public static final Rocket FINALE = new Rocket(3, List.of(
         List.of(star(Shapes.PEONY), star(Shapes.RING)), List.of(star(Shapes.WILLOW)), List.of(star(Shapes.HEART))));
 
+    /** What the creative tab's letters write. */
+    public static final Star WORD = letters("Skybloom");
+
     private Showcase() {}
+
+    /** @throws IllegalArgumentException if nothing of the text can be written */
+    public static Star letters(String text) {
+        return new Star(Shapes.LETTERS, List.of(YELLOW, ORANGE, PINK), List.of(WHITE), Distribution.GRADIENT, Set.of(), Letters.clean(text));
+    }
 
     /** @throws IllegalArgumentException if the shape id is unknown */
     public static Star star(int shape) {
+        if (shape == Shapes.LETTERS) return WORD;
         if (!Shapes.isKnown(shape)) throw new IllegalArgumentException("unknown shape id " + shape);
         return STARS.get(shape);
     }

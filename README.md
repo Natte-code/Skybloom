@@ -49,6 +49,19 @@ A bursting rocket hurts whoever is within five blocks, as much as a vanilla rock
 with one star. More stars and stages never add damage. Rockets cannot be loaded into a crossbow yet.
 Flat shapes such as the heart turn towards whoever is watching.
 
+## Write in the sky
+
+The **Letters Pattern** is paper + gunpowder + a feather. Name it in an anvil and
+make stars with it as with any other pattern: the rocket writes the name in the
+sky, readable from every side.
+
+- Up to 16 characters: A-Z, Å, Ä, Ö, Æ, Ø, Ü, É, digits and `! ? . , - + & ' : / # % ( )`,
+  hearts and stars. Type a heart as `<3`. Everything becomes capitals.
+- Long names wrap to several lines. Several words in one rocket become rows, with
+  the first star on top.
+- Colors, fades and modifiers work as usual. The gradient runs along the word.
+- It is not one of the 24 patterns in the journal. Rename it to write something else.
+
 ## Launch challenges
 
 **Light the Fuse** goes to the player who placed a cake or mortar when redstone
@@ -144,7 +157,8 @@ sparks burn at once, so big shows get thinner instead of slower. Frame rates hav
 measured in game yet, so larger shells wait until they have.
 
 With cheats on, `/skybloom show` plays a choreographed show in front of you and
-`/skybloom launch <shape>` shows a single one. The Skybloom creative tab has a
+`/skybloom launch <shape>` shows a single one; `/skybloom launch letters <text>`
+writes a text. The Skybloom creative tab has a
 finished star, rocket and shell for every shape, and every cake that can be found.
 
 The mod must be installed on both sides to see these bursts. The four effects

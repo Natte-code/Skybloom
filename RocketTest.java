@@ -2,6 +2,7 @@ import dev.skybloom.Distribution;
 import dev.skybloom.LaunchEvent;
 import dev.skybloom.Modifier;
 import dev.skybloom.Rocket;
+import dev.skybloom.Shapes;
 import dev.skybloom.Star;
 
 import java.util.ArrayList;
@@ -65,8 +66,8 @@ public final class RocketTest {
     private static final Star GOLD_WILLOW = new Star(LaunchEvent.WILLOW, List.of(4, 1), List.of(14),
         Distribution.MIXED, EnumSet.of(Modifier.TRAIL, Modifier.TWINKLE));
     /** Largest possible star (all limits at max). */
-    private static final Star BIG = new Star(LaunchEvent.PALM, List.of(1, 2, 3, 4), List.of(5, 6, 7, 8),
-        Distribution.ALTERNATING, EnumSet.of(Modifier.TRAIL, Modifier.TWINKLE, Modifier.AMETHYST_CHIME));
+    private static final Star BIG = new Star(Shapes.LETTERS, List.of(1, 2, 3, 4), List.of(5, 6, 7, 8),
+        Distribution.ALTERNATING, EnumSet.of(Modifier.TRAIL, Modifier.TWINKLE, Modifier.AMETHYST_CHIME), "ABCDEFGHIJKLMNOP");
 
     private static List<Star> stars(int n) {
         List<Star> l = new ArrayList<>();
@@ -202,7 +203,7 @@ public final class RocketTest {
         int stars = Rocket.MAX_STAGES * Rocket.MAX_STARS_PER_STAGE;
         require(max.encode().length == Rocket.MAX_ENCODED_SIZE, "max rocket size");
         require(max.encode().length <= Rocket.MAX_ENCODED_SIZE, "within MAX_ENCODED_SIZE");
-        require(Rocket.MAX_ENCODED_SIZE == 150, "MAX_ENCODED_SIZE == 150");
+        require(Rocket.MAX_ENCODED_SIZE == 303, "MAX_ENCODED_SIZE == 303");
         require(max.equals(Rocket.decode(max.encode())), "max round trip");
     }
 

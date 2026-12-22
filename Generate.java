@@ -45,7 +45,9 @@ class Generate {
     static void modResources(Path root) throws Exception {
         AdvancementResources.write(root);
         StringJoiner unlocked = new StringJoiner(",");
-        for (Patterns.Pattern p : Patterns.ALL) {
+        List<Patterns.Pattern> patterns = new ArrayList<>(Patterns.ALL);
+        patterns.add(Patterns.LETTERS);
+        for (Patterns.Pattern p : patterns) {
             write(root, "data/skybloom/recipe/" + p.key() + "_pattern.json",
                 "{\"type\":\"minecraft:crafting_shapeless\",\"category\":\"misc\",\"ingredients\":["
                     + "{\"item\":\"minecraft:paper\"},{\"item\":\"minecraft:gunpowder\"},"
@@ -119,6 +121,7 @@ class Generate {
         {"table.skybloom.blueprint.ready", "Press Fill to use the blueprint", "Tryck p\u00e5 Fyll"},
         {"table.skybloom.blueprint.missing", "Items missing: point at Fill", "Peka p\u00e5 Fyll: n\u00e5got saknas"},
         {"table.skybloom.problem.no_pattern", "Add a pattern", "L\u00e4gg i ett m\u00f6nster"},
+        {"table.skybloom.problem.no_text", "Name the pattern in an anvil", "D\u00f6p m\u00f6nstret i ett st\u00e4d"},
         {"table.skybloom.problem.no_color", "Add a dye", "L\u00e4gg i ett f\u00e4rg\u00e4mne"},
         {"table.skybloom.problem.same_modifier", "Modifiers clash", "Effekter krockar"},
         {"table.skybloom.problem.no_star", "Add a star", "L\u00e4gg i en stj\u00e4rna"},
@@ -164,6 +167,12 @@ class Generate {
             lang.add("  " + quote(p.translationKey()) + ": " + quote(pattern.formatted(shape)));
             lang.add("  " + quote("shape.skybloom." + p.key()) + ": " + quote(shape));
         }
+        String letters = shapes == SWEDISH ? "Bokst\u00e4ver" : "Letters";
+        lang.add("  " + quote(Patterns.LETTERS.translationKey()) + ": " + quote(pattern.formatted(letters)));
+        lang.add("  " + quote("shape.skybloom.letters") + ": " + quote(letters));
+        lang.add("  " + quote("tooltip.skybloom.letters.name") + ": " + quote(shapes == SWEDISH
+            ? "Skriv ett namn i ett st\u00e4d: det blir texten p\u00e5 himlen" : "Name it in an anvil: that is what it writes in the sky"));
+        lang.add("  " + quote("tooltip.skybloom.letters.writes") + ": " + quote(shapes == SWEDISH ? "Skriver: %s" : "Writes: %s"));
         for (String[] text : TABLE) lang.add("  " + quote(text[0]) + ": " + quote(text[shapes == ENGLISH ? 1 : 2]));
         CakeResources.texts(lang, shapes == ENGLISH);
         lang.add("  \"item.skybloom.star\": " + quote(star));

@@ -83,6 +83,7 @@ public final class DesignRecipe extends CustomRecipe {
             Star star = stack.get(SkybloomItems.STAR_DESIGN.get());
             grid.add(stack.isEmpty() ? null : stack.is(SkybloomItems.STAR.get()) && star != null
                     ? Crafting.Slot.star(star)
+                    : stack.is(SkybloomItems.LETTERS.get()) ? Crafting.Slot.letters(SkybloomItems.letters(stack))
                     : Crafting.Slot.of(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()));
         }
         return grid;

@@ -1,5 +1,8 @@
 package dev.skybloom.fabric;
 
+import com.mojang.brigadier.arguments.StringArgumentType;
+import dev.skybloom.Letters;
+import dev.skybloom.Star;
 import dev.skybloom.LaunchEvent;
 import dev.skybloom.LaunchAwards;
 import dev.skybloom.Ignition;
@@ -110,8 +113,12 @@ public final class Skybloom implements ModInitializer {
             var launch = CommandManager.literal("launch");
             for (int id = 0; id < Shapes.COUNT; id++) {
                 int effect = id;
-                launch.then(CommandManager.literal(Shapes.key(id)).executes(ctx -> launch(ctx.getSource(), effect)));
+                launch.then(CommandManager.literal(Shapes.key(id)).executes(ctx -> launch(ctx.getSource(), effect,
+                    // The first four keep the data pack's own colors; the rest have none, so show a design.
+                    effect <= Shapes.PEONY ? null : Showcase.star(effect))));
             }
+            launch.then(CommandManager.literal(Shapes.key(Shapes.LETTERS)).then(CommandManager.argument("text", StringArgumentType.greedyString())
+                .executes(ctx -> launchText(ctx.getSource(), StringArgumentType.getString(ctx, "text")))));
             dispatcher.register(CommandManager.literal("skybloom")
                 .requires(source -> source.hasPermissionLevel(2))
                 .then(launch)
@@ -234,7 +241,15 @@ public final class Skybloom implements ModInitializer {
         return -1;
     }
 
-    private int launch(ServerCommandSource source, int effect) {
+    private int launchText(ServerCommandSource source, String text) {
+        if (Letters.clean(text).isEmpty()) {
+            source.sendError(Text.literal("Skybloom: nothing of that can be written in the sky"));
+            return 0;
+        }
+        return launch(source, Shapes.LETTERS, Showcase.letters(text));
+    }
+
+    private int launch(ServerCommandSource source, int effect, Star star) {
         if (!limiter.tryAcquire(source.getServer().getTicks())) {
             source.sendError(Text.literal("Skybloom: too many launches, try again in a second"));
             return 0;
@@ -243,9 +258,7 @@ public final class Skybloom implements ModInitializer {
         Vec3d at = source.getPosition().add(0, 12, 0);
         LaunchEvent event;
         try {
-            // The first four keep the data pack's own colors; the rest have none, so show a design.
-            event = new LaunchEvent(effect, at.x, at.y, at.z, world.getTime() + START_DELAY, 0,
-                effect <= Shapes.PEONY ? null : Showcase.star(effect));
+            event = new LaunchEvent(effect, at.x, at.y, at.z, world.getTime() + START_DELAY, 0, star);
         } catch (IllegalArgumentException e) {
             source.sendError(Text.literal("Skybloom: " + e.getMessage()));
             return 0;

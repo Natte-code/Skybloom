@@ -283,7 +283,7 @@ public final class LaunchEventTest {
             EnumSet.of(Modifier.TRAIL, Modifier.TWINKLE, Modifier.AMETHYST_CHIME));
         int maxFrame = new LaunchEvent(Shapes.PEONY, 0, 0, 0, 0, 0, max).encode().length;
         require(maxFrame <= LaunchEvent.MAX_ENCODED_SIZE, "largest real frame " + maxFrame);
-        require(LaunchEvent.MAX_ENCODED_SIZE <= 64, "fits the old 64-byte transport cap too");
+        require(maxFrame <= 64, "stars from before letters fit the first version's 64-byte transport cap");
     }
 
     private static void starRules() {

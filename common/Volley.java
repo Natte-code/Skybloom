@@ -8,11 +8,33 @@ public final class Volley {
     /** Furthest the rocket travels between two stages, so late stages stay in view. */
     public static final double MAX_STAGE_STEP = 8;
 
+    /** Empty sky between two words of the same rocket. */
+    private static final double WORD_GAP = 4;
+
     private Volley() {}
+
+    /**
+     * How far above the burst each star of the rocket belongs, in firing order. Only words are ever
+     * moved: several of them are read like lines of text, with the last one where the rocket is.
+     */
+    static double[] lifts(Rocket rocket) {
+        List<Star> stars = rocket.stages().stream().flatMap(List::stream).toList();
+        double[] lifts = new double[stars.size()];
+        double up = 0, below = 0;
+        for (int i = stars.size() - 1; i >= 0; i--) {
+            if (stars.get(i).shape() != Shapes.LETTERS) continue;
+            double half = Letters.dots(stars.get(i).text(), Sparks.MAX_SPARKS).stream().mapToDouble(Letters.Dot::y).max().orElse(0);
+            if (below > 0) up += below + WORD_GAP + half;
+            lifts[i] = up;
+            below = half;
+        }
+        return lifts;
+    }
 
     /**
      * Every star of a stage bursts at the same place and time. Each later stage follows
      * {@link Rocket#STAGE_GAP_TICKS} ticks after the one before, further along the rocket's path.
+     * Several words are the exception: they line up as rows instead, see {@link #lifts}.
      *
      * @param vx velocity in blocks per tick when the first stage bursts; also {@code vy}, {@code vz}
      * @return one event per star in firing order; stars outside the world limits are left out
@@ -22,12 +44,16 @@ public final class Volley {
         double speed = Math.sqrt(vx * vx + vy * vy + vz * vz);
         double step = Math.min(MAX_STAGE_STEP, speed * Rocket.STAGE_GAP_TICKS);
         double scale = speed > 0 && Double.isFinite(speed) ? step / speed : 0;
+        double[] lifts = lifts(rocket);
+        boolean rows = java.util.Arrays.stream(lifts).anyMatch(lift -> lift > 0);
+        int index = 0;
         List<LaunchEvent> events = new ArrayList<>();
         for (int stage = 0; stage < rocket.stages().size(); stage++) {
-            double along = stage * scale;
             for (Star star : rocket.stages().get(stage)) {
+                double along = rows && star.shape() == Shapes.LETTERS ? 0 : stage * scale;
+                double lift = lifts[index++];
                 try {
-                    events.add(new LaunchEvent(star.shape(), x + vx * along, y + vy * along, z + vz * along,
+                    events.add(new LaunchEvent(star.shape(), x + vx * along, y + vy * along + lift, z + vz * along,
                         startTick + (long) stage * Rocket.STAGE_GAP_TICKS, 0, star));
                 } catch (IllegalArgumentException outsideTheWorld) {
                     // Skip this star; the rest of the rocket still goes off.

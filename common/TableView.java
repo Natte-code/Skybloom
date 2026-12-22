@@ -45,11 +45,11 @@ public final class TableView {
         }
 
         @Override public boolean same(Table.Item a, Table.Item b) {
-            return a.id().equals(b.id()) && java.util.Objects.equals(a.star(), b.star());
+            return a.id().equals(b.id()) && java.util.Objects.equals(a.star(), b.star()) && a.text().equals(b.text());
         }
 
         @Override public Table.Item copy(Table.Item stack, int count) {
-            return count == 0 ? Table.Item.EMPTY : new Table.Item(stack.id(), count, stack.star(), stack.rocket());
+            return count == 0 ? Table.Item.EMPTY : new Table.Item(stack.id(), count, stack.star(), stack.rocket(), stack.text());
         }
 
         @Override public Table.Item empty() {

@@ -1,6 +1,8 @@
 package dev.skybloom.neoforge;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
+import dev.skybloom.Letters;
+import dev.skybloom.Star;
 import dev.skybloom.LaunchEvent;
 import dev.skybloom.LaunchAwards;
 import dev.skybloom.Ignition;
@@ -135,8 +137,12 @@ public final class Skybloom {
         for (int id = 0; id < Shapes.COUNT; id++) {
             int effect = id;
             launch.then(Commands.literal(Shapes.key(id))
-                    .executes(context -> launch(context.getSource(), effect)));
+                    .executes(context -> launch(context.getSource(), effect,
+                            // The first four keep the data pack's own colors; the rest have none, so show a design.
+                            effect <= Shapes.PEONY ? null : Showcase.star(effect))));
         }
+        launch.then(Commands.literal(Shapes.key(Shapes.LETTERS)).then(Commands.argument("text", StringArgumentType.greedyString())
+                .executes(context -> launchText(context.getSource(), StringArgumentType.getString(context, "text")))));
         event.getDispatcher().register(Commands.literal("skybloom")
                 .requires(source -> source.hasPermission(2))
                 .then(launch)
@@ -203,7 +209,15 @@ public final class Skybloom {
         return 1;
     }
 
-    private int launch(net.minecraft.commands.CommandSourceStack source, int effect) {
+    private int launchText(net.minecraft.commands.CommandSourceStack source, String text) {
+        if (Letters.clean(text).isEmpty()) {
+            source.sendFailure(Component.literal("Skybloom: nothing of that can be written in the sky"));
+            return 0;
+        }
+        return launch(source, Shapes.LETTERS, Showcase.letters(text));
+    }
+
+    private int launch(net.minecraft.commands.CommandSourceStack source, int effect, Star star) {
         if (!limiter.tryAcquire(source.getServer().getTickCount())) {
             source.sendFailure(Component.literal("Skybloom: too many launches, try again in a second"));
             return 0;
@@ -219,8 +233,7 @@ public final class Skybloom {
                     origin.z,
                     Math.max(0L, source.getLevel().getGameTime()) + 1,
                     0,
-                    // The first four keep the data pack's own colors; the rest have none, so show a design.
-                    effect <= Shapes.PEONY ? null : Showcase.star(effect));
+                    star);
         } catch (IllegalArgumentException exception) {
             source.sendFailure(Component.literal("Skybloom: " + exception.getMessage()));
             return 0;

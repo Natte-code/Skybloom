@@ -77,8 +77,10 @@ class PackTest {
         jar.stream().map(JarEntry::getName)
             .filter(n -> n.startsWith("data/skybloom/recipe/") && !n.endsWith("/"))
             .forEach(recipes::add);
-        assert recipes.size() == Patterns.COUNT + 4 + 3 : recipes;
-        for (Patterns.Pattern p : Patterns.ALL) {
+        assert recipes.size() == Patterns.COUNT + 1 + 4 + 3 : recipes;
+        List<Patterns.Pattern> patterns = new ArrayList<>(Patterns.ALL);
+        patterns.add(Patterns.LETTERS);
+        for (Patterns.Pattern p : patterns) {
             String recipe = text(jar, "data/skybloom/recipe/" + p.key() + "_pattern.json").strip();
             assert recipe.equals("{\"type\":\"minecraft:crafting_shapeless\",\"category\":\"misc\",\"ingredients\":["
                 + "{\"item\":\"minecraft:paper\"},{\"item\":\"minecraft:gunpowder\"},{\"item\":\"" + p.clueItemId()
@@ -90,7 +92,7 @@ class PackTest {
         String unlock = text(jar, "data/skybloom/advancement/recipes/patterns.json");
         Set<String> english = lang(jar, "en_us"), swedish = lang(jar, "sv_se");
         assert english.equals(swedish) : "the languages name different things";
-        for (Patterns.Pattern p : Patterns.ALL) {
+        for (Patterns.Pattern p : patterns) {
             assert unlock.contains("\"" + p.itemId() + "\"") : p;
             assert english.contains("item.skybloom." + p.key() + "_pattern") && english.contains("shape.skybloom." + p.key()) : p;
             item(jar, p.key() + "_pattern", p.key() + "_pattern");
@@ -257,7 +259,7 @@ class PackTest {
             assert line.matches("\"[A-Za-z_.]+\": \"[^\"]+\"" + (i < lines.size() - 2 ? "," : "")) : line;
             assert keys.add(line.substring(1, line.indexOf("\":"))) : "duplicate " + line;
         }
-        assert keys.size() == 6 + Patterns.COUNT * 2 + 51 + 4 + 6 + 2 * AdvancementResources.ALL.size()
+        assert keys.size() == 6 + Patterns.COUNT * 2 + 4 + 52 + 4 + 6 + 2 * AdvancementResources.ALL.size()
             + CakeResources.TEXTS.length + CakeThemes.ALL.size() : keys;
         for (var entry : AdvancementResources.ALL) {
             String prefix = "advancements.skybloom." + entry.key();

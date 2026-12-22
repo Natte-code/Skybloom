@@ -13,6 +13,8 @@ public class PatternIcons {
     interface Shape { Point tip(int i, int t); }
     record Icon(String key, int count, int start, int end, int pitch, int roll, Shape shape) {}
 
+    static final java.util.List<Letters.Dot> LETTER = Letters.dots("A", 400);
+
     static final Icon[] ICONS = {
         new Icon("willow", Willow.BRANCHES, 0, 43, 8, 0, (i,t) -> {
             var v = Willow.tip(i,t);
@@ -110,7 +112,8 @@ public class PatternIcons {
         new Icon("vortex", Vortex.TIPS, 39, 39, 45, 0, (i,t) -> {
             var v = Vortex.tip(i,t);
             return new Point(v.x(), v.y(), v.z());
-        })
+        }),
+        new Icon("letters", LETTER.size(), 0, 0, 0, 0, (i,t) -> new Point(LETTER.get(i).x(), LETTER.get(i).y(), 0))
     };
 
     static BufferedImage paper() {
@@ -174,10 +177,10 @@ public class PatternIcons {
         Path textures = Files.createDirectories(Path.of("art/textures/item"));
         Path models = Files.createDirectories(Path.of("art/models/item"));
         Path preview = Files.createDirectories(Path.of("art/preview"));
-        var sheet = new BufferedImage(1056, 736, BufferedImage.TYPE_INT_RGB);
+        var sheet = new BufferedImage(1056, 920, BufferedImage.TYPE_INT_RGB);
         var g = sheet.createGraphics();
         g.setColor(new Color(0x192331));
-        g.fillRect(0,0,1056,736);
+        g.fillRect(0,0,1056,920);
         g.setFont(new Font(Font.MONOSPACED, Font.BOLD, 16));
         for (int i = 0; i < ICONS.length; i++) {
             Icon icon = ICONS[i];

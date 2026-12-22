@@ -86,8 +86,13 @@ public final class Table {
      * @param star   the design in a Skybloom star or a star blueprint, or a vanilla star converted by
      *               {@link #vanillaStar}; otherwise null
      * @param rocket the design in a rocket blueprint, otherwise null
+     * @param text   what a letters pattern writes, see {@link Letters#clean}; otherwise empty
      */
-    public record Item(String id, int count, Star star, Rocket rocket) {
+    public record Item(String id, int count, Star star, Rocket rocket, String text) {
+        public Item(String id, int count, Star star, Rocket rocket) {
+            this(id, count, star, rocket, "");
+        }
+
         public static final Item EMPTY = new Item("minecraft:air", 0, null, null);
 
         public static Item of(String id, int count) {
@@ -110,7 +115,7 @@ public final class Table {
 
     /** Why the table makes nothing. The names are part of the translation keys. */
     public enum Problem {
-        NO_PATTERN, NO_COLOR, SAME_MODIFIER, NO_STAR, BAD_STAR, NO_PAPER, NO_GUNPOWDER;
+        NO_PATTERN, NO_TEXT, NO_COLOR, SAME_MODIFIER, NO_STAR, BAD_STAR, NO_PAPER, NO_GUNPOWDER;
 
         public String key() {
             return "table.skybloom.problem." + name().toLowerCase(java.util.Locale.ROOT);
@@ -169,6 +174,7 @@ public final class Table {
         int[] cost = new int[INPUTS];
         Optional<Patterns.Pattern> pattern = Patterns.byItemId(table.get(PATTERN).isEmpty() ? null : table.get(PATTERN).id());
         if (pattern.isEmpty()) return failed(null, Problem.NO_PATTERN);
+        if (pattern.get() == Patterns.LETTERS && table.get(PATTERN).text().isEmpty()) return failed(null, Problem.NO_TEXT);
         List<Integer> colors = dyes(table, COLORS, Star.MAX_COLORS, cost);
         if (colors.isEmpty()) return failed(null, Problem.NO_COLOR);
         List<Integer> fades = dyes(table, FADES, Star.MAX_FADES, cost);
@@ -179,7 +185,7 @@ public final class Table {
             if (!modifiers.add(modifier) || !Modifier.compatible(modifiers)) return failed(null, Problem.SAME_MODIFIER);
             cost[slot] = 1;
         }
-        Star star = new Star(pattern.get().id(), colors, fades, settings.distribution(), modifiers);
+        Star star = new Star(pattern.get().id(), colors, fades, settings.distribution(), modifiers, table.get(PATTERN).text());
         if (table.get(GUNPOWDER).count() < 1) return failed(star, Problem.NO_GUNPOWDER);
         cost[GUNPOWDER] = 1;
         return made(star, cost);
@@ -263,7 +269,8 @@ public final class Table {
         List<Need> needs = new ArrayList<>();
         Object design = table.get(BLUEPRINT).blueprint();
         if (design instanceof Star star) {
-            need(needs, available, Patterns.byId(star.shape()).itemId(), null, 1);
+            int patterns = (int) available.stream().filter(item -> isPattern(item, star)).count();
+            needs.add(new Need(Patterns.byId(star.shape()).itemId(), null, 1, patterns));
             need(needs, available, Crafting.GUNPOWDER, null, 1);
             for (int dye : star.colors()) need(needs, available, Crafting.dyeItem(dye), null, 1);
             for (int dye : star.fades()) need(needs, available, Crafting.dyeItem(dye), null, 1);
@@ -297,6 +304,11 @@ public final class Table {
     static boolean is(Item item, String id, Star star) {
         if (item.isEmpty()) return false;
         return star == null ? item.id().equals(id) : item.isStar() && star.equals(item.star());
+    }
+
+    /** Whether this is the pattern the star is made with; one for letters must have the same text. */
+    static boolean isPattern(Item item, Star star) {
+        return is(item, Patterns.byId(star.shape()).itemId(), null) && item.text().equals(star.text());
     }
 
     /** The item that adds this modifier. */

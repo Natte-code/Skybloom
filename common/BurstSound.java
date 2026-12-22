@@ -44,8 +44,11 @@ public record BurstSound(String sound, float volume, float pitch) {
         new BurstSound("minecraft:entity.firework_rocket.launch", 4, 1.12f), // Vortex
     };
 
+    private static final BurstSound LETTERS = new BurstSound("minecraft:entity.firework_rocket.large_blast", 4, 1.2f);
+
     /** @param effect a LaunchEvent effect id */
     public static BurstSound of(int effect) {
+        if (effect == Shapes.LETTERS) return LETTERS;
         if (effect < 0 || effect >= BY_EFFECT.length) {
             throw new IllegalArgumentException("unknown effect " + effect);
         }

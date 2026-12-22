@@ -108,13 +108,15 @@ public final class Sky {
         forget(now);
         double[] basis = Facing.basis(x, y, z, eye.x, eye.y, eye.z, eye.yaw);
         List<Sparks.Spark> all = new ArrayList<>();
-        for (int layer = 0; layer < caliber.layers; layer++) {
+        // Words inside each other could not be read.
+        boolean word = shape == Shapes.LETTERS;
+        for (int layer = 0; layer < (word ? 1 : caliber.layers); layer++) {
             double size = caliber.spread * (1 - 0.25 * layer);
             for (Sparks.Spark s : Sparks.of(shape, star, basis, random.nextLong())) all.add(scale(s, size, caliber));
         }
         int color = all.getFirst().color();
         double detail = Math.min(1, FULL_DETAIL * Math.max(1, caliber.spread) / Math.max(1, eye.distance(x, y, z)));
-        List<Sparks.Spark> kept = thin(all, detail);
+        List<Sparks.Spark> kept = thin(all, detail, word);
         float size = caliber.sparkSize * (float) Math.min(1.6, Math.sqrt((double) all.size() / Math.max(1, kept.size())));
         for (int part = 0; part < caliber.openTicks; part++) {
             List<Sparks.Spark> sparks = new ArrayList<>();
@@ -135,12 +137,12 @@ public final class Sky {
 
     /**
      * As many of these as distance and the shared limit allow, spread over the whole burst, and
-     * books them. A burst gets at most half of what is left, so the next one also gets something.
+     * books them. A word would lose parts of its letters, so distance only takes its trails. A burst gets at most half of what is left, so the next one also gets something.
      */
-    private List<Sparks.Spark> thin(List<Sparks.Spark> all, double detail) {
+    private List<Sparks.Spark> thin(List<Sparks.Spark> all, double detail, boolean word) {
         List<Sparks.Spark> order = new ArrayList<>(all);
         Collections.shuffle(order, random);
-        int most = (int) Math.ceil(all.size() * detail);
+        int most = word ? all.size() : (int) Math.ceil(all.size() * detail);
         int room = (MAX_LIVE - live) / 2;
         List<Sparks.Spark> kept = new ArrayList<>();
         int whole = 0;

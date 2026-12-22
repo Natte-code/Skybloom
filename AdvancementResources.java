@@ -20,7 +20,7 @@ final class AdvancementResources {
         new Entry("weeping_willow", "first_light", "skybloom:willow_pattern", "task",
             "Weeping Willow", "Launch a Willow burst", "Tårpil", "Skjut upp en raket med pilmönster"),
         new Entry("written_in_the_sky", "weeping_willow", "minecraft:feather", "task",
-            "Written in the Sky", "Launch a glyph", "Skrivet i skyn", "Skjut upp ett skrivtecken"),
+            "Written in the Sky", "Write a word in the sky", "Skrivet i skyn", "Skriv ett ord på himlen"),
         new Entry("going_up", "first_light", "minecraft:firework_rocket", "task",
             "Going Up!", "Launch a multi-stage rocket", "Mot skyarna!", "Skjut upp en flerstegsraket"),
         new Entry("light_the_fuse", "going_up", "minecraft:dispenser", "goal",
@@ -63,13 +63,11 @@ final class AdvancementResources {
 
     static void write(Path root) throws Exception {
         for (Entry e : ALL) {
-            boolean secret = e.key.equals("a_reason_to_celebrate");
-            // Nothing launches glyphs yet, so nobody is shown a goal they cannot reach.
-            boolean hidden = secret || e.key.equals("written_in_the_sky");
+            boolean hidden = e.key.equals("a_reason_to_celebrate");
             String parent = e.parent.isEmpty() ? "" : "\"parent\":\"skybloom:" + e.parent + "\",";
             String background = e.parent.isEmpty()
                 ? "\"background\":\"minecraft:textures/gui/advancements/backgrounds/adventure.png\"," : "";
-            String reward = secret ? "\"rewards\":{\"experience\":100,\"function\":\"skybloom:celebrate\"}," : "";
+            String reward = hidden ? "\"rewards\":{\"experience\":100,\"function\":\"skybloom:celebrate\"}," : "";
             Generate.write(root, "data/skybloom/advancement/" + e.key + ".json", """
                 {%s%s"display":{%s"icon":{"id":"%s"},"frame":"%s","hidden":%s,
                 "title":{"translate":"advancements.skybloom.%s.title"},

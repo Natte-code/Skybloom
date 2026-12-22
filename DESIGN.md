@@ -76,7 +76,7 @@ All must work in Survival.
 | True Colors | Four colors in one burst |
 | A Little Extra | Three modifiers on one star |
 | Weeping Willow | Create a Willow burst |
-| Written in the Sky | Launch a glyph |
+| Written in the Sky | Write a word in the sky |
 | Going Up! | Launch a staged rocket |
 | Light the Fuse (goal) | Trigger a redstone launch |
 | Grand Finale (goal) | Launch 25 rockets in ten seconds |

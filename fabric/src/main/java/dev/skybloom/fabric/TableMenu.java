@@ -121,7 +121,8 @@ public final class TableMenu extends ScreenHandler {
                     vanilla.hasTrail(), vanilla.hasTwinkle()).orElse(null);
             }
         }
-        return new Table.Item(Registries.ITEM.getId(stack.getItem()).toString(), stack.getCount(), star, rocket);
+        return new Table.Item(Registries.ITEM.getId(stack.getItem()).toString(), stack.getCount(), star, rocket,
+            SkybloomItems.letters(stack));
     }
 
     /** What the screen shows. */

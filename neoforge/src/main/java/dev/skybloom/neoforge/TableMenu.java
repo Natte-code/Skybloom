@@ -135,7 +135,8 @@ public final class TableMenu extends AbstractContainerMenu {
                         explosion.fadeColors(), explosion.hasTrail(), explosion.hasTwinkle()).orElse(null);
             }
         }
-        return new Table.Item(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), stack.getCount(), star, rocket);
+        return new Table.Item(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), stack.getCount(), star, rocket,
+                SkybloomItems.letters(stack));
     }
 
     private List<ItemStack> inputs() {

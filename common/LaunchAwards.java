@@ -28,6 +28,7 @@ public final class LaunchAwards {
         for (var stage : rocket.stages()) {
             for (var star : stage) {
                 if (star.shape() == Shapes.WILLOW) earned.add("weeping_willow");
+                if (star.shape() == Shapes.LETTERS) earned.add("written_in_the_sky");
                 if (new HashSet<>(star.colors()).size() == 4) earned.add("true_colors");
                 if (star.modifiers().size() == 3) earned.add("a_little_extra");
             }

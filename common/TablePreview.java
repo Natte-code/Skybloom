@@ -17,6 +17,8 @@ public final class TablePreview {
     /** Looking up from the ground, so that rings show as ellipses. */
     private static final double TILT = Math.toRadians(22);
     private static final double BLOCKS_HIGH = 19;
+    /** Words are wider than other bursts, so the window shows more sky for them. */
+    private static final double WORDS_WIDE = 35;
     /** Blocks a rocket climbs between two stages. */
     private static final double CLIMB = 4;
 
@@ -55,6 +57,8 @@ public final class TablePreview {
     private final Random random = new Random();
     private List<Flying> sparks = new ArrayList<>();
     private Object design;
+    private double[] lifts;
+    private double blocksHigh, blocksWide;
     private int tick;
     private int quiet;
 
@@ -62,6 +66,13 @@ public final class TablePreview {
     public void show(Object design) {
         if (java.util.Objects.equals(design, this.design)) return;
         this.design = design;
+        List<Star> stars = design instanceof Star star ? List.of(star)
+            : design instanceof Rocket rocket ? rocket.stages().stream().flatMap(List::stream).toList() : List.of();
+        lifts = design instanceof Rocket rocket ? Volley.lifts(rocket) : new double[1];
+        double highest = java.util.Arrays.stream(lifts).max().orElse(0);
+        for (int i = 0; i < lifts.length; i++) if (highest > 0 && stars.get(i).shape() == Shapes.LETTERS) lifts[i] -= highest / 2;
+        blocksHigh = BLOCKS_HIGH + highest;
+        blocksWide = stars.stream().anyMatch(star -> star.shape() == Shapes.LETTERS) ? WORDS_WIDE : 0;
         restart();
     }
 
@@ -76,7 +87,8 @@ public final class TablePreview {
         List<List<Star>> stages = design instanceof Star star ? List.of(List.of(star)) : ((Rocket) design).stages();
         if (tick % Rocket.STAGE_GAP_TICKS == 0 && tick / Rocket.STAGE_GAP_TICKS < stages.size()) {
             int stage = tick / Rocket.STAGE_GAP_TICKS;
-            burst(stages.get(stage), (stage - (stages.size() - 1) / 2.0) * CLIMB, stages.stream().mapToInt(List::size).sum());
+            int first = stages.subList(0, stage).stream().mapToInt(List::size).sum();
+            burst(stages.get(stage), first, (stage - (stages.size() - 1) / 2.0) * CLIMB, lifts.length);
         }
         tick++;
         List<Flying> next = new ArrayList<>(sparks.size());
@@ -85,9 +97,19 @@ public final class TablePreview {
         if (sparks.isEmpty() && ++quiet > PAUSE_TICKS) restart();
     }
 
-    private void burst(List<Star> stage, double height, int stars) {
+    private void burst(List<Star> stage, int first, double height, int stars) {
         List<Sparks.Spark> all = new ArrayList<>();
-        for (Star star : stage) all.addAll(Sparks.of(star.shape(), star, FACING, random.nextLong()));
+        for (int i = 0; i < stage.size(); i++) {
+            Star star = stage.get(i);
+            List<Sparks.Spark> burst = Sparks.of(star.shape(), star, FACING, random.nextLong());
+            if (star.shape() == Shapes.LETTERS) {
+                // Whole, or it could not be read; several words are rows, wherever the stage is.
+                double y = lifts[first + i] == 0 ? height : lifts[first + i];
+                for (Sparks.Spark spark : burst) sparks.add(new Flying(spark, 0, y, 0, false, spark.lifetime()));
+            } else {
+                all.addAll(burst);
+            }
+        }
         int step = Math.max(1, (int) Math.ceil(all.size() / (double) stage.size() * stars / MAX_SPARKS));
         for (Sparks.Spark spark : all) {
             // At random: every fourth spark could be the same color all over.
@@ -142,7 +164,8 @@ public final class TablePreview {
 
     /** Draws the window's contents, clipped to it. */
     public void paint(TableView.Canvas canvas, int left, int top, int width, int height, double partial) {
-        double scale = height / BLOCKS_HIGH;
+        double scale = height / blocksHigh;
+        if (blocksWide > 0) scale = Math.min(scale, width / blocksWide);
         double sin = Math.sin(TILT), cos = Math.cos(TILT);
         for (Flying f : sparks) {
             if (f.delay > 0) continue;

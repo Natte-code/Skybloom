@@ -38,7 +38,14 @@ public final class Shapes {
     public static final int CROWN = 22;
     public static final int VORTEX = 23;
 
-    /** Number of known ids; valid ids are {@code 0..COUNT-1}. */
+    /**
+     * Words, see {@link Letters}. Not one of the {@value #COUNT} shapes that look the same every
+     * time: it has no trajectory of its own and only means something together with a star's text.
+     * Far from the others, so that they can go on from where they are.
+     */
+    public static final int LETTERS = 64;
+
+    /** Number of ordinary shapes; their ids are {@code 0..COUNT-1}. */
     public static final int COUNT = 24;
 
     /** Indexed by id. Lowercase snake case, used for item ids, translation keys and commands. */
@@ -56,20 +63,20 @@ public final class Shapes {
         }
     }
 
-    /** Whether {@code id} is one of the {@value #COUNT} shape ids. */
+    /** Whether {@code id} is one of the {@value #COUNT} shape ids or {@link #LETTERS}. */
     public static boolean isKnown(int id) {
-        return id >= 0 && id < COUNT;
+        return id >= 0 && id < COUNT || id == LETTERS;
     }
 
     /** Whether {@code id} is known and has geometry that can be launched and rendered today. */
     public static boolean isDrawable(int id) {
-        return isKnown(id) && engineOrNull(id) != null;
+        return id == LETTERS || isKnown(id) && engineOrNull(id) != null;
     }
 
     /** Whether the shape lies in one plane and should be turned towards the viewer. */
     public static boolean isFlat(int id) {
         return id == SPIRAL || id == STAR || id == FLOWER || id == SNOWFLAKE || id == HEART
-            || id == BUTTERFLY || id == CROWN || id == WATERFALL || id == JELLYFISH;
+            || id == BUTTERFLY || id == CROWN || id == WATERFALL || id == JELLYFISH || id == LETTERS;
     }
 
     /**
@@ -79,7 +86,7 @@ public final class Shapes {
      */
     public static String key(int id) {
         requireKnown(id);
-        return KEYS[id];
+        return id == LETTERS ? "letters" : KEYS[id];
     }
 
     /**
@@ -91,7 +98,7 @@ public final class Shapes {
         requireKnown(id);
         ParticleEngine engine = engineOrNull(id);
         if (engine == null) {
-            throw new IllegalArgumentException("shape " + KEYS[id] + " (" + id + ") cannot be drawn yet");
+            throw new IllegalArgumentException("shape " + key(id) + " (" + id + ") cannot be drawn yet");
         }
         return engine;
     }

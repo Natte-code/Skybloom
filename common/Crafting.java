@@ -57,7 +57,8 @@ public final class Crafting {
      *
      * @param itemId        namespaced item id, or null/{@code ""}/{@code "minecraft:air"} for empty
      * @param skybloomData  the encoded {@link Star} of a {@value #STAR_ITEM} item (see
-     *                      {@link #encodeStar}); null for every other item. Copied on the way in
+     *                      {@link #encodeStar}), or the text of a letters pattern; null for every
+     *                      other item. Copied on the way in
      *                      and out, so callers may reuse their arrays.
      */
     public record Slot(String itemId, byte[] skybloomData) {
@@ -78,6 +79,16 @@ public final class Crafting {
         /** A {@value #STAR_ITEM} slot carrying this star. */
         public static Slot star(Star star) {
             return new Slot(STAR_ITEM, encodeStar(star));
+        }
+
+        /** A letters pattern with this name. */
+        public static Slot letters(String name) {
+            return new Slot(Patterns.LETTERS.itemId(), Letters.clean(name).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+
+        private String text() {
+            return skybloomData == null || !Patterns.LETTERS.itemId().equals(itemId) ? ""
+                : new String(skybloomData, java.nio.charset.StandardCharsets.UTF_8);
         }
 
         public boolean isEmpty() {
@@ -147,7 +158,7 @@ public final class Crafting {
      * {@link Distribution#MIXED}; fades and other distributions come from the fade recipe and
      * the Pyrotechnic Table. The pattern stays in the grid, see {@link #remainders}.
      *
-     * <p>Also empty when the pattern's shape is one {@link Star#isKnownShape} does not accept yet.
+     * <p>Also empty for a letters pattern that nobody has named.
      */
     public static Optional<Star> star(List<Slot> grid) {
         return matchStar(grid).map(StarMatch::star);
@@ -213,8 +224,8 @@ public final class Crafting {
         }
         try {
             return Optional.of(new StarMatch(
-                new Star(pattern.id(), colors, List.of(), Distribution.MIXED, modifiers), patternSlot));
-        } catch (IllegalArgumentException e) { // shape not supported by Star yet
+                new Star(pattern.id(), colors, List.of(), Distribution.MIXED, modifiers, grid.get(patternSlot).text()), patternSlot));
+        } catch (IllegalArgumentException e) { // a letters pattern without a name
             return Optional.empty();
         }
     }
@@ -250,7 +261,7 @@ public final class Crafting {
         if (star == null || fades.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(new Star(star.shape(), star.colors(), fades, star.distribution(), star.modifiers()));
+        return Optional.of(new Star(star.shape(), star.colors(), fades, star.distribution(), star.modifiers(), star.text()));
     }
 
     /**

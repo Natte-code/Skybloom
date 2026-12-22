@@ -128,6 +128,7 @@ public final class Sparks {
             case Shapes.COMET -> comet();
             case Shapes.CROSSETTE -> crossette();
             case Shapes.RING -> ring();
+            case Shapes.LETTERS -> letters();
             case Shapes.HEART -> figure(9, 5);
             case Shapes.STAR, Shapes.FLOWER, Shapes.SNOWFLAKE -> figure(8.5, 5);
             case Shapes.SPIRAL -> figure(9, 5);
@@ -236,6 +237,21 @@ public final class Sparks {
         }
     }
 
+    /**
+     * The star's text. Every spark falls and slows down alike, so the words keep their shape while
+     * they open, hang still and sink; they last longer than other bursts, to be read.
+     */
+    private void letters() {
+        List<Letters.Dot> dots = Letters.dots(star.text(), MAX_SPARKS);
+        int copies = Math.max(1, Math.min(3, 300 / dots.size()));
+        for (int i = 0; i < dots.size(); i++) {
+            for (int k = 0; k < copies; k++) {
+                add(i, dots.size(), dots.get(i).x() / REACH + jitter(0.006), dots.get(i).y() / REACH + jitter(0.006), jitter(0.006),
+                    0.03f, 84 + random.nextInt(12), false, 0);
+            }
+        }
+    }
+
     /** Throws sparks so that they open into the finished figure of {@link ParticleEngine}. */
     private void figure(double radius, int copies) {
         ParticleEngine engine = Shapes.engine(shape);
@@ -321,7 +337,9 @@ public final class Sparks {
 
     private void add(int index, int count, double x, double y, double z, float gravity, int lifetime,
                      boolean trail, int split) {
-        if (star != null && star.distribution() == Distribution.CORE && StarPalette.isCore(index)) {
+        boolean word = shape == Shapes.LETTERS;
+        // A smaller word inside the word could not be read, so there only the color differs.
+        if (star != null && !word && star.distribution() == Distribution.CORE && StarPalette.isCore(index)) {
             x *= CORE_SIZE;
             y *= CORE_SIZE;
             z *= CORE_SIZE;
@@ -335,7 +353,8 @@ public final class Sparks {
             y = wy;
         }
         sparks.add(new Spark(x, y, z, gravity, lifetime, color(index, count, 0), color(index, count, 1),
-            trail || has(Modifier.TRAIL), has(Modifier.TWINKLE), split,
+            // A trail behind every spark of a word would fill in the letters.
+            trail || has(Modifier.TRAIL) && (!word || index % 5 == 0), has(Modifier.TWINKLE), split,
             shape == Shapes.ECHO && index >= Echo.TIPS / 2 ? Echo.ECHO_DELAY : 0, shape == Shapes.VORTEX));
     }
 }

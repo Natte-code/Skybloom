@@ -12,11 +12,14 @@ import java.util.function.IntFunction;
 
 /**
  * How stars and rockets are stored in items, on both loaders. Readable names rather than ids, so
- * designs can be written by hand: {@code {shape:"heart",colors:["red","pink"]}}. Kept apart from
+ * designs can be written by hand: {@code {shape:"heart",colors:["red","pink"]}}, or
+ * {@code {shape:"letters",text:"HI",colors:["red"]}}. Kept apart from
  * {@code common/} because Mojang's serialization library only exists inside the game.
  */
 public final class DesignCodecs {
-    private static final Codec<Integer> SHAPE = named("shape", Shapes.COUNT, Shapes::key);
+    private static final Codec<Integer> SHAPE = named("shape", Shapes.COUNT + 1,
+        id -> Shapes.key(id == Shapes.COUNT ? Shapes.LETTERS : id)).xmap(
+        id -> id == Shapes.COUNT ? Shapes.LETTERS : id, id -> id == Shapes.LETTERS ? Shapes.COUNT : id);
     private static final Codec<Integer> DYE = named("dye", Dyes.COUNT, Dyes::name);
     private static final Codec<Distribution> DISTRIBUTION = constant("distribution", Distribution.values());
     private static final Codec<Modifier> MODIFIER = constant("modifier", Modifier.values());
@@ -27,8 +30,9 @@ public final class DesignCodecs {
         DYE.listOf(0, Star.MAX_FADES).optionalFieldOf("fades", List.of()).forGetter(Star::fades),
         DISTRIBUTION.optionalFieldOf("distribution", Distribution.MIXED).forGetter(Star::distribution),
         MODIFIER.listOf(0, Star.MAX_MODIFIERS).<Set<Modifier>>xmap(Set::copyOf, List::copyOf)
-            .optionalFieldOf("modifiers", Set.of()).forGetter(Star::modifiers)
-    ).apply(i, Star::new));
+            .optionalFieldOf("modifiers", Set.of()).forGetter(Star::modifiers),
+        Codec.STRING.optionalFieldOf("text", "").forGetter(Star::text)
+    ).apply(i, Star::lenient));
 
     public static final Codec<Rocket> ROCKET = RecordCodecBuilder.create(i -> i.group(
         Codec.intRange(Rocket.MIN_FLIGHT, Rocket.MAX_FLIGHT).fieldOf("flight").forGetter(Rocket::flight),
