@@ -221,9 +221,9 @@ public class PatternIcons {
     }
 
     public static void main(String[] args) throws Exception {
-        Path textures = Files.createDirectories(Path.of("art/textures/item"));
-        Path models = Files.createDirectories(Path.of("art/models/item"));
-        Path preview = Files.createDirectories(Path.of("art/preview"));
+        Path textures = Files.createDirectories(Path.of("build/art/textures/item"));
+        Path models = Files.createDirectories(Path.of("build/art/models/item"));
+        Path preview = Files.createDirectories(Path.of("build/art/preview"));
         var sheet = new BufferedImage(1056, 1104, BufferedImage.TYPE_INT_RGB);
         var g = sheet.createGraphics();
         g.setColor(new Color(0x192331));

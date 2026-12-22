@@ -40,7 +40,7 @@ final class VillagerTextures {
         // Tears and burns in the clothes of a zombie.
         if (torn) for (int[] hole : new int[][] {{7, 58}, {8, 58}, {8, 59}, {12, 55}, {11, 61}, {12, 61}, {12, 62}, {9, 47}, {21, 49}, {46, 10}, {24, 53}})
             image.setRGB(hole[0], hole[1], (hole[0] + hole[1]) % 3 == 0 ? SOOT : 0);
-        Path path = Path.of("art/textures/entity", who, "profession/pyrotechnician.png");
+        Path path = Path.of("build/art/textures/entity", who, "profession/pyrotechnician.png");
         Files.createDirectories(path.getParent());
         ImageIO.write(image, "png", path.toFile());
     }

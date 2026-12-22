@@ -161,12 +161,14 @@ final class CakeTextures {
     }
 
     private static void write(String name, BufferedImage image) throws Exception {
-        Path file = Path.of("art/textures", name + ".png");
+        Path file = Path.of("build/art/textures", name + ".png");
         Files.createDirectories(file.getParent());
         ImageIO.write(image, "png", file.toFile());
     }
 
     private static void model(String name, String json) throws Exception {
-        Files.writeString(Path.of("art/models", name + ".json"), json + "\n");
+        Path output = Path.of("build/art/models", name + ".json");
+        Files.createDirectories(output.getParent());
+        Files.writeString(output, json + "\n");
     }
 }

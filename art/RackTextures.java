@@ -77,10 +77,14 @@ final class RackTextures {
     }
 
     private static void write(String name, BufferedImage image) throws Exception {
-        ImageIO.write(image, "png", Path.of("art/textures/block", name + ".png").toFile());
+        Path output = Path.of("build/art/textures/block", name + ".png");
+        Files.createDirectories(output.getParent());
+        ImageIO.write(image, "png", output.toFile());
     }
 
     private static void model(String name, String json) throws Exception {
-        Files.writeString(Path.of("art/models", name + ".json"), json + "\n");
+        Path output = Path.of("build/art/models", name + ".json");
+        Files.createDirectories(output.getParent());
+        Files.writeString(output, json + "\n");
     }
 }

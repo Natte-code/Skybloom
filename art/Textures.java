@@ -24,7 +24,7 @@ public final class Textures {
     private static final int COPPER_DARK = 0xFF75452F;
 
     public static void main(String[] args) throws IOException {
-        Path art = Path.of("art");
+        Path art = Path.of("build/art");
         BufferedImage star = star();
         BufferedImage starOverlay = starOverlay();
         BufferedImage rocket = rocket();
