@@ -326,7 +326,7 @@ class PackTest {
             assert text(jar, "data/skybloom/advancement/" + entry.key() + ".json").contains(prefix);
         }
         for (String[] entry : GuideResources.TEXTS) assert keys.contains(entry[0]) : entry[0];
-        for (String file : List.of("advancement", "loot_table", "recipe")) assert text(jar, "data/skybloom/" + file + "/guide.json").contains("guide") : file;
+        for (String file : List.of("advancement", "recipe")) assert text(jar, "data/skybloom/" + file + "/guide.json").contains("guide") : file;
         assert text(jar, "data/skybloom/function/celebrate.mcfunction").contains("minecraft:dust");
         return keys;
     }

@@ -174,7 +174,8 @@ public final class GuideTest {
             }
             for (String[] text : GuideResources.TEXTS)
                 assert SEEN.contains(text[0]) || text[0].equals("guide.skybloom.open") : "never shown: " + text[0];
-            for (String file : List.of("recipe", "loot_table")) assert Files.readString(root.resolve("data/skybloom/" + file + "/guide.json")).contains("\"" + GuideResources.ITEM + "\"") : file;
+            // Crafted, never handed out.
+            assert !Files.exists(root.resolve("data/skybloom/loot_table/guide.json")) && !Files.readString(root.resolve("data/skybloom/advancement/guide.json")).contains("loot");
         } finally {
             try (var files = Files.walk(root)) {
                 for (Path file : files.sorted(Comparator.reverseOrder()).toList()) Files.delete(file);

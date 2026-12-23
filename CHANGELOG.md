@@ -15,7 +15,7 @@ The first full version. Everything can be crafted in Survival.
 - Drawings: your own pixel art on 8, 16 or 32 squares, drawn in the game and shown in the sky.
 
 ### The guide
-- A book with every recipe, given with the first gunpowder and craftable from a book and gunpowder.
+- A book with every recipe, crafted from a book and gunpowder.
 - Tabs for each subject, live bursts of every pattern, effect, shell and cake, and the patterns you have found.
 - It opens on the page where you left it.
 

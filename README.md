@@ -11,9 +11,8 @@ alpha.
 
 ## Craft a rocket
 
-These recipes are shapeless and need no table of their own. The **Skybloom Guide**, a book you get
-with your first gunpowder, has them all, plays every burst and shows which patterns you have found;
-craft a book with gunpowder for another one.
+These recipes are shapeless and need no table of their own. The **Skybloom Guide**, crafted from
+a book and gunpowder, has them all, plays every burst and shows which patterns you have found.
 
 1. **Pattern**: paper + gunpowder + the clue item below. You keep the pattern
    when you use it, so each one is crafted once.

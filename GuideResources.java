@@ -2,7 +2,7 @@ import dev.skybloom.*;
 import java.nio.file.Path;
 import java.util.*;
 
-/** The guide's texts and files. What is on its pages is in {@link GuideBook}. A player gets it with their first gunpowder. */
+/** The guide's texts and files. What is on its pages is in {@link GuideBook}. */
 class GuideResources {
     static final String ITEM = "skybloom:" + GuideBook.ID;
     static final String[][] TEXTS = {
@@ -109,12 +109,10 @@ class GuideResources {
     static void write(Path root) throws Exception {
         Generate.write(root, "data/skybloom/recipe/guide.json", "{\"type\":\"minecraft:crafting_shapeless\",\"category\":\"misc\",\"ingredients\":["
             + "{\"item\":\"minecraft:book\"},{\"item\":\"" + Crafting.GUNPOWDER + "\"}],\"result\":{\"id\":\"" + ITEM + "\",\"count\":1}}");
-        Generate.write(root, "data/skybloom/loot_table/guide.json", "{\"type\":\"minecraft:advancement_reward\",\"pools\":[{\"rolls\":1,\"entries\":[{"
-            + "\"type\":\"minecraft:item\",\"name\":\"" + ITEM + "\"}]}]}");
-        // Without a display nobody sees it; it only hands out the book, once for each player.
+        // Without a display nobody sees it; it only puts the recipe in the recipe book.
         Generate.write(root, "data/skybloom/advancement/guide.json", "{\"criteria\":{\"has_gunpowder\":{\"trigger\":\"minecraft:inventory_changed\","
             + "\"conditions\":{\"items\":[{\"items\":\"" + Crafting.GUNPOWDER + "\"}]}}},\"requirements\":[[\"has_gunpowder\"]],"
-            + "\"rewards\":{\"loot\":[\"skybloom:guide\"],\"recipes\":[\"skybloom:guide\"]}}");
+            + "\"rewards\":{\"recipes\":[\"skybloom:guide\"]}}");
         // Vanilla's picture of a book until it has its own.
         Generate.write(root, "assets/skybloom/models/item/guide.json", "{\"parent\":\"minecraft:item/generated\",\"textures\":{\"layer0\":\"minecraft:item/written_book\"}}");
     }
