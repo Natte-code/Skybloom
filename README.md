@@ -430,8 +430,9 @@ only decides how each spark is thrown.
 
 ## Releases
 
-Skybloom is planned for release on Modrinth, and possibly other mod sites. It is not
-published on any of them yet; this repository is the only official source for now.
+Finished versions are on the [releases page](https://github.com/Natte-code/Skybloom/releases) of this
+repository. Skybloom is also planned for Modrinth, and possibly other mod sites. Until they are
+linked here, this repository is the only official source.
 
 ## Credits
 
