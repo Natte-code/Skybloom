@@ -113,8 +113,6 @@ class GuideResources {
         Generate.write(root, "data/skybloom/advancement/guide.json", "{\"criteria\":{\"has_gunpowder\":{\"trigger\":\"minecraft:inventory_changed\","
             + "\"conditions\":{\"items\":[{\"items\":\"" + Crafting.GUNPOWDER + "\"}]}}},\"requirements\":[[\"has_gunpowder\"]],"
             + "\"rewards\":{\"recipes\":[\"skybloom:guide\"]}}");
-        // Vanilla's picture of a book until it has its own.
-        Generate.write(root, "assets/skybloom/models/item/guide.json", "{\"parent\":\"minecraft:item/generated\",\"textures\":{\"layer0\":\"minecraft:item/written_book\"}}");
     }
 
     static void texts(StringJoiner lang) {

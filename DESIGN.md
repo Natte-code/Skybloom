@@ -138,6 +138,6 @@ require a confirmed launch. No gameplay advantage tied to calendar claims.
 - 1.0 Publish tested builds with changelog, screenshots and install notes
   on Modrinth and CurseForge. No automatic release from a push.
 
-Keep content and recipes within Minecraft 1.21. Test 1.21 and 1.21.1 first,
-then 1.21.2 and later releases individually. Version adapters may change APIs.
+Keep content and recipes within Minecraft 1.21. 1.0 is for 1.21.1 only; test
+1.21.2 and later releases individually. Version adapters may change APIs.
 Never advertise an untested loader and game combination as supported.

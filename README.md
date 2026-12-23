@@ -1,5 +1,5 @@
 # Skybloom
-**First Light · 0.1.0-alpha.3 · Minecraft Java 1.21 / 1.21.1 targets**
+**First Light · 0.1.0-alpha.3 · Minecraft Java 1.21.1**
 
 Craft your own fireworks in Survival: 32 shapes, words and your own drawings, in any
 dye, from rockets, cakes and a mortar. The Pyrotechnic Table adds multi-stage rockets,

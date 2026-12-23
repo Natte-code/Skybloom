@@ -1,12 +1,17 @@
 modLoader="javafml"
 loaderVersion="[4,)"
 license="Skybloom License 1.0"
+issueTrackerURL="https://github.com/Natte-code/Skybloom/issues"
 
 [[mods]]
 modId="skybloom"
 version="0.1.0-alpha.3"
 displayName="Skybloom"
-description="First Light - a fireworks prototype"
+authors="Natte-code"
+logoFile="skybloom.png"
+logoBlur=false
+displayURL="https://github.com/Natte-code/Skybloom"
+description="Craft your own fireworks in Survival: 32 shapes, words, drawings, cakes, mortars and whole shows."
 
 [[mixins]]
 config="skybloom.mixins.json"
@@ -21,6 +26,6 @@ side="BOTH"
 [[dependencies.skybloom]]
 modId="minecraft"
 type="required"
-versionRange="[1.21,1.21.2)"
+versionRange="[1.21.1]"
 ordering="NONE"
 side="BOTH"

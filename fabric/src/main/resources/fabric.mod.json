@@ -3,6 +3,16 @@
   "id": "skybloom",
   "version": "0.1.0-alpha.3",
   "name": "Skybloom",
+  "description": "Craft your own fireworks in Survival: 32 shapes, words, drawings, cakes, mortars and whole shows.",
+  "authors": [
+    "Natte-code"
+  ],
+  "contact": {
+    "homepage": "https://github.com/Natte-code/Skybloom",
+    "sources": "https://github.com/Natte-code/Skybloom",
+    "issues": "https://github.com/Natte-code/Skybloom/issues"
+  },
+  "icon": "skybloom.png",
   "license": "LicenseRef-Skybloom-1.0",
   "environment": "*",
   "entrypoints": {
@@ -20,9 +30,6 @@
     "fabricloader": ">=0.16.14",
     "fabric-api": "*",
     "java": ">=21",
-    "minecraft": [
-      "1.21",
-      "1.21.1"
-    ]
+    "minecraft": "1.21.1"
   }
 }

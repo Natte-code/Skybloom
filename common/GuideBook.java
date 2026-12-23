@@ -21,11 +21,12 @@ public final class GuideBook {
     /** Where a page's contents may be. */
     public static final int TEXT_WIDTH = 124, TOP = 13, BOTTOM = 180;
     private static final int PAGE_WIDTH = 140;
-    private static final int COVER_X = 20, LEFT = 24, RIGHT = 166, MARGIN = 8, FOOT = 183;
+    private static final int COVER_X = 20, LEFT = 24, RIGHT = 166, MARGIN = 8, FOOT = 183, CORNER = 10;
     private static final int TAB_Y = 9, TAB_STEP = 20, TAB_HEIGHT = 19;
     private static final int STEP = 20, COLUMNS = 6;
 
-    private static final int COVER = 0xff232a4d, COVER_DARK = 0xff141831, COPPER = 0xffb36c43, COPPER_LIGHT = 0xffdc9a6c;
+    private static final int COVER = 0xff9c2825, COVER_DARK = 0xff681c22, COPPER = 0xffd69b52, COPPER_LIGHT = 0xfff2c77c;
+    private static final int COPPER_DARK = 0xffb37742, RIBBON = 0xff35617a, RIBBON_DARK = 0xff204057;
     private static final int PAPER = 0xfff4e8cd, PAPER_EDGE = 0xffd8c49b, PAPER_LINE = 0xffb9a273;
     private static final int SLOT = 0xffe2d2ab, SLOT_DARK = 0xffb59d6c, SLOT_LIGHT = 0xfffff8e6, CHOSEN = 0xffffdf9a;
     private static final int INK = 0xff43321f, FAINT = 0xff7f6a49, TITLE = 0xff8c3f16, COMMAND = 0xff28508c, FOUND = 0xff3d7a2c;
@@ -629,6 +630,16 @@ public final class GuideBook {
             Line number = in(FAINT, "table.skybloom.number", 2 * spread + page + 1);
             c.text(number, (page == 0 ? LEFT : RIGHT) + (PAGE_WIDTH - c.width(number)) / 2, FOOT);
         }
+        // Metal corners and a ribbon between the pages.
+        for (int i = 0; i < CORNER; i++) {
+            int across = CORNER - i, color = i == 0 ? COPPER_DARK : i == 1 ? COPPER_LIGHT : COPPER;
+            for (int y : new int[] {i, HEIGHT - 1 - i}) {
+                c.fill(COVER_X + (i == 0 ? 1 : 0), y, across - (i == 0 ? 1 : 0), 1, color);
+                c.fill(WIDTH - across, y, across - (i == 0 ? 1 : 0), 1, color);
+            }
+        }
+        c.fill(LEFT + PAGE_WIDTH - 1, HEIGHT - 16, 4, 16, RIBBON);
+        c.fill(LEFT + PAGE_WIDTH + 2, HEIGHT - 16, 1, 16, RIBBON_DARK);
         if (spread > 0) turner(c, LEFT + 8, -1, overBack(mouseX, mouseY));
         if (spread < SPREADS - 1) turner(c, RIGHT + PAGE_WIDTH - 22, 1, overOn(mouseX, mouseY));
     }

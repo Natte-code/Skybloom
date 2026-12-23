@@ -8,7 +8,7 @@ Skybloom is built for **Minecraft Java 1.21.1**. There is one file for each load
 | Also needed | [Fabric API](https://modrinth.com/mod/fabric-api) for your game version | Nothing |
 | Java | 21, which comes with the game | 21, which comes with the game |
 
-The Fabric file also starts on 1.21. That and every other version is untested.
+Neither file starts on any other version of the game.
 
 1. Install the loader and start the game once with it.
 2. Put the Skybloom file in the `mods` folder. On Fabric, put Fabric API there too.
@@ -29,6 +29,6 @@ a key you choose under Controls. On NeoForge the Config button in the list of mo
 
 ## Updating and removing
 
-Copy your world before either. Items, cakes and rockets from older versions keep working in newer ones. If you
+Copy your world before either. Items, cakes and rockets from older versions are meant to keep working in newer ones. If you
 remove the mod, everything from it disappears from the world: put it back to an earlier
 copy if you change your mind.

@@ -50,6 +50,7 @@ The first full version. Everything can be crafted in Survival.
 - An API for other mods and a documented item format for data packs, see [docs/API.md](docs/API.md).
 
 ### Changed since the alphas
+- Only for Minecraft 1.21.1. The alphas also let themselves be installed on 1.21, which was never tested.
 - The license is now the Skybloom License: give credit, and keep it free.
 - Bursts sound deeper and softer with distance, with an echo for the bigger ones.
 - Thirteen shapes sound like what they show, such as bees that buzz and a dragon that growls.

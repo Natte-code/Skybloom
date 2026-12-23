@@ -29,6 +29,9 @@ sourceSets.main.resources.srcDir modDir
 
 processResources {
     from('../LICENSE')
+    from('../art/icon.png') {
+        rename { 'skybloom.png' }
+    }
     from('../art') {
         include 'textures/item/*.png', 'models/item/*.json', 'textures/block/*.png', 'models/block/*.json', 'textures/entity/**/*.png'
         into 'assets/skybloom'
