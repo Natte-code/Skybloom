@@ -35,7 +35,7 @@ class GuideResources {
         {"guide.skybloom.patterns.known", "You have found it"},
         {"guide.skybloom.patterns.unknown", "Not found yet"},
         {"guide.skybloom.patterns.keep", "You keep the pattern when you craft a star."},
-        {"guide.skybloom.patterns.trade", "Cartographers may sell it."},
+        {"guide.skybloom.patterns.trade", "Cartographers sell it."},
         {"guide.skybloom.patterns.letters", "Name it in an anvil: that is what it writes in the sky."},
         {"guide.skybloom.patterns.drawing", "Use it to draw your own firework. The star needs no dyes."},
 
