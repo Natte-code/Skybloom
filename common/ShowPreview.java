@@ -36,8 +36,12 @@ final class ShowPreview {
 
     /** Shows as much sky as this show needs. */
     void frame(ShowPlan plan) {
-        wide = LEAST_WIDE;
-        high = LEAST_HIGH;
+        frame(plan, LEAST_WIDE, LEAST_HIGH);
+    }
+
+    void frame(ShowPlan plan, double leastWide, double leastHigh) {
+        wide = leastWide;
+        high = leastHigh;
         for (ShowPlan.Event event : plan.events()) {
             double[] end = place(event, flies(event));
             double margin = MARGIN * spread(event);

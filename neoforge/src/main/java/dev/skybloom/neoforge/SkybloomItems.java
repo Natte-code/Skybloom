@@ -5,6 +5,7 @@ import dev.skybloom.Distribution;
 import dev.skybloom.Drawing;
 import dev.skybloom.DrawingEdit;
 import dev.skybloom.Dyes;
+import dev.skybloom.GuideBook;
 import dev.skybloom.Letters;
 import dev.skybloom.Modifier;
 import dev.skybloom.Patterns;
@@ -35,6 +36,8 @@ import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -86,6 +89,10 @@ public final class SkybloomItems {
     /** Opens the drawing screen; set by the client, since a server has no screens. */
     public static java.util.function.BiConsumer<String, net.minecraft.world.InteractionHand> openDrawing = (drawing, hand) -> {};
 
+    public static final DeferredItem<Item> GUIDE = ITEMS.register(GuideBook.ID, GuideItem::new);
+    /** Opens the guide; set by the client. */
+    public static Runnable openGuide = () -> {};
+
     private SkybloomItems() {}
 
     static void register(IEventBus modEventBus) {
@@ -93,6 +100,7 @@ public final class SkybloomItems {
                 .title(Component.translatable("itemGroup.skybloom"))
                 .icon(() -> rocket(Showcase.rocket(Shapes.HEART), 1))
                 .displayItems((parameters, output) -> {
+                    output.accept(GUIDE);
                     output.accept(TABLE_ITEM);
                     PATTERNS.forEach(output::accept);
                     LETTERS.forEach(output::accept);
@@ -215,15 +223,39 @@ public final class SkybloomItems {
         return text;
     }
 
+    private static PatternJournal found(net.minecraft.server.level.ServerPlayer player) {
+        var entry = player.server.getAdvancements().get(net.minecraft.resources.ResourceLocation
+                .fromNamespaceAndPath("skybloom", PatternJournal.COLLECTION));
+        return PatternJournal.read(entry == null ? List.of() : player.getAdvancements().getOrStartProgress(entry).getCompletedCriteria());
+    }
+
+    private static final class GuideItem extends Item {
+        GuideItem() {
+            super(new Item.Properties().stacksTo(1));
+        }
+
+        @Override
+        public net.minecraft.world.InteractionResultHolder<ItemStack> use(net.minecraft.world.level.Level level,
+                net.minecraft.world.entity.player.Player user, net.minecraft.world.InteractionHand hand) {
+            if (level.isClientSide) {
+                openGuide.run();
+            } else if (user instanceof net.minecraft.server.level.ServerPlayer player
+                    && NetworkRegistry.hasChannel(player.connection, GuidePayload.TYPE.id())) {
+                PacketDistributor.sendToPlayer(player, new GuidePayload(found(player).bits()));
+            }
+            return net.minecraft.world.InteractionResultHolder.success(user.getItemInHand(hand));
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+            lines.add(Component.translatable("guide.skybloom.open").withStyle(ChatFormatting.GRAY));
+        }
+    }
+
     private static final class PatternItem extends Item {
         @Override public net.minecraft.world.InteractionResultHolder<ItemStack> use(net.minecraft.world.level.Level level,
                 net.minecraft.world.entity.player.Player user, net.minecraft.world.InteractionHand hand) {
-            if (user instanceof net.minecraft.server.level.ServerPlayer player) {
-                var entry = player.server.getAdvancements().get(net.minecraft.resources.ResourceLocation
-                    .fromNamespaceAndPath("skybloom", PatternJournal.COLLECTION));
-                if (entry != null) journal(player, PatternJournal.read(
-                    player.getAdvancements().getOrStartProgress(entry).getCompletedCriteria()));
-            }
+            if (user instanceof net.minecraft.server.level.ServerPlayer player) journal(player, found(player));
             return net.minecraft.world.InteractionResultHolder.success(user.getItemInHand(hand));
         }
 

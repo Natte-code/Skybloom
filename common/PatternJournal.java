@@ -21,6 +21,17 @@ public record PatternJournal(Set<String> discovered) {
         return new PatternJournal(set);
     }
 
+    /** One bit for each pattern found, for the wire. */
+    public int bits() {
+        int bits = 0;
+        for (Patterns.Pattern pattern : Patterns.ALL) if (discovered.contains(pattern.key())) bits |= 1 << pattern.id();
+        return bits;
+    }
+
+    public static PatternJournal of(int bits) {
+        return read(Patterns.ALL.stream().filter(pattern -> (bits >> pattern.id() & 1) != 0).map(Patterns.Pattern::key).toList());
+    }
+
     public String rank() {
         int count = discovered.size();
         if (count == Patterns.COUNT) return "grand_master";

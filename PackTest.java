@@ -317,7 +317,7 @@ class PackTest {
             assert keys.add(line.substring(1, line.indexOf("\":"))) : "duplicate " + line;
         }
         assert keys.size() == 6 + (Patterns.COUNT + Patterns.OWN.size()) * 2 + 2 + Generate.DRAWING.length + 52 + EffectResources.TEXTS.size() + 7 + 2 * AdvancementResources.ALL.size()
-            + SettingsResources.TEXTS.length + CakeResources.TEXTS.length + RackResources.TEXTS.length + ShowResources.TEXTS.length + GuideResources.TEXTS.size() + CakeThemes.ALL.size() + VillagerResources.TEXTS.length + dev.skybloom.Noise.values().length : keys;
+            + SettingsResources.TEXTS.length + CakeResources.TEXTS.length + RackResources.TEXTS.length + ShowResources.TEXTS.length + GuideResources.TEXTS.length + CakeThemes.ALL.size() + VillagerResources.TEXTS.length + dev.skybloom.Noise.values().length : keys;
         String sounds = text(jar, "assets/skybloom/sounds.json");
         for (var noise : dev.skybloom.Noise.values()) assert keys.contains(noise.subtitleKey()) && sounds.contains("\"" + noise.path + "\"") : noise;
         for (var entry : AdvancementResources.ALL) {

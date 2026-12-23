@@ -5,6 +5,7 @@ import dev.skybloom.Distribution;
 import dev.skybloom.Drawing;
 import dev.skybloom.DrawingEdit;
 import dev.skybloom.Dyes;
+import dev.skybloom.GuideBook;
 import dev.skybloom.Letters;
 import dev.skybloom.Modifier;
 import dev.skybloom.Patterns;
@@ -16,6 +17,7 @@ import dev.skybloom.Star;
 import dev.skybloom.Table;
 import dev.skybloom.TableView;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
@@ -75,6 +77,10 @@ public final class SkybloomItems {
     /** Opens the drawing screen; set by the client, since a server has no screens. */
     public static java.util.function.BiConsumer<String, net.minecraft.util.Hand> openDrawing = (drawing, hand) -> {};
 
+    public static final Item GUIDE = Registry.register(Registries.ITEM, id(GuideBook.ID), new GuideItem());
+    /** Opens the guide; set by the client. */
+    public static Runnable openGuide = () -> {};
+
     private SkybloomItems() {}
 
     static Identifier id(String path) {
@@ -87,6 +93,7 @@ public final class SkybloomItems {
             .displayName(Text.translatable("itemGroup.skybloom"))
             .icon(() -> rocket(Showcase.rocket(Shapes.HEART), 1))
             .entries((context, entries) -> {
+                entries.add(GUIDE);
                 entries.add(TABLE_ITEM);
                 PATTERNS.forEach(entries::add);
                 LETTERS.forEach(entries::add);
@@ -203,14 +210,34 @@ public final class SkybloomItems {
         return text;
     }
 
+    private static PatternJournal found(net.minecraft.server.network.ServerPlayerEntity player) {
+        var entry = player.getServer().getAdvancementLoader().get(id(PatternJournal.COLLECTION));
+        return PatternJournal.read(entry == null ? List.of() : player.getAdvancementTracker().getProgress(entry).getObtainedCriteria());
+    }
+
+    private static final class GuideItem extends Item {
+        GuideItem() {
+            super(new Item.Settings().maxCount(1));
+        }
+
+        @Override public net.minecraft.util.TypedActionResult<ItemStack> use(net.minecraft.world.World world,
+                net.minecraft.entity.player.PlayerEntity user, net.minecraft.util.Hand hand) {
+            if (world.isClient) openGuide.run();
+            else if (user instanceof net.minecraft.server.network.ServerPlayerEntity player && ServerPlayNetworking.canSend(player, GuidePayload.ID)) {
+                ServerPlayNetworking.send(player, new GuidePayload(found(player).bits()));
+            }
+            return net.minecraft.util.TypedActionResult.success(user.getStackInHand(hand));
+        }
+
+        @Override public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> lines, TooltipType type) {
+            lines.add(Text.translatable("guide.skybloom.open").formatted(Formatting.GRAY));
+        }
+    }
+
     private static final class PatternItem extends Item {
         @Override public net.minecraft.util.TypedActionResult<ItemStack> use(net.minecraft.world.World world,
                 net.minecraft.entity.player.PlayerEntity user, net.minecraft.util.Hand hand) {
-            if (user instanceof net.minecraft.server.network.ServerPlayerEntity player) {
-                var entry = player.getServer().getAdvancementLoader().get(id(PatternJournal.COLLECTION));
-                if (entry != null) journal(player, PatternJournal.read(
-                    player.getAdvancementTracker().getProgress(entry).getObtainedCriteria()));
-            }
+            if (user instanceof net.minecraft.server.network.ServerPlayerEntity player) journal(player, found(player));
             return net.minecraft.util.TypedActionResult.success(user.getStackInHand(hand));
         }
 

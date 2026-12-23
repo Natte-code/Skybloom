@@ -9,6 +9,7 @@ import dev.skybloom.ShellEvent;
 import dev.skybloom.Sky;
 import dev.skybloom.Sparks;
 import dev.skybloom.Star;
+import dev.skybloom.neoforge.GuidePayload;
 import dev.skybloom.neoforge.LaunchPayload;
 import dev.skybloom.neoforge.ShellPayload;
 import dev.skybloom.neoforge.ShowPayload;
@@ -60,6 +61,7 @@ public final class ClientRendererEvents {
         SettingsScreen.register(modEventBus, mod);
         modEventBus.addListener(this::registerPayloadHandlers);
         SkybloomItems.openDrawing = (drawing, hand) -> Minecraft.getInstance().setScreen(new DrawingScreen(drawing, hand));
+        SkybloomItems.openGuide = () -> Minecraft.getInstance().setScreen(new GuideScreen());
         modEventBus.addListener(RegisterColorHandlersEvent.Item.class, event -> event.register((stack, layer) -> {
             Star star = stack.get(SkybloomItems.STAR_DESIGN.get());
             return layer == 0 && star != null ? 0xff000000 | Dyes.mix(star.colors()) : -1;
@@ -90,6 +92,7 @@ public final class ClientRendererEvents {
                 .executesOn(HandlerThread.MAIN)
                 .playToClient(LaunchPayload.TYPE, LaunchPayload.CODEC, this::onLaunch)
                 .playToClient(ShellPayload.TYPE, ShellPayload.CODEC, this::onShell)
+                .playToClient(GuidePayload.TYPE, GuidePayload.CODEC, (payload, context) -> dev.skybloom.GuideBook.found(payload.patterns()))
                 .playToClient(ShowPayload.VIEW, ShowPayload.VIEW_CODEC, (payload, context) -> ShowScreen.receive(Minecraft.getInstance(), payload));
     }
 

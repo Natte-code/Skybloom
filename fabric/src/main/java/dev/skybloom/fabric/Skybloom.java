@@ -107,6 +107,7 @@ public final class Skybloom implements ModInitializer {
             awards.launch(player.getUuid(), design, server.getTicks(), Instant.now(), ZoneId.systemDefault(), key -> grant(server, player, key));
         });
         PayloadTypeRegistry.playS2C().register(LaunchPayload.ID, LaunchPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(GuidePayload.ID, GuidePayload.CODEC);
         PayloadTypeRegistry.playC2S().register(DrawingPayload.ID, DrawingPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(DrawingPayload.ID, (payload, context) -> {
             try {

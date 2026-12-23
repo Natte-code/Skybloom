@@ -2,12 +2,14 @@ package dev.skybloom.fabric.client;
 
 import dev.skybloom.BurstSound;
 import dev.skybloom.ClientSettings;
+import dev.skybloom.GuideBook;
 import dev.skybloom.LaunchEvent;
 import dev.skybloom.ShellEvent;
 import dev.skybloom.Sky;
 import dev.skybloom.Sparks;
 import dev.skybloom.Dyes;
 import dev.skybloom.Star;
+import dev.skybloom.fabric.GuidePayload;
 import dev.skybloom.fabric.LaunchPayload;
 import dev.skybloom.fabric.ShellPayload;
 import dev.skybloom.fabric.ShowPayload;
@@ -56,6 +58,7 @@ public final class SkybloomClient implements ClientModInitializer {
             return loaded != null && (loaded.contains(Items.FIREWORK_ROCKET) || loaded.contains(SkybloomItems.ROCKET)) ? 1 : 0;
         });
         SkybloomItems.openDrawing = (drawing, hand) -> MinecraftClient.getInstance().setScreen(new DrawingScreen(drawing, hand));
+        SkybloomItems.openGuide = () -> MinecraftClient.getInstance().setScreen(new GuideScreen());
         ColorProviderRegistry.ITEM.register((stack, layer) -> {
             Star star = stack.get(SkybloomItems.STAR_DESIGN);
             return layer == 0 && star != null ? 0xff000000 | Dyes.mix(star.colors()) : -1;
@@ -76,6 +79,7 @@ public final class SkybloomClient implements ClientModInitializer {
             receive(payload);
         });
         ClientPlayNetworking.registerGlobalReceiver(ShowPayload.VIEW, (payload, context) -> ShowScreen.receive(context.client(), payload));
+        ClientPlayNetworking.registerGlobalReceiver(GuidePayload.ID, (payload, context) -> GuideBook.found(payload.patterns()));
         ClientPlayNetworking.registerGlobalReceiver(ShellPayload.ID, (payload, context) -> {
             syncWorld(context.client().world);
             receive(payload);

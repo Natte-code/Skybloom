@@ -150,6 +150,7 @@ public final class Skybloom {
                 .executesOn(HandlerThread.MAIN)
                 .playToClient(LaunchPayload.TYPE, LaunchPayload.CODEC, (payload, context) -> {})
                 .playToClient(ShellPayload.TYPE, ShellPayload.CODEC, (payload, context) -> {})
+                .playToClient(GuidePayload.TYPE, GuidePayload.CODEC, (payload, context) -> {})
                 .playToClient(ShowPayload.VIEW, ShowPayload.VIEW_CODEC, (payload, context) -> {});
     }
 

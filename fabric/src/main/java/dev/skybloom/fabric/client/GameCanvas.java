@@ -43,6 +43,16 @@ final class GameCanvas implements TableView.Canvas {
         context.fill(RenderLayer.getGuiGhostRecipeOverlay(), x, y, x + 16, y + 16, 0x30ffffff);
     }
 
+    @Override public void item(String id, int count, int x, int y) {
+        ItemStack stack = new ItemStack(Registries.ITEM.get(Identifier.of(id)), count);
+        context.drawItemWithoutEntity(stack, x, y);
+        context.drawItemInSlot(textRenderer, stack, x, y);
+    }
+
+    @Override public int height(TableView.Line line, int width) {
+        return textRenderer.getWrappedLinesHeight(text(line), width);
+    }
+
     @Override public void batch(Runnable fills) {
         context.draw(fills);
     }

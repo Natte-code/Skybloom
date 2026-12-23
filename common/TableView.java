@@ -23,6 +23,16 @@ public final class TableView {
         /** A faint item picture. */
         void ghost(String id, int x, int y);
 
+        /** An item picture, with the number on it if there are several. */
+        default void item(String id, int count, int x, int y) {
+            ghost(id, x, y);
+        }
+
+        /** Pixels {@link #wrapped} takes downwards. */
+        default int height(Line line, int width) {
+            return 9;
+        }
+
         /** Draws many small fills at once. */
         void batch(Runnable fills);
     }
@@ -82,9 +92,14 @@ public final class TableView {
     private static final int TEXT = 0xff404040, FAINT = 0xff6a6a6a, BAD = 0xffa02020, WHITE = 0xffffffff;
     private static final int GRAY = 0xffaaaaaa, RED = 0xffff5555, GREEN = 0xff55ff55, GOLD = 0xffffaa00;
 
-    /** The modifiers' items that the game names as blocks. */
+    /** The items on our screens that the game names as blocks. */
     private static final java.util.Set<String> BLOCKS = java.util.Set.of("minecraft:iron_block", "minecraft:repeater", "minecraft:comparator",
-        "minecraft:redstone_lamp", "minecraft:gravel", "minecraft:scaffolding", "minecraft:lily_pad", "minecraft:sand", "minecraft:white_wool", "minecraft:tnt");
+        "minecraft:redstone_lamp", "minecraft:gravel", "minecraft:scaffolding", "minecraft:lily_pad", "minecraft:sand", "minecraft:white_wool", "minecraft:tnt",
+        "minecraft:vine", "minecraft:sugar_cane", "minecraft:peony", "minecraft:chain", "minecraft:twisting_vines", "minecraft:oxeye_daisy",
+        "minecraft:pointed_dripstone", "minecraft:dandelion", "minecraft:pink_petals", "minecraft:kelp", "minecraft:sunflower", "minecraft:lilac",
+        "minecraft:glass", "minecraft:spruce_sapling", "minecraft:calcite", "minecraft:lightning_rod", "minecraft:magma_block",
+        "minecraft:crafting_table", "minecraft:smooth_stone", "minecraft:copper_block", "skybloom:pyrotechnic_table", "skybloom:launch_rack",
+        "skybloom:mortar", "skybloom:large_mortar");
 
     /** Sample dyes for the color pattern buttons. */
     private static final int[] SAMPLE = {0xffb3312c, 0xffdecf2a, 0xff6689d3};
@@ -343,7 +358,7 @@ public final class TableView {
         return "distribution.skybloom." + distribution.name().toLowerCase(java.util.Locale.ROOT);
     }
 
-    private static Line itemName(String id) {
-        return Line.of((BLOCKS.contains(id) ? "block." : "item.") + id.replace(':', '.'), WHITE);
+    static Line itemName(String id) {
+        return Line.of((BLOCKS.contains(id) || id.endsWith("_planks") || id.endsWith("_cake") ? "block." : "item.") + id.replace(':', '.'), WHITE);
     }
 }

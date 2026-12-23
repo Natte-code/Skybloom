@@ -48,6 +48,18 @@ final class Painter implements TableView.Canvas {
     }
 
     @Override
+    public void item(String id, int count, int x, int y) {
+        ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)), count);
+        graphics.renderFakeItem(stack, x, y);
+        graphics.renderItemDecorations(font, stack, x, y);
+    }
+
+    @Override
+    public int height(TableView.Line line, int width) {
+        return font.wordWrapHeight(text(line), width);
+    }
+
+    @Override
     public void batch(Runnable fills) {
         graphics.drawManaged(fills);
     }
