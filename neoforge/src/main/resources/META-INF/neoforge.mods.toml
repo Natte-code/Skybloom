@@ -5,7 +5,7 @@ issueTrackerURL="https://github.com/Natte-code/Skybloom/issues"
 
 [[mods]]
 modId="skybloom"
-version="0.1.0-alpha.3"
+version="1.0.0"
 displayName="Skybloom"
 authors="tortib"
 logoFile="skybloom.png"

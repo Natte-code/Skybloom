@@ -1,11 +1,13 @@
 # Skybloom
-**First Light · 0.1.0-alpha.3 · Minecraft Java 1.21.1**
+**1.0.0 · Minecraft Java 1.21.1 · Fabric and NeoForge**
 
 Craft your own fireworks in Survival: 32 shapes, words and your own drawings, in any
 dye, from rockets, cakes and a mortar. The Pyrotechnic Table adds multi-stage rockets,
 more ways to spread the colors and blueprints. Launch racks and redstone fire whole rows,
-and operators can [conduct shows](#conduct-a-show) with commands or on a timeline. This is an
-alpha.
+and operators can [conduct shows](#conduct-a-show) with commands or on a timeline.
+
+Skybloom has been played in singleplayer on Fabric. The NeoForge version passes the same automatic
+tests but has not been tried in the game yet, and multiplayer is untested.
 
 [Install](docs/INSTALL.md) · [Changes](CHANGELOG.md) · [For mods and data packs](docs/API.md) · [Design](DESIGN.md)
 
