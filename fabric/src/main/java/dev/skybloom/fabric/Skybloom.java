@@ -78,7 +78,7 @@ public final class Skybloom implements ModInitializer {
     private final List<Blast> blasts = new ArrayList<>();
 
     @Override public void onInitialize() {
-        System.getLogger("Skybloom").log(System.Logger.Level.INFO, "Skybloom | First Light");
+        System.getLogger("Skybloom").log(System.Logger.Level.INFO, "Skybloom is ready");
         SkybloomSounds.register();
         SkybloomItems.register();
         SkybloomCakes.register();

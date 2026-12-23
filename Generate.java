@@ -318,7 +318,7 @@ class Generate {
             modResources(Path.of(args[1]));
         }
         write("pack.mcmeta", """
-            {"pack":{"pack_format":48,"description":"Skybloom | First Light"}}
+            {"pack":{"pack_format":48,"description":"Skybloom fireworks"}}
             """);
         for (String tag : List.of("load","tick"))
             write("data/minecraft/tags/function/" + tag + ".json",

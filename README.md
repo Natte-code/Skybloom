@@ -433,10 +433,10 @@ published on any of them yet; this repository is the only official source for no
 
 ## Credits
 
-**Skybloom is created by Natte-code**: idea, creative direction, design decisions and releases.
+**Skybloom is created by tortib** ([Natte-code](https://github.com/Natte-code) on GitHub): idea, creative direction, design decisions and releases.
 
 Built with AI tools as assistants: Claude, Codex and the AI in VS Code wrote most of
-the code and made the textures under Natte-code's direction.
+the code and made the textures under tortib's direction.
 
 ## Contribute
 
@@ -455,7 +455,7 @@ See [design and test plan](DESIGN.md). Contributions are shared under the same l
 You may change Skybloom, share it and make your own version, under the
 [Skybloom License](LICENSE):
 
-- **Give credit**: link to the original and mention @Natte-code.
+- **Give credit**: write that it is based on Skybloom by tortib and link to the original. On GitHub, mention @Natte-code.
 - **Keep it free**: the mod and versions of it may not cost money.
 - **Keep these rules** in your version too.
 

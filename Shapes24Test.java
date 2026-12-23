@@ -1,5 +1,5 @@
 /*
- * Based on Skybloom by Natte-code (@Natte-code): https://github.com/Natte-code/Skybloom
+ * Based on Skybloom by tortib (@Natte-code): https://github.com/Natte-code/Skybloom
  * Licensed under Skybloom License 1.0; see LICENSE.
  */
 

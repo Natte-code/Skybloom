@@ -123,7 +123,7 @@ public final class Skybloom {
             awards.clear();
             LIMITS.clear();
         });
-        System.getLogger("Skybloom").log(System.Logger.Level.INFO, "Skybloom | First Light");
+        System.getLogger("Skybloom").log(System.Logger.Level.INFO, "Skybloom is ready");
     }
 
     static void grant(MinecraftServer server, ServerPlayer player, String key) {
