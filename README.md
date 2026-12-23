@@ -435,10 +435,9 @@ published on any of them yet; this repository is the only official source for no
 
 ## Credits
 
-**Skybloom is created by tortib** ([Natte-code](https://github.com/Natte-code) on GitHub): idea, creative direction, design decisions and releases.
-
-Built with AI tools as assistants: Claude, Codex and the AI in VS Code wrote most of
-the code and made the textures under tortib's direction.
+**Skybloom is made by tortib** ([Natte-code](https://github.com/Natte-code) on GitHub), who came up with it, designed it,
+decided every feature, playtested it and runs the releases. AI tools were used for code, textures and
+brainstorming.
 
 ## Contribute
 
